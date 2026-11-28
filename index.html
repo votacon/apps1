@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>apps1</title>
+<style>
+  :root { --bg:#fafafa; --fg:#111; --muted:#666; --card:#fff; --line:#e5e5e5; --accent:#2563eb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111; --fg:#eee; --muted:#999; --card:#1b1b1b; --line:#2a2a2a; --accent:#60a5fa; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg);
+    font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: max(24px, env(safe-area-inset-top)) 16px 48px; }
+  main { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  p.sub { color: var(--muted); margin: 0 0 24px; }
+  ul { list-style:none; padding:0; margin:0; display:grid; gap:10px; }
+  a.tool { display:block; padding:14px 16px; background:var(--card); border:1px solid var(--line);
+    border-radius:12px; color:inherit; text-decoration:none; }
+  a.tool:active { transform: scale(.99); }
+  a.tool strong { display:block; color:var(--accent); }
+  a.tool span { color:var(--muted); font-size:.92rem; }
+  .vazio { color:var(--muted); font-style:italic; }
+</style>
+</head>
+<body>
+<main>
+  <h1>apps1</h1>
+  <p class="sub">Minhas mini ferramentas.</p>
+  <ul id="lista"></ul>
+</main>
+<script>
+  // Para adicionar uma ferramenta: crie a pasta nome-da-ferramenta/index.html
+  // e acrescente uma linha aqui.
+  const ferramentas = [
+    // { pasta: "exemplo", nome: "Exemplo", descricao: "O que ela faz" },
+  ];
+  const ul = document.getElementById("lista");
+  if (!ferramentas.length) {
+    ul.innerHTML = '<li class="vazio">Nenhuma ferramenta ainda.</li>';
+  }
+  for (const f of ferramentas) {
+    const li = document.createElement("li");
+    li.innerHTML = `<a class="tool" href="${f.pasta}/"><strong></strong><span></span></a>`;
+    li.querySelector("strong").textContent = f.nome;
+    li.querySelector("span").textContent = f.descricao || "";
+    ul.appendChild(li);
+  }
+</script>
+</body>
+</html>
