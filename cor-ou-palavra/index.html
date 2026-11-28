@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14122b">
+<title>Cor ou Palavra?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #14122b; --painel: #221f42; --linha: #34305e; --texto: #f4f2ff; --apagado: #a9a3d6;
+    --acento: #a78bfa; --acento-tx: #1a0b3d; --ok: #4ade80; --erro: #f87171;
+    --quadro: #1b1934;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f6f4ff; --painel: #ffffff; --linha: #dcd7f5; --texto: #1d1a3a; --apagado: #6b6596; color-scheme: light; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--texto);
+    font: 600 16px/1.4 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation; overflow: hidden;
+  }
+  .app { height: 100dvh; display: flex; flex-direction: column; align-items: center;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+  .hud { width: 100%; max-width: 440px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .itens { display: flex; gap: 6px; align-items: center; }
+  .chip, .hud button { background: var(--painel); border: 1px solid var(--linha); border-radius: 999px; color: var(--texto);
+    font: inherit; padding: 6px 12px; font-variant-numeric: tabular-nums; }
+  .hud button { cursor: pointer; min-width: 42px; }
+  .chip small { color: var(--apagado); margin-right: 4px; }
+  .chip.urgente { color: var(--erro); }
+
+  .palco { flex: 1; width: 100%; max-width: 420px; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
+  .regra { text-align: center; color: var(--apagado); }
+  .regra b { color: var(--texto); }
+  /* o quadro é sempre escuro, para todas as cores de tinta ficarem legíveis */
+  .quadro { position: relative; background: var(--quadro); border-radius: 22px; padding: 38px 10px; text-align: center;
+    box-shadow: 0 6px 0 rgba(0,0,0,.25); }
+  .palavra { font-size: clamp(2.6rem, 15vw, 4.2rem); font-weight: 700; letter-spacing: .03em; line-height: 1; }
+  .palavra.entra { animation: entra .18s; }
+  @keyframes entra { from { transform: scale(.7); opacity: 0; } }
+  .quadro.ok { box-shadow: 0 0 0 4px var(--ok), 0 6px 0 rgba(0,0,0,.25); }
+  .quadro.erro { box-shadow: 0 0 0 4px var(--erro), 0 6px 0 rgba(0,0,0,.25); animation: treme .3s; }
+  @keyframes treme { 25% { transform: translateX(-8px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-4px); } }
+  .penal { position: absolute; top: 10px; right: 14px; color: var(--erro); font-size: 1.1rem; opacity: 0; }
+  .penal.mostra { animation: sobe .8s; }
+  @keyframes sobe { 0% { opacity: 1; transform: translateY(6px); } 100% { opacity: 0; transform: translateY(-14px); } }
+
+  .botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .botoes button { padding: 18px 6px; font: inherit; font-size: 1.25rem; border-radius: 16px; cursor: pointer;
+    background: var(--painel); color: var(--texto); border: 2px solid var(--linha); box-shadow: 0 4px 0 var(--linha); }
+  .botoes button:active { transform: translateY(3px); box-shadow: none; }
+
+  .tela { position: fixed; inset: 0; z-index: 5; background: var(--bg); display: grid; place-items: center;
+    padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); overflow-y: auto; }
+  .cartao { width: 100%; max-width: 360px; text-align: center; }
+  .voltar { display: inline-block; margin-bottom: 18px; color: var(--apagado); text-decoration: none; }
+  .cartao h1 { font-size: 2.6rem; line-height: 1.1; margin: 0 0 8px; }
+  .cartao p { color: var(--apagado); margin: 0 0 18px; font-weight: 500; }
+  .cartao p b { color: var(--texto); }
+  .grande { font-size: 4rem; line-height: 1; margin: 8px 0; }
+  .linhas { display: grid; gap: 6px; margin: 0 0 22px; color: var(--apagado); }
+  .linhas b { color: var(--texto); }
+  .novo { color: var(--acento); margin: 0 0 12px; }
+  .btn { display: block; width: 100%; padding: 15px; margin-top: 12px; font: inherit; font-size: 1.1rem; font-weight: 700;
+    background: var(--acento); color: var(--acento-tx); border: 0; border-radius: 14px; cursor: pointer;
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--acento) 55%, #000); }
+  .btn.sec { background: var(--painel); color: var(--texto); box-shadow: 0 4px 0 var(--linha); }
+  .btn:active { transform: translateY(3px); box-shadow: none; }
+  .exemplo { display: inline-block; background: var(--quadro); border-radius: 14px; padding: 10px 22px; margin: 0 0 16px;
+    font-size: 2rem; font-weight: 700; color: #ef4444; }
+  .recorde { color: var(--apagado); margin-top: 14px; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <button id="sair" aria-label="Encerrar">✕</button>
+    <div class="itens">
+      <span class="chip"><small>acertos</small><span id="acertos">0</span></span>
+      <span class="chip" id="tempo"><small>⏱</small>60</span>
+      <button id="som" aria-label="Ligar ou desligar o som">🔊</button>
+    </div>
+  </div>
+  <div class="palco">
+    <div class="regra">Toque na <b>cor da tinta</b>, não na palavra</div>
+    <div class="quadro" id="quadro"><div class="palavra" id="palavra"></div><div class="penal" id="penal">−2 s</div></div>
+    <div class="botoes" id="botoes"></div>
+  </div>
+</div>
+
+<div class="tela" id="telaInicio">
+  <div class="cartao">
+    <a class="voltar" href="../">← apps1</a>
+    <h1>Cor ou Palavra?</h1>
+    <div class="exemplo">AZUL</div>
+    <p>Aqui a resposta é <b>vermelho</b>: vale a cor da tinta, não o que está escrito. Você tem 60 segundos e cada erro custa 2.</p>
+    <button class="btn" id="jogar">Jogar</button>
+    <div class="recorde" id="recordeInicio"></div>
+  </div>
+</div>
+
+<div class="tela" id="telaFim" hidden>
+  <div class="cartao">
+    <h1>Tempo!</h1>
+    <div class="grande" id="fimAcertos">0</div>
+    <p>acertos</p>
+    <p class="novo" id="fimNovo" hidden>★ Novo recorde!</p>
+    <div class="linhas">
+      <div>Erros: <b id="fimErros">0</b></div>
+      <div>Precisão: <b id="fimPrecisao">—</b></div>
+      <div>Recorde: <b id="fimRecorde">0</b></div>
+    </div>
+    <button class="btn" id="denovo">Jogar de novo</button>
+    <button class="btn sec" id="menu">Menu</button>
+  </div>
+</div>
+
+<script>
+const CORES = [
+  { nome: 'vermelho', cor: '#ef4444' },
+  { nome: 'azul',     cor: '#60a5fa' },
+  { nome: 'verde',    cor: '#22c55e' },
+  { nome: 'amarelo',  cor: '#facc15' },
+  { nome: 'roxo',     cor: '#c084fc' },
+  { nome: 'laranja',  cor: '#fb923c' },
+];
+const DURACAO = 60, PENALIDADE = 2;
+const CHAVE_RECORDE = 'cor-ou-palavra:recorde';
+
+const $ = id => document.getElementById(id);
+const sorteia = n => Math.floor(Math.random() * n);
+const embaralha = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const le = (k, pad) => { try { const v = localStorage.getItem(k); return v === null ? pad : v; } catch { return pad; } };
+const grava = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+
+let e = null, relogio = null;
+
+// começa com 4 cores; com 10 acertos entram as 6; com 20, os botões mudam de lugar a cada rodada
+const emJogo = () => CORES.slice(0, e.acertos >= 10 ? 6 : 4);
+
+function montaBotoes(lista) {
+  const box = $('botoes');
+  box.innerHTML = '';
+  lista.forEach(c => {
+    const b = document.createElement('button');
+    b.textContent = c.nome;
+    b.addEventListener('pointerdown', ev => { ev.preventDefault(); responde(c.nome); });
+    box.appendChild(b);
+  });
+}
+
+function rodada() {
+  const lista = emJogo();
+  const tinta = lista[sorteia(lista.length)];
+  // na maioria das vezes a palavra é diferente da tinta (é aí que está a pegadinha)
+  let palavra = tinta;
+  if (Math.random() < 0.8) {
+    const outras = lista.filter(c => c !== tinta);
+    palavra = outras[sorteia(outras.length)];
+  }
+  e.tinta = tinta.nome;
+  const p = $('palavra');
+  p.textContent = palavra.nome.toUpperCase();
+  p.style.color = tinta.cor;
+  p.classList.remove('entra'); void p.offsetWidth; p.classList.add('entra');
+  const mudou = lista.length !== e.qtdBotoes;
+  if (mudou || e.acertos >= 20) montaBotoes(e.acertos >= 20 ? embaralha([...lista]) : lista);
+  e.qtdBotoes = lista.length;
+}
+
+function responde(nome) {
+  if (!e || e.acabou) return;
+  const q = $('quadro');
+  q.classList.remove('ok', 'erro'); void q.offsetWidth;
+  if (nome === e.tinta) {
+    e.acertos++;
+    q.classList.add('ok');
+    som('ok');
+  } else {
+    e.erros++;
+    e.fim -= PENALIDADE * 1000;
+    q.classList.add('erro');
+    const pn = $('penal'); pn.classList.remove('mostra'); void pn.offsetWidth; pn.classList.add('mostra');
+    som('erro');
+    if (navigator.vibrate) navigator.vibrate(80);
+  }
+  $('acertos').textContent = e.acertos;
+  mostraTempo();
+  if (!e.acabou) rodada();
+}
+
+function mostraTempo() {
+  const resta = Math.max(0, Math.ceil((e.fim - Date.now()) / 1000));
+  const t = $('tempo');
+  t.innerHTML = '<small>⏱</small>' + resta;
+  t.classList.toggle('urgente', resta <= 10);
+  if (resta <= 0) termina();
+}
+
+function comeca() {
+  e = { acertos: 0, erros: 0, fim: Date.now() + DURACAO * 1000, acabou: false, qtdBotoes: 0 };
+  $('acertos').textContent = 0;
+  $('quadro').className = 'quadro';
+  $('telaInicio').hidden = true;
+  $('telaFim').hidden = true;
+  clearInterval(relogio);
+  relogio = setInterval(mostraTempo, 200);
+  mostraTempo();
+  rodada();
+}
+
+function termina() {
+  if (!e || e.acabou) return;
+  e.acabou = true;
+  clearInterval(relogio);
+  const rec = +le(CHAVE_RECORDE, 0);
+  const novo = e.acertos > rec;
+  if (novo) grava(CHAVE_RECORDE, e.acertos);
+  const total = e.acertos + e.erros;
+  $('fimAcertos').textContent = e.acertos;
+  $('fimErros').textContent = e.erros;
+  $('fimPrecisao').textContent = total ? Math.round(e.acertos / total * 100) + '%' : '—';
+  $('fimRecorde').textContent = Math.max(rec, e.acertos);
+  $('fimNovo').hidden = !novo;
+  $('telaFim').hidden = false;
+  som('fim');
+}
+
+function menu() {
+  clearInterval(relogio);
+  e = null;
+  $('telaFim').hidden = true;
+  const rec = +le(CHAVE_RECORDE, 0);
+  $('recordeInicio').textContent = rec ? `Recorde: ${rec} acertos` : '';
+  $('telaInicio').hidden = false;
+}
+
+$('jogar').onclick = comeca;
+$('denovo').onclick = comeca;
+$('menu').onclick = menu;
+$('sair').onclick = termina;
+
+// ---------- som (sintetizado, sem arquivos) ----------
+let audio = null;
+let somLigado = le('cor-ou-palavra:som', '1') !== '0';
+function preparaAudio() {
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } }
+  if (audio.state === 'suspended') audio.resume();
+}
+function nota(freq, inicio, dur, tipo = 'sine', vol = 0.18, freqFim) {
+  const t = audio.currentTime + inicio;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = tipo;
+  o.frequency.setValueAtTime(freq, t);
+  if (freqFim) o.frequency.exponentialRampToValueAtTime(freqFim, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function som(tipo) {
+  if (!somLigado || !audio) return;
+  if (tipo === 'ok') nota(880, 0, 0.09, 'triangle', 0.15, 1100);
+  else if (tipo === 'erro') nota(200, 0, 0.25, 'square', 0.08, 120);
+  else if (tipo === 'fim') [784, 659, 523].forEach((f, i) => nota(f, i * 0.12, 0.22, 'triangle', 0.16));
+}
+function mostraBotaoSom() { $('som').textContent = somLigado ? '🔊' : '🔇'; }
+$('som').onclick = () => { somLigado = !somLigado; grava('cor-ou-palavra:som', somLigado ? '1' : '0'); mostraBotaoSom(); preparaAudio(); };
+document.addEventListener('pointerdown', preparaAudio, { passive: true });
+
+mostraBotaoSom();
+menu();
+</script>
+</body>
+</html>
