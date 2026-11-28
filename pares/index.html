@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14122b">
+<title>Pares</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #14122b; --painel: #221f42; --linha: #34305e; --texto: #f4f2ff; --apagado: #a9a3d6;
+    --acento: #ffb547; --acento-tx: #2a1a00; --ok: #4ade80; --erro: #f87171;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f6f4ff; --painel: #ffffff; --linha: #dcd7f5; --texto: #1d1a3a; --apagado: #6b6596; color-scheme: light; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--texto);
+    font: 600 16px/1.4 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation; overflow: hidden;
+  }
+  .app { height: 100dvh; display: flex; flex-direction: column; align-items: center;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+  .hud { width: 100%; max-width: 440px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .itens { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .chip, .hud button { background: var(--painel); border: 1px solid var(--linha); border-radius: 999px; color: var(--texto);
+    font: inherit; padding: 6px 12px; font-variant-numeric: tabular-nums; }
+  .hud button { cursor: pointer; min-width: 42px; }
+  .chip small { color: var(--apagado); margin-right: 4px; }
+
+  .palco { flex: 1; width: 100%; display: grid; place-items: center; padding-block: 12px; }
+  /* a grade cabe na largura e na altura da tela */
+  .grade { --gap: 8px; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap);
+    width: min(100%, 440px, calc((100dvh - 120px - (var(--linhas) - 1) * var(--gap)) / var(--linhas) * .8 * 4 + 3 * var(--gap))); }
+  .carta { aspect-ratio: 4 / 5; padding: 0; border: 0; background: none; cursor: pointer; perspective: 600px; font: inherit; }
+  .carta .giro { position: relative; display: block; width: 100%; height: 100%; transition: transform .32s; transform-style: preserve-3d; }
+  .carta.aberta .giro, .carta.achou .giro { transform: rotateY(180deg); }
+  .face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .verso { background: var(--acento);
+    background-image: radial-gradient(circle at 50% 50%, transparent 0 22%, rgba(0,0,0,.12) 23% 30%, transparent 31%),
+                      repeating-linear-gradient(45deg, rgba(255,255,255,.14) 0 6px, transparent 6px 12px);
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--acento) 55%, #000); }
+  .frente { background: var(--painel); border: 2px solid var(--linha); transform: rotateY(180deg);
+    font-size: clamp(1.6rem, 9vw, 2.6rem); }
+  .carta.achou .frente { border-color: var(--ok); animation: pula .35s .25s; }
+  .carta.errou .frente { border-color: var(--erro); }
+  @keyframes pula { 50% { transform: rotateY(180deg) scale(1.1); } }
+
+  .tela { position: fixed; inset: 0; z-index: 5; background: var(--bg); display: grid; place-items: center;
+    padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); overflow-y: auto; }
+  .cartao { width: 100%; max-width: 360px; text-align: center; }
+  .voltar { display: inline-block; margin-bottom: 18px; color: var(--apagado); text-decoration: none; }
+  .cartao h1 { font-size: 2.6rem; line-height: 1.1; margin: 0 0 8px; }
+  .cartao p { color: var(--apagado); margin: 0 0 18px; font-weight: 500; }
+  .grande { font-size: 4rem; line-height: 1; margin: 8px 0; }
+  .linhas { display: grid; gap: 6px; margin: 0 0 22px; color: var(--apagado); }
+  .linhas b { color: var(--texto); }
+  .novo { color: var(--acento); margin: 0 0 12px; }
+  .btn { display: block; width: 100%; padding: 15px; margin-top: 12px; font: inherit; font-size: 1.1rem; font-weight: 700;
+    background: var(--acento); color: var(--acento-tx); border: 0; border-radius: 14px; cursor: pointer;
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--acento) 55%, #000); }
+  .btn small { display: block; font-weight: 500; font-size: .85rem; opacity: .8; }
+  .btn.sec { background: var(--painel); color: var(--texto); box-shadow: 0 4px 0 var(--linha); }
+  .btn:active { transform: translateY(3px); box-shadow: none; }
+  .exemplo { font-size: 2.4rem; margin: 0 0 14px; letter-spacing: .1em; }
+  @media (prefers-reduced-motion: reduce) { .carta .giro { transition-duration: .01s; } .carta.achou .frente { animation: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <button id="sair" aria-label="Voltar ao menu">✕</button>
+    <div class="itens">
+      <span class="chip"><small>jogadas</small><span id="jogadas">0</span></span>
+      <span class="chip"><small>⏱</small><span id="tempo">0:00</span></span>
+      <button id="som" aria-label="Ligar ou desligar o som">🔊</button>
+    </div>
+  </div>
+  <div class="palco"><div class="grade" id="grade"></div></div>
+</div>
+
+<div class="tela" id="telaInicio">
+  <div class="cartao">
+    <a class="voltar" href="../">← apps1</a>
+    <h1>Pares</h1>
+    <p class="exemplo">🦊 🍉 🦊</p>
+    <p>Vire duas cartas por vez e ache todos os pares. Quanto menos jogadas, melhor.</p>
+    <div id="niveis"></div>
+  </div>
+</div>
+
+<div class="tela" id="telaFim" hidden>
+  <div class="cartao">
+    <h1>Achou tudo!</h1>
+    <div class="grande" id="fimJogadas">0</div>
+    <p>jogadas</p>
+    <p class="novo" id="fimNovo" hidden>★ Novo recorde!</p>
+    <div class="linhas">
+      <div>Tempo: <b id="fimTempo">0:00</b></div>
+      <div>Recorde neste nível: <b id="fimRecorde">—</b></div>
+    </div>
+    <button class="btn" id="denovo">Jogar de novo</button>
+    <button class="btn sec" id="menu">Trocar nível</button>
+  </div>
+</div>
+
+<script>
+const NIVEIS = [
+  { id: 'facil',   nome: 'Fácil',   pares: 6 },
+  { id: 'medio',   nome: 'Médio',   pares: 8 },
+  { id: 'dificil', nome: 'Difícil', pares: 10 },
+];
+const EMOJIS = ['🍎','🍌','🍇','🍉','🍓','🍒','🥝','🍍','🥕','🌽','🍄','🌵','🌻','🐙','🦊','🐸','🐼','🦁','🐢','🦋','🚀','⚽','🎈','🎲','🐝','🦄','🍩','🌙'];
+
+const $ = id => document.getElementById(id);
+const embaralha = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const le = (k, pad) => { try { const v = localStorage.getItem(k); return v === null ? pad : v; } catch { return pad; } };
+const grava = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const relogioTxt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+
+let e = null, relogio = null;
+
+// ---------- partida ----------
+function comeca(nivel) {
+  const escolhidos = embaralha([...EMOJIS]).slice(0, nivel.pares);
+  e = { nivel, abertas: [], achados: 0, jogadas: 0, inicio: 0, travado: false, acabou: false };
+  const grade = $('grade');
+  grade.innerHTML = '';
+  grade.style.setProperty('--linhas', nivel.pares * 2 / 4);
+  embaralha([...escolhidos, ...escolhidos]).forEach(emo => {
+    const c = document.createElement('button');
+    c.className = 'carta';
+    c.setAttribute('aria-label', 'Carta virada');
+    c.innerHTML = `<span class="giro"><span class="face verso"></span><span class="face frente">${emo}</span></span>`;
+    c.dataset.emo = emo;
+    c.addEventListener('pointerdown', ev => { ev.preventDefault(); vira(c); });
+    grade.appendChild(c);
+  });
+  $('jogadas').textContent = 0;
+  $('tempo').textContent = '0:00';
+  clearInterval(relogio);
+  $('telaInicio').hidden = true;
+  $('telaFim').hidden = true;
+}
+
+function segundos() { return e.inicio ? Math.floor((Date.now() - e.inicio) / 1000) : 0; }
+
+function vira(c) {
+  if (!e || e.acabou || e.travado) return;
+  if (c.classList.contains('aberta') || c.classList.contains('achou')) return;
+  if (!e.inicio) {
+    e.inicio = Date.now();
+    relogio = setInterval(() => { $('tempo').textContent = relogioTxt(segundos()); }, 250);
+  }
+  c.classList.add('aberta');
+  c.setAttribute('aria-label', c.dataset.emo);
+  som('vira');
+  e.abertas.push(c);
+  if (e.abertas.length < 2) return;
+
+  e.jogadas++;
+  $('jogadas').textContent = e.jogadas;
+  const [a, b] = e.abertas;
+  e.abertas = [];
+  if (a.dataset.emo === b.dataset.emo) {
+    a.classList.replace('aberta', 'achou');
+    b.classList.replace('aberta', 'achou');
+    e.achados++;
+    setTimeout(() => som('ok'), 180);
+    if (e.achados === e.nivel.pares) {
+      const essa = e;
+      setTimeout(() => { if (e === essa) termina(); }, 700);
+    }
+  } else {
+    const essa = e;
+    essa.travado = true;
+    setTimeout(() => { a.classList.add('errou'); b.classList.add('errou'); som('erro'); }, 330);
+    setTimeout(() => {
+      for (const x of [a, b]) { x.classList.remove('aberta', 'errou'); x.setAttribute('aria-label', 'Carta virada'); }
+      essa.travado = false;
+    }, 950);
+  }
+}
+
+// recorde = menos jogadas; empate desempata pelo tempo
+function leRecorde(id) { try { return JSON.parse(le('pares:recorde:' + id, 'null')); } catch { return null; } }
+const recordeTxt = r => r ? `${r.jogadas} jogadas (${relogioTxt(r.tempo)})` : '—';
+
+function termina() {
+  e.acabou = true;
+  clearInterval(relogio);
+  const tempo = segundos();
+  const rec = leRecorde(e.nivel.id);
+  const novo = !rec || e.jogadas < rec.jogadas || (e.jogadas === rec.jogadas && tempo < rec.tempo);
+  const melhor = novo ? { jogadas: e.jogadas, tempo } : rec;
+  if (novo) grava('pares:recorde:' + e.nivel.id, JSON.stringify(melhor));
+  $('fimJogadas').textContent = e.jogadas;
+  $('fimTempo').textContent = relogioTxt(tempo);
+  $('fimRecorde').textContent = recordeTxt(melhor);
+  $('fimNovo').hidden = !novo;
+  $('telaFim').hidden = false;
+  som('fim');
+}
+
+function menu() {
+  clearInterval(relogio);
+  e = null;
+  $('telaFim').hidden = true;
+  const box = $('niveis');
+  box.innerHTML = '';
+  NIVEIS.forEach((n, i) => {
+    const b = document.createElement('button');
+    b.className = 'btn' + (i ? ' sec' : '');
+    const r = leRecorde(n.id);
+    b.innerHTML = `${n.nome} · ${n.pares * 2} cartas<small>${r ? 'Recorde: ' + recordeTxt(r) : 'Sem recorde ainda'}</small>`;
+    b.onclick = () => comeca(n);
+    box.appendChild(b);
+  });
+  $('telaInicio').hidden = false;
+}
+
+$('sair').onclick = menu;
+$('menu').onclick = menu;
+$('denovo').onclick = () => comeca(e.nivel);
+
+// ---------- som (sintetizado, sem arquivos) ----------
+let audio = null;
+let somLigado = le('pares:som', '1') !== '0';
+function preparaAudio() {
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } }
+  if (audio.state === 'suspended') audio.resume();
+}
+function nota(freq, inicio, dur, tipo = 'sine', vol = 0.18, freqFim) {
+  const t = audio.currentTime + inicio;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = tipo;
+  o.frequency.setValueAtTime(freq, t);
+  if (freqFim) o.frequency.exponentialRampToValueAtTime(freqFim, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function som(tipo) {
+  if (!somLigado || !audio) return;
+  if (tipo === 'vira') nota(660, 0, 0.06, 'triangle', 0.12, 880);
+  else if (tipo === 'ok') { nota(784, 0, 0.1, 'triangle', 0.18); nota(1047, 0.08, 0.2, 'triangle', 0.18); }
+  else if (tipo === 'erro') nota(260, 0, 0.18, 'sine', 0.14, 200);
+  else if (tipo === 'fim') [523, 659, 784, 1047].forEach((f, i) => nota(f, i * 0.1, 0.25, 'triangle', 0.16));
+}
+function mostraBotaoSom() { $('som').textContent = somLigado ? '🔊' : '🔇'; }
+$('som').onclick = () => { somLigado = !somLigado; grava('pares:som', somLigado ? '1' : '0'); mostraBotaoSom(); preparaAudio(); };
+document.addEventListener('pointerdown', preparaAudio, { passive: true });
+
+mostraBotaoSom();
+menu();
+</script>
+</body>
+</html>
