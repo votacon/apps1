@@ -3,30 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#14161f">
+<meta name="theme-color" content="#0b0520" id="corTema">
 <title>Soma Alvo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Exo+2:wght@800&family=Fredoka:wght@500;600;700&family=Orbitron:wght@700;900&family=Patrick+Hand&display=swap">
 <style>
-  :root {
-    --bg: #14161f;
-    --painel: #1f2230;
-    --linha: #2e3245;
-    --texto: #f3f4f8;
-    --apagado: #9aa0b8;
-    --ok: #3ddc84;
-    --erro: #ff5470;
-    --h: min(60px, calc((100dvh - 140px) / 10));
-    color-scheme: dark;
-  }
+  /* =========================================================
+     Estrutura comum. Cada estilo (neon, papel, brutal, massa)
+     redefine os tokens e alguns detalhes mais abaixo.
+     ========================================================= */
+  :root { --h: min(60px, calc((100dvh - 140px) / 10)); }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { height: 100%; }
   body {
     margin: 0; background: var(--bg); color: var(--texto);
-    font: 16px/1.4 ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font: 16px/1.4 var(--f-ui);
     user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
     touch-action: manipulation; overflow: hidden;
   }
   .app {
+    position: relative; z-index: 1;
     height: 100dvh; display: flex; flex-direction: column; align-items: center;
     padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
   }
@@ -34,72 +32,56 @@
   /* barra de cima */
   .hud { width: 100%; max-width: 420px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .hud a { color: var(--apagado); text-decoration: none; font-size: .9rem; }
-  .hud .itens { display: flex; gap: 8px; }
-  .chip { background: var(--painel); border: 1px solid var(--linha); border-radius: 999px; padding: 4px 12px;
-    font-variant-numeric: tabular-nums; font-weight: 700; font-size: .95rem; white-space: nowrap; }
+  .hud .itens { display: flex; gap: 6px; align-items: center; }
+  .chip, button.som, button.sair {
+    background: var(--painel); border: var(--chip-borda); border-radius: var(--chip-raio); box-shadow: var(--chip-sombra);
+    color: var(--texto); padding: 4px 11px; font: inherit; font-weight: 700; font-size: .92rem;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
   .chip small { color: var(--apagado); font-weight: 600; margin-right: 4px; }
-  .chip.urgente { color: var(--erro); border-color: var(--erro); }
-  button.sair { background: none; border: 1px solid var(--linha); color: var(--apagado); border-radius: 999px;
-    padding: 4px 12px; font: inherit; font-size: .9rem; }
+  .chip.urgente { color: var(--erro); }
+  button.som { padding: 4px 8px; }
 
-  /* alvo */
-  .alvo { flex: none; min-width: 96px; text-align: center; padding: 10px 12px 12px; border-radius: 16px;
-    background: var(--painel); border: 2px solid var(--linha); transition: border-color .15s, background .15s; }
-  .alvo small { display: block; color: var(--apagado); font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; }
-  .alvo b { display: block; margin-top: 4px; font-size: 2.8rem; line-height: 1; font-variant-numeric: tabular-nums; }
-  .alvo.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--painel)); }
-  .alvo.erro { border-color: var(--erro); background: color-mix(in srgb, var(--erro) 18%, var(--painel)); }
-
-  /* torre */
-  .palco { position: relative; flex: 1; width: 100%; display: flex;
-    justify-content: center; align-items: center; padding-block: 8px; }
-  /* torre e alvo lado a lado; o alvo fica na altura do topo da torre */
-  .grupo { display: flex; align-items: flex-start; gap: 12px; }
+  /* palco: torre e alvo lado a lado; o alvo fica na altura do topo da torre */
+  .palco { position: relative; flex: 1; width: 100%; display: flex; justify-content: center; align-items: center; padding-block: 8px; }
+  .grupo { display: flex; align-items: flex-start; gap: 14px; }
   .coluna { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+  .torre { display: flex; flex-direction: column; align-items: center; width: min(210px, 54vw); }
+  .torre.treme { animation: treme .35s; }
+  .base { width: calc(100% + 24px); height: 12px; margin-top: 6px; }
+
+  .alvo { flex: none; min-width: 96px; text-align: center; padding: 10px 12px 12px; transition: background .15s, box-shadow .15s; }
+  .alvo small { display: block; color: var(--apagado); font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; }
+  .alvo b { display: block; margin-top: 4px; font-family: var(--f-num); font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+
+  /* blocos: cada número pega a cor do estilo atual */
+  .n1 { --c: var(--c1); --t: var(--t1, var(--tx)); } .n2 { --c: var(--c2); --t: var(--t2, var(--tx)); }
+  .n3 { --c: var(--c3); --t: var(--t3, var(--tx)); } .n4 { --c: var(--c4); --t: var(--t4, var(--tx)); }
+  .n5 { --c: var(--c5); --t: var(--t5, var(--tx)); } .n6 { --c: var(--c6); --t: var(--t6, var(--tx)); }
+  .n7 { --c: var(--c7); --t: var(--t7, var(--tx)); } .n8 { --c: var(--c8); --t: var(--t8, var(--tx)); }
+  .n9 { --c: var(--c9); --t: var(--t9, var(--tx)); }
+  .bloco {
+    width: 100%; height: var(--h); margin-top: var(--vao, 5px);
+    display: grid; place-items: center; cursor: pointer;
+    background: var(--c); color: var(--t);
+    font-family: var(--f-num); font-size: calc(var(--h) * var(--escala-num, .6)); line-height: 1;
+    font-variant-numeric: tabular-nums;
+    animation: entra .22s backwards;
+  }
+  .bloco.quebrando { animation: quebra .15s ease-in forwards; pointer-events: none; }
+  .caco { position: absolute; width: 14px; height: 14px; background: var(--c); border-radius: var(--caco-raio, 3px);
+    pointer-events: none; animation: caco .38s ease-out forwards; }
 
   /* selo de acerto/erro: aparece por cima da torre, onde o olho está */
   .selo { position: absolute; left: 50%; top: 50%; z-index: 3; width: 112px; height: 112px; margin: -56px 0 0 -56px;
-    border-radius: 50%; display: grid; place-items: center; pointer-events: none; opacity: 0;
-    box-shadow: 0 0 0 6px rgba(255,255,255,.18), 0 12px 30px rgba(0,0,0,.45); }
-  .selo svg { width: 64px; height: 64px; fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
-  .selo.ok { background: var(--ok); animation: selo .55s ease-out; }
-  .selo.erro { background: var(--erro); animation: selo .85s ease-out; }
-  @keyframes selo {
-    0%   { opacity: 0; transform: scale(.4); }
-    25%  { opacity: 1; transform: scale(1.12); }
-    40%  { transform: scale(1); }
-    80%  { opacity: 1; }
-    100% { opacity: 0; transform: scale(1); }
-  }
-  button.som { background: none; border: 1px solid var(--linha); color: var(--texto); border-radius: 999px;
-    width: 34px; height: 30px; font-size: .95rem; padding: 0; }
-  .torre { display: flex; flex-direction: column; align-items: center; width: min(210px, 54vw); }
-  .torre.treme { animation: treme .35s; }
-  .base { width: calc(100% + 24px); height: 14px; border-radius: 8px; background: #3a3f57; }
-
-  .bloco {
-    --c: #888; --t: #fff;
-    width: 100%; height: var(--h); margin-top: 4px; border-radius: 12px;
-    display: grid; place-items: center; cursor: pointer;
-    background: var(--c); color: var(--t);
-    font-size: calc(var(--h) * .62); font-weight: 800; font-variant-numeric: tabular-nums;
-    box-shadow: inset 0 -5px 0 rgba(0,0,0,.22), inset 0 3px 0 rgba(255,255,255,.25);
-    animation: entra .22s backwards;
-  }
-  .bloco.neg {
-    background: repeating-linear-gradient(135deg, var(--c) 0 12px, color-mix(in srgb, var(--c) 72%, #000) 12px 24px);
-    outline: 3px solid color-mix(in srgb, var(--c) 55%, #000); outline-offset: -3px;
-  }
-  .bloco:active { filter: brightness(1.12); }
-  .bloco.quebrando { animation: quebra .15s ease-in forwards; pointer-events: none; }
-  .torre.ok .bloco { box-shadow: 0 0 0 3px var(--ok), inset 0 -5px 0 rgba(0,0,0,.22); }
-
-  .caco { position: absolute; width: 14px; height: 14px; border-radius: 3px; background: var(--c);
-    pointer-events: none; animation: caco .38s ease-out forwards; }
+    border-radius: 50%; display: grid; place-items: center; pointer-events: none; opacity: 0; }
+  .selo svg { width: 62px; height: 62px; fill: none; stroke: var(--selo-traco, #fff); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+  .selo.ok { --sc: var(--ok); background: var(--ok); animation: selo .55s ease-out; }
+  .selo.erro { --sc: var(--erro); background: var(--erro); animation: selo .85s ease-out; }
 
   @keyframes entra { from { transform: translateY(-24px); opacity: 0; } }
   @keyframes quebra {
-    0%   { transform: scale(1.06); filter: brightness(1.6); }
+    0%   { transform: scale(1.06); filter: brightness(1.5); }
     100% { transform: scale(1.15, .2); opacity: 0; height: 0; margin-top: 0; }
   }
   @keyframes caco { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
@@ -107,23 +89,168 @@
     20% { transform: translateX(-10px); } 40% { transform: translateX(9px); }
     60% { transform: translateX(-6px); } 80% { transform: translateX(4px); }
   }
+  @keyframes selo {
+    0%   { opacity: 0; transform: scale(.4); }
+    25%  { opacity: 1; transform: scale(1.12); }
+    40%  { transform: scale(1); }
+    80%  { opacity: 1; }
+    100% { opacity: 0; transform: scale(1); }
+  }
 
   /* telas de início e fim */
-  .tela { position: fixed; inset: 0; background: rgba(12,13,19,.94); display: grid; place-items: center; padding: 24px 16px; z-index: 5; }
+  .tela { position: fixed; inset: 0; z-index: 5; background: var(--veu); display: grid; place-items: center;
+    padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); overflow-y: auto; }
   .cartao { width: 100%; max-width: 360px; text-align: center; }
-  .cartao h1 { font-size: 2.2rem; margin: 0 0 8px; }
-  .cartao p { color: var(--apagado); margin: 0 0 20px; }
-  .cartao .grande { font-size: 4rem; font-weight: 800; line-height: 1; margin: 8px 0; color: var(--texto); }
+  .voltar { display: inline-block; margin-bottom: 18px; color: var(--apagado); text-decoration: none; font-size: .9rem; }
+  .cartao h1 { font-family: var(--f-titulo); font-size: 2.3rem; line-height: 1.1; margin: 0 0 8px; }
+  .cartao p { color: var(--apagado); margin: 0 0 18px; }
+  .cartao .grande { font-family: var(--f-num); font-size: 4rem; line-height: 1; margin: 8px 0; color: var(--texto); }
   .cartao .linhas { display: grid; gap: 6px; margin: 0 0 22px; color: var(--apagado); }
   .cartao .linhas b { color: var(--texto); }
-  .btn { display: block; width: 100%; padding: 16px; margin-top: 10px; border: 0; border-radius: 14px;
-    font: inherit; font-size: 1.1rem; font-weight: 800; background: #6c63ff; color: #fff; }
-  .btn.sec { background: var(--painel); color: var(--texto); border: 1px solid var(--linha); }
-  .exemplo { display: flex; gap: 6px; justify-content: center; margin: 0 0 18px; }
-  .exemplo span { width: 40px; height: 40px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; }
+  .btn { display: block; width: 100%; padding: 15px; margin-top: 12px; font: inherit; font-size: 1.08rem; font-weight: 700;
+    background: var(--btn-bg); color: var(--btn-tx); border: var(--btn-borda); border-radius: var(--btn-raio); box-shadow: var(--btn-sombra); cursor: pointer; }
+  .btn.sec { background: var(--btn2-bg); color: var(--texto); }
+  .btn:active { transform: translateY(2px); }
+  .exemplo { display: flex; gap: 8px; justify-content: center; margin: 4px 0 22px; --h: 42px; }
+  .exemplo .bloco { width: 44px; margin-top: 0; cursor: default; }
+
+  /* escolha de estilo */
+  .estilos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+  .estilos button { padding: 8px 2px 7px; border-radius: 12px; cursor: pointer; font-size: .8rem; font-weight: 600;
+    display: grid; gap: 5px; justify-items: center; border: 2px solid transparent; background: var(--btn2-bg); color: var(--texto); }
+  .estilos button[aria-pressed="true"] { border-color: var(--texto); }
+  .estilos .amostra { display: flex; gap: 2px; }
+  .estilos .amostra i { width: 11px; height: 16px; border-radius: 3px; }
+  .rotulo { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--apagado); margin: 0 0 8px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bloco, .caco, .torre.treme { animation-duration: .01s !important; }
+  }
+
+  /* =========================================================
+     1 · NEON — contornos que brilham, chão quadriculado
+     ========================================================= */
+  body[data-estilo="neon"] {
+    --bg: radial-gradient(ellipse at 50% 115%, #44106f 0%, #0b0520 62%) #0b0520;
+    --painel: rgba(20, 8, 48, .75); --texto: #f5f0ff; --apagado: #c9b8ff; --ok: #8dff3c; --erro: #ff3c6e;
+    --veu: #0b0520;
+    --f-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --f-num: "Exo 2", system-ui, sans-serif; --f-titulo: "Orbitron", system-ui, sans-serif;
+    --chip-borda: 1px solid #5b3fa8; --chip-raio: 999px; --chip-sombra: 0 0 8px rgba(138, 92, 255, .35);
+    --btn-bg: rgba(255, 60, 172, .14); --btn-tx: #fff; --btn-borda: 2px solid #ff3cac; --btn-raio: 10px;
+    --btn-sombra: 0 0 12px #ff3cac, inset 0 0 10px rgba(255, 60, 172, .5); --btn2-bg: rgba(20, 8, 48, .75);
+    --c1: #ff3c6e; --c2: #ff9b28; --c3: #fff04a; --c4: #2bffd5; --c5: #3cb4ff; --c6: #b46bff; --c7: #ff3cac; --c8: #e6e6ff; --c9: #8dff3c;
+    --escala-num: .62; --vao: 7px; --selo-traco: var(--sc);
+    background: var(--bg); color-scheme: dark;
+  }
+  body[data-estilo="neon"]::after {
+    content: ""; position: fixed; left: -60%; right: -60%; bottom: -12%; height: 42%; z-index: 0; opacity: .5; pointer-events: none;
+    background: linear-gradient(transparent 0 90%, #ff3cac 90%) 0 0 / 100% 18px,
+                linear-gradient(90deg, transparent 0 93%, #ff3cac 93%) 0 0 / 22px 100%;
+    transform: perspective(220px) rotateX(58deg);
+  }
+  [data-estilo="neon"] .bloco {
+    font-weight: 900; color: var(--c); border: 2px solid var(--c); border-radius: 8px;
+    background: color-mix(in srgb, var(--c) 12%, transparent);
+    box-shadow: 0 0 9px var(--c), inset 0 0 10px color-mix(in srgb, var(--c) 50%, transparent);
+    text-shadow: 0 0 8px var(--c);
+  }
+  [data-estilo="neon"] .bloco.neg { border-style: dashed; background: color-mix(in srgb, var(--c) 5%, transparent); }
+  [data-estilo="neon"] .caco { box-shadow: 0 0 8px var(--c); }
+  [data-estilo="neon"] .base { height: 3px; background: #ff3cac; box-shadow: 0 0 12px #ff3cac; border-radius: 2px; }
+  [data-estilo="neon"] .alvo { background: var(--painel); border: 2px solid #c9b8ff; border-radius: 8px; box-shadow: 0 0 12px #8a5cff, inset 0 0 12px #8a5cff; }
+  [data-estilo="neon"] .alvo b { font-size: 2.2rem; text-shadow: 0 0 12px #c9b8ff; }
+  [data-estilo="neon"] .alvo.ok { border-color: var(--ok); box-shadow: 0 0 16px var(--ok), inset 0 0 12px var(--ok); }
+  [data-estilo="neon"] .alvo.erro { border-color: var(--erro); box-shadow: 0 0 16px var(--erro), inset 0 0 12px var(--erro); }
+  [data-estilo="neon"] .torre.ok .bloco { filter: brightness(1.35); }
+  [data-estilo="neon"] .selo.ok, [data-estilo="neon"] .selo.erro {
+    background: rgba(11, 5, 32, .88); border: 3px solid var(--sc); box-shadow: 0 0 22px var(--sc), inset 0 0 16px var(--sc); }
+  [data-estilo="neon"] .selo svg { filter: drop-shadow(0 0 6px var(--sc)); }
+  [data-estilo="neon"] .cartao h1 { text-shadow: 0 0 14px #ff3cac; }
+
+  /* =========================================================
+     2 · PAPEL — cartolina recortada, sombra e fita adesiva
+     ========================================================= */
+  body[data-estilo="papel"] {
+    --bg: #d9c49e; --painel: #fffdf5; --texto: #2b2118; --apagado: #7a6650; --ok: #4f9f74; --erro: #c8433f;
+    --veu: #d9c49e;
+    --f-ui: "Patrick Hand", "Comic Sans MS", cursive; --f-num: "Patrick Hand", "Comic Sans MS", cursive; --f-titulo: var(--f-num);
+    --chip-borda: 0; --chip-raio: 4px; --chip-sombra: 2px 3px 0 rgba(60, 40, 10, .18);
+    --btn-bg: #d4587b; --btn-tx: #fffaf0; --btn-borda: 0; --btn-raio: 4px; --btn-sombra: 3px 4px 0 rgba(60, 40, 10, .25), 5px 8px 12px rgba(60, 40, 10, .2);
+    --btn2-bg: #fffdf5;
+    --c1: #d64545; --c2: #e9873a; --c3: #eec04a; --c4: #4f9f74; --c5: #5577c4; --c6: #8a62b8; --c7: #d4587b; --c8: #9a6b45; --c9: #3f8f9a;
+    --tx: #fffaf0; --t3: #5a4210; --escala-num: .74; --vao: 6px; --caco-raio: 1px;
+    background: var(--bg); background-image: radial-gradient(rgba(60, 40, 10, .08) 1px, transparent 1.2px); background-size: 5px 5px;
+    font-size: 18px; color-scheme: light;
+  }
+  [data-estilo="papel"] .bloco { border-radius: 3px; box-shadow: 0 1px 0 rgba(0,0,0,.12), 2px 3px 0 rgba(0,0,0,.16), 5px 8px 10px rgba(60,40,10,.25); }
+  [data-estilo="papel"] .torre .bloco:nth-child(odd) { rotate: -1.3deg; }
+  [data-estilo="papel"] .torre .bloco:nth-child(even) { rotate: 1.1deg; }
+  [data-estilo="papel"] .bloco.neg { background: repeating-linear-gradient(90deg, var(--c) 0 10px, color-mix(in srgb, var(--c) 76%, #fff) 10px 14px); }
+  [data-estilo="papel"] .base { height: 12px; background: #7d5a35; border-radius: 2px; box-shadow: 0 3px 6px rgba(0,0,0,.25); }
+  [data-estilo="papel"] .alvo { position: relative; background: var(--painel); rotate: 2deg; box-shadow: 3px 5px 8px rgba(60,40,10,.3); }
+  [data-estilo="papel"] .alvo::before { content: ""; position: absolute; top: -8px; left: 50%; width: 42px; height: 15px; translate: -50% 0; rotate: -4deg;
+    background: rgba(255, 255, 255, .55); border: 1px solid rgba(0, 0, 0, .06); }
+  [data-estilo="papel"] .alvo small { font-size: .85rem; letter-spacing: .02em; text-transform: none; }
+  [data-estilo="papel"] .alvo b { font-size: 3rem; }
+  [data-estilo="papel"] .alvo.ok { background: #dff0e4; } [data-estilo="papel"] .alvo.erro { background: #f6dcda; }
+  [data-estilo="papel"] .torre.ok .bloco { filter: saturate(1.25) brightness(1.06); }
+  [data-estilo="papel"] .selo { box-shadow: 3px 4px 0 rgba(0,0,0,.18), 6px 10px 14px rgba(60,40,10,.3); }
+  [data-estilo="papel"] .selo.ok { rotate: -6deg; } [data-estilo="papel"] .selo.erro { rotate: 5deg; }
+
+  /* =========================================================
+     3 · BRUTAL — cores chapadas, contorno preto, sombra dura
+     ========================================================= */
+  body[data-estilo="brutal"] {
+    --bg: #ffe14d; --painel: #ffffff; --texto: #000; --apagado: #3b3b3b; --ok: #3ddc97; --erro: #ff4d4d;
+    --veu: #ffe14d;
+    --f-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --f-num: "Archivo Black", "Arial Black", sans-serif; --f-titulo: var(--f-num);
+    --chip-borda: 2px solid #000; --chip-raio: 0; --chip-sombra: 2px 2px 0 #000;
+    --btn-bg: #ff5fa2; --btn-tx: #000; --btn-borda: 3px solid #000; --btn-raio: 0; --btn-sombra: 5px 5px 0 #000; --btn2-bg: #fff;
+    --c1: #ff4d4d; --c2: #ff8a3d; --c3: #ffffff; --c4: #3ddc97; --c5: #5b8cff; --c6: #b18cff; --c7: #ff5fa2; --c8: #d9a066; --c9: #7ee0ff;
+    --tx: #000; --escala-num: .55; --vao: 8px; --caco-raio: 0; --selo-traco: #000;
+    background: var(--bg);
+    background-image: linear-gradient(rgba(0,0,0,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,.06) 1px, transparent 1px);
+    background-size: 22px 22px; color-scheme: light;
+  }
+  [data-estilo="brutal"] .bloco { border: 3px solid #000; box-shadow: 4px 4px 0 #000; }
+  [data-estilo="brutal"] .bloco.neg { box-shadow: 4px 4px 0 #000, inset 16px 0 0 #000; }
+  [data-estilo="brutal"] .caco { outline: 2px solid #000; }
+  [data-estilo="brutal"] .base { height: 9px; background: #000; }
+  [data-estilo="brutal"] .alvo { background: #000; color: #fff; border: 3px solid #000; box-shadow: 5px 5px 0 #ff5fa2; }
+  [data-estilo="brutal"] .alvo small { color: #ffe14d; font-weight: 700; }
+  [data-estilo="brutal"] .alvo.ok { box-shadow: 5px 5px 0 var(--ok); } [data-estilo="brutal"] .alvo.erro { box-shadow: 5px 5px 0 var(--erro); }
+  [data-estilo="brutal"] .torre.ok .bloco { box-shadow: 4px 4px 0 var(--ok); }
+  [data-estilo="brutal"] .selo { border-radius: 0; border: 4px solid #000; box-shadow: 7px 7px 0 #000; }
+  [data-estilo="brutal"] .estilos button { border-radius: 0; border: 2px solid #000; }
+  [data-estilo="brutal"] .estilos button[aria-pressed="true"] { box-shadow: 3px 3px 0 #000; background: #ff5fa2; }
+
+  /* =========================================================
+     4 · MASSINHA — blocos fofos e arredondados
+     ========================================================= */
+  body[data-estilo="massa"] {
+    --bg: linear-gradient(160deg, #f4ecff, #ddd2fa) #e9e0fc; --painel: #ffffff; --texto: #4a2f86; --apagado: #8f7bc4; --ok: #4fc883; --erro: #ff6b81;
+    --veu: #efe7fe;
+    --f-ui: "Fredoka", system-ui, sans-serif; --f-num: "Fredoka", system-ui, sans-serif; --f-titulo: var(--f-num);
+    --chip-borda: 0; --chip-raio: 999px; --chip-sombra: inset 0 -3px 0 #e6defc, 0 3px 8px rgba(90, 60, 150, .15);
+    --btn-bg: #7a56e0; --btn-tx: #fff; --btn-borda: 0; --btn-raio: 18px;
+    --btn-sombra: inset 0 -5px 0 #5a3cb8, inset 0 3px 4px rgba(255,255,255,.35), 0 6px 12px rgba(90,60,150,.25); --btn2-bg: #fff;
+    --c1: #ff7b7b; --c2: #ffa968; --c3: #ffd35c; --c4: #6fd3a8; --c5: #84aaff; --c6: #b38cff; --c7: #ff88b3; --c8: #c79a7c; --c9: #5cc6d0;
+    --tx: #fff; --t3: #8a5a00; --escala-num: .62; --vao: 7px; --caco-raio: 50%;
+    background: var(--bg); color-scheme: light;
+  }
+  [data-estilo="massa"] .bloco { font-weight: 700; border-radius: 18px; text-shadow: 0 2px 0 rgba(0,0,0,.14);
+    box-shadow: inset 0 -6px 0 color-mix(in srgb, var(--c) 78%, #4b2a7a), inset 0 4px 5px rgba(255,255,255,.55), 0 6px 10px rgba(90,60,150,.22); }
+  [data-estilo="massa"] .bloco.neg { background: radial-gradient(rgba(255,255,255,.35) 2px, transparent 2.5px) 0 0 / 11px 11px, color-mix(in srgb, var(--c) 80%, #4b2a7a); }
+  [data-estilo="massa"] .base { height: 14px; border-radius: 99px; background: #b9a6ec; box-shadow: inset 0 -4px 0 #9c86dc; }
+  [data-estilo="massa"] .alvo { background: #fff; border-radius: 22px; box-shadow: inset 0 -5px 0 #e6defc, 0 6px 14px rgba(90,60,150,.2); }
+  [data-estilo="massa"] .alvo small { font-weight: 600; }
+  [data-estilo="massa"] .alvo b { color: #7a56e0; font-weight: 700; font-size: 2.9rem; }
+  [data-estilo="massa"] .alvo.ok { background: #e3f8ec; } [data-estilo="massa"] .alvo.erro { background: #ffe5ea; }
+  [data-estilo="massa"] .torre.ok .bloco { filter: brightness(1.08); }
+  [data-estilo="massa"] .selo { box-shadow: inset 0 -7px 0 rgba(0,0,0,.14), inset 0 5px 6px rgba(255,255,255,.5), 0 8px 18px rgba(90,60,150,.3); }
 </style>
 </head>
-<body>
+<body data-estilo="neon">
 <div class="app">
   <div class="hud">
     <a href="../">‹ apps</a>
@@ -150,9 +277,12 @@
 
 <div class="tela" id="telaInicio">
   <div class="cartao">
+    <a class="voltar" href="../">‹ todas as ferramentas</a>
     <h1>Soma Alvo</h1>
     <p>Toque nos blocos para destruí-los.<br>Os que sobrarem precisam somar o número do alvo.</p>
     <div class="exemplo" id="exemplo"></div>
+    <p class="rotulo">Estilo</p>
+    <div class="estilos" id="estilos"></div>
     <button class="btn" id="jogar60">Partida de 60 segundos</button>
     <button class="btn sec" id="jogarLivre">Treino livre (sem tempo)</button>
     <p id="recordeInicio" style="margin-top:16px"></p>
@@ -175,16 +305,18 @@
 </div>
 
 <script>
-// Cor fixa por número: números iguais têm sempre a mesma cor.
-// Negativos usam a cor do mesmo número, com listras escuras.
-const CORES = {
-  1: ['#ef476f', '#fff'], 2: ['#ff9f1c', '#1a1a1a'], 3: ['#ffd166', '#1a1a1a'],
-  4: ['#06d6a0', '#1a1a1a'], 5: ['#118ab2', '#fff'], 6: ['#9b5de5', '#fff'],
-  7: ['#f15bb5', '#fff'], 8: ['#a1683a', '#fff'], 9: ['#8ac926', '#1a1a1a'],
-};
 const NIVEL_MAX = 13;
 const DURACAO = 60;
 const CHAVE_RECORDE = 'soma-alvo:recorde60';
+const CHAVE_ESTILO = 'soma-alvo:estilo';
+
+// Estilos visuais. As cores de cada número ficam no CSS (body[data-estilo=...]).
+const ESTILOS = [
+  { id: 'neon',   nome: 'Neon',     fundo: '#0b0520', amostra: ['#2bffd5', '#ff3cac', '#fff04a'] },
+  { id: 'papel',  nome: 'Papel',    fundo: '#d9c49e', amostra: ['#4f9f74', '#d4587b', '#eec04a'] },
+  { id: 'brutal', nome: 'Brutal',   fundo: '#ffe14d', amostra: ['#3ddc97', '#ff5fa2', '#5b8cff'] },
+  { id: 'massa',  nome: 'Massinha', fundo: '#e9e0fc', amostra: ['#6fd3a8', '#ff88b3', '#ffd35c'] },
+];
 
 const $ = id => document.getElementById(id);
 const torre = $('torre'), palco = $('palco');
@@ -233,10 +365,7 @@ function alcancavel(vals, alvo) {
 // ---------- desenho ----------
 function criaBloco(v, i) {
   const el = document.createElement('div');
-  const [c, t] = CORES[Math.abs(v)];
-  el.className = 'bloco' + (v < 0 ? ' neg' : '');
-  el.style.setProperty('--c', c);
-  el.style.setProperty('--t', t);
+  el.className = 'bloco n' + Math.abs(v) + (v < 0 ? ' neg' : '');
   el.style.animationDelay = (i * 22) + 'ms';
   el.textContent = v < 0 ? '−' + Math.abs(v) : v;
   return el;
@@ -263,7 +392,7 @@ function novaRodada() {
 
 function estilhaca(el) {
   const rb = el.getBoundingClientRect(), rp = palco.getBoundingClientRect();
-  const cor = el.style.getPropertyValue('--c');
+  const cor = getComputedStyle(el).getPropertyValue('--c');
   for (let k = 0; k < 8; k++) {
     const c = document.createElement('div');
     c.className = 'caco';
@@ -377,9 +506,25 @@ $('som').onclick = () => {
   mostraBotaoSom();
   preparaAudio();
 };
-mostraBotaoSom();
 // o navegador só libera o som depois de um toque na tela
 document.addEventListener('pointerdown', preparaAudio, { passive: true });
+
+// ---------- estilo visual ----------
+function aplicaEstilo(id) {
+  const est = ESTILOS.find(x => x.id === id) || ESTILOS[0];
+  document.body.dataset.estilo = est.id;
+  $('corTema').content = est.fundo;
+  try { localStorage.setItem(CHAVE_ESTILO, est.id); } catch {}
+  document.querySelectorAll('#estilos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === est.id));
+}
+
+ESTILOS.forEach(est => {
+  const b = document.createElement('button');
+  b.dataset.id = est.id;
+  b.innerHTML = '<span class="amostra">' + est.amostra.map(c => `<i style="background:${c}"></i>`).join('') + '</span>' + est.nome;
+  b.onclick = () => aplicaEstilo(est.id);
+  $('estilos').appendChild(b);
+});
 
 // ---------- partida ----------
 function atualizaHud() {
@@ -441,16 +586,11 @@ $('sair').onclick = termina;
 $('denovo').onclick = () => comeca(e.modo);
 $('menu').onclick = menu;
 
-// exemplo de cores na tela inicial
-[3, 7, -2, 3, 9].forEach(v => {
-  const s = document.createElement('span');
-  const [c, t] = CORES[Math.abs(v)];
-  s.style.background = v < 0
-    ? `repeating-linear-gradient(135deg, ${c} 0 8px, color-mix(in srgb, ${c} 72%, #000) 8px 16px)` : c;
-  s.style.color = t;
-  s.textContent = v < 0 ? '−' + Math.abs(v) : v;
-  $('exemplo').appendChild(s);
-});
+// exemplo de blocos na tela inicial (já no estilo escolhido)
+[3, 7, -2, 5, 9].forEach((v, i) => $('exemplo').appendChild(criaBloco(v, i)));
+
+mostraBotaoSom();
+aplicaEstilo((() => { try { return localStorage.getItem(CHAVE_ESTILO); } catch { return null; } })());
 menu();
 </script>
 </body>
