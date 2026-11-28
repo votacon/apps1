@@ -14,7 +14,7 @@
     --apagado: #9aa0b8;
     --ok: #3ddc84;
     --erro: #ff5470;
-    --h: min(62px, calc((100dvh - 250px) / 8));
+    --h: min(62px, calc((100dvh - 250px) / 10));
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
@@ -155,9 +155,9 @@
 const CORES = {
   1: ['#ef476f', '#fff'], 2: ['#ff9f1c', '#1a1a1a'], 3: ['#ffd166', '#1a1a1a'],
   4: ['#06d6a0', '#1a1a1a'], 5: ['#118ab2', '#fff'], 6: ['#9b5de5', '#fff'],
-  7: ['#f15bb5', '#fff'], 8: ['#2ec4b6', '#1a1a1a'], 9: ['#8ac926', '#1a1a1a'],
+  7: ['#f15bb5', '#fff'], 8: ['#a1683a', '#fff'], 9: ['#8ac926', '#1a1a1a'],
 };
-const NIVEL_MAX = 10;
+const NIVEL_MAX = 14;
 const DURACAO = 60;
 const CHAVE_RECORDE = 'soma-alvo:recorde60';
 
@@ -170,7 +170,7 @@ let relogio = null;
 // ---------- dificuldade ----------
 function regras(nivel) {
   return {
-    qtd: Math.min(8, 3 + Math.floor(nivel / 2)),       // nív 1: 3 blocos ... nív 10: 8
+    qtd: Math.min(10, 3 + Math.floor(nivel / 2)),      // nív 1: 3 blocos ... nív 14: 10
     maior: nivel <= 2 ? 5 : 9,                          // nív 1-2 só até 5
     chanceNeg: nivel >= 8 ? 0.35 : nivel >= 6 ? 0.25 : 0, // negativos a partir do nív 6
   };
