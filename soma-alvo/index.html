@@ -14,7 +14,7 @@
     --apagado: #9aa0b8;
     --ok: #3ddc84;
     --erro: #ff5470;
-    --h: min(62px, calc((100dvh - 250px) / 10));
+    --h: min(60px, calc((100dvh - 140px) / 10));
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
@@ -43,19 +43,22 @@
     padding: 4px 12px; font: inherit; font-size: .9rem; }
 
   /* alvo */
-  .alvo { margin-top: 14px; text-align: center; padding: 8px 28px 10px; border-radius: 18px;
+  .alvo { flex: none; min-width: 96px; text-align: center; padding: 10px 12px 12px; border-radius: 16px;
     background: var(--painel); border: 2px solid var(--linha); transition: border-color .15s, background .15s; }
-  .alvo small { display: block; color: var(--apagado); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
-  .alvo b { display: block; font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .alvo small { display: block; color: var(--apagado); font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; }
+  .alvo b { display: block; margin-top: 4px; font-size: 2.8rem; line-height: 1; font-variant-numeric: tabular-nums; }
   .alvo.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--painel)); }
   .alvo.erro { border-color: var(--erro); background: color-mix(in srgb, var(--erro) 18%, var(--painel)); }
 
   /* torre */
-  .palco { position: relative; flex: 1; width: 100%; display: flex; flex-direction: column;
-    justify-content: flex-end; align-items: center; padding-bottom: 6px; }
-  .torre { display: flex; flex-direction: column; align-items: center; width: min(230px, 66vw); }
+  .palco { position: relative; flex: 1; width: 100%; display: flex;
+    justify-content: center; align-items: center; padding-block: 8px; }
+  /* torre e alvo lado a lado; o alvo fica na altura do topo da torre */
+  .grupo { display: flex; align-items: flex-start; gap: 12px; }
+  .coluna { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+  .torre { display: flex; flex-direction: column; align-items: center; width: min(210px, 54vw); }
   .torre.treme { animation: treme .35s; }
-  .base { width: min(270px, 76vw); height: 14px; border-radius: 8px; background: #3a3f57; }
+  .base { width: calc(100% + 24px); height: 14px; border-radius: 8px; background: #3a3f57; }
 
   .bloco {
     --c: #888; --t: #fff;
@@ -115,11 +118,14 @@
     <button class="sair" id="sair" hidden>Encerrar</button>
   </div>
 
-  <div class="alvo" id="cartaoAlvo"><small>Deixe somando</small><b id="alvo">–</b></div>
-
   <div class="palco" id="palco">
-    <div class="torre" id="torre"></div>
-    <div class="base"></div>
+    <div class="grupo">
+      <div class="coluna" id="coluna">
+        <div class="torre" id="torre"></div>
+        <div class="base"></div>
+      </div>
+      <div class="alvo" id="cartaoAlvo"><small>Deixe<br>somando</small><b id="alvo">–</b></div>
+    </div>
   </div>
 </div>
 
@@ -157,7 +163,7 @@ const CORES = {
   4: ['#06d6a0', '#1a1a1a'], 5: ['#118ab2', '#fff'], 6: ['#9b5de5', '#fff'],
   7: ['#f15bb5', '#fff'], 8: ['#a1683a', '#fff'], 9: ['#8ac926', '#1a1a1a'],
 };
-const NIVEL_MAX = 14;
+const NIVEL_MAX = 13;
 const DURACAO = 60;
 const CHAVE_RECORDE = 'soma-alvo:recorde60';
 
@@ -170,8 +176,7 @@ let relogio = null;
 // ---------- dificuldade ----------
 function regras(nivel) {
   return {
-    qtd: Math.min(10, 3 + Math.floor(nivel / 2)),      // nív 1: 3 blocos ... nív 14: 10
-    maior: nivel <= 2 ? 5 : 9,                          // nív 1-2 só até 5
+    qtd: Math.min(10, 4 + Math.floor((nivel - 1) / 2)), // nív 1: 4 blocos ... nív 13+: 10
     chanceNeg: nivel >= 8 ? 0.35 : nivel >= 6 ? 0.25 : 0, // negativos a partir do nív 6
   };
 }
@@ -182,15 +187,16 @@ function gerar(nivel) {
   const r = regras(nivel);
   for (;;) {
     const valores = Array.from({ length: r.qtd }, () => {
-      const v = sorteia(1, r.maior);
+      const v = sorteia(1, 9);
       return Math.random() < r.chanceNeg ? -v : v;
     });
-    // escolhe quais ficam (pelo menos 1 fica e pelo menos 1 sai)
+    // escolhe quais ficam (pelo menos 2 ficam e pelo menos 1 sai)
     const idx = valores.map((_, i) => i).sort(() => Math.random() - 0.5);
-    const ficam = idx.slice(0, sorteia(1, r.qtd - 1));
+    const ficam = idx.slice(0, sorteia(2, r.qtd - 1));
     const alvo = ficam.reduce((s, i) => s + valores[i], 0);
     const total = valores.reduce((s, v) => s + v, 0);
-    if (alvo > 0 && alvo !== total) return { valores, alvo };
+    // nenhum bloco sozinho pode ser igual ao alvo (senão fica fácil demais)
+    if (alvo > 0 && alvo !== total && !valores.includes(alvo)) return { valores, alvo };
   }
 }
 
@@ -223,11 +229,14 @@ function novaRodada() {
   e.blocos = valores.map(v => ({ v, vivo: true }));
   torre.className = 'torre';
   torre.innerHTML = '';
+  $('coluna').style.minHeight = '';
   e.blocos.forEach((b, i) => {
     b.el = criaBloco(b.v, i);
     b.el.addEventListener('pointerdown', ev => { ev.preventDefault(); toca(b); });
     torre.appendChild(b.el);
   });
+  // segura a altura da torre cheia: a base e o alvo não se mexem enquanto os blocos caem
+  $('coluna').style.minHeight = $('coluna').offsetHeight + 'px';
   $('cartaoAlvo').className = 'alvo';
   $('alvo').textContent = alvo;
   e.travado = false;
