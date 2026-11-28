@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14161f">
+<title>Soma Alvo</title>
+<style>
+  :root {
+    --bg: #14161f;
+    --painel: #1f2230;
+    --linha: #2e3245;
+    --texto: #f3f4f8;
+    --apagado: #9aa0b8;
+    --ok: #3ddc84;
+    --erro: #ff5470;
+    --h: min(62px, calc((100dvh - 250px) / 8));
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--texto);
+    font: 16px/1.4 ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation; overflow: hidden;
+  }
+  .app {
+    height: 100dvh; display: flex; flex-direction: column; align-items: center;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  }
+
+  /* barra de cima */
+  .hud { width: 100%; max-width: 420px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .hud a { color: var(--apagado); text-decoration: none; font-size: .9rem; }
+  .hud .itens { display: flex; gap: 8px; }
+  .chip { background: var(--painel); border: 1px solid var(--linha); border-radius: 999px; padding: 4px 12px;
+    font-variant-numeric: tabular-nums; font-weight: 700; font-size: .95rem; white-space: nowrap; }
+  .chip small { color: var(--apagado); font-weight: 600; margin-right: 4px; }
+  .chip.urgente { color: var(--erro); border-color: var(--erro); }
+  button.sair { background: none; border: 1px solid var(--linha); color: var(--apagado); border-radius: 999px;
+    padding: 4px 12px; font: inherit; font-size: .9rem; }
+
+  /* alvo */
+  .alvo { margin-top: 14px; text-align: center; padding: 8px 28px 10px; border-radius: 18px;
+    background: var(--painel); border: 2px solid var(--linha); transition: border-color .15s, background .15s; }
+  .alvo small { display: block; color: var(--apagado); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
+  .alvo b { display: block; font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .alvo.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--painel)); }
+  .alvo.erro { border-color: var(--erro); background: color-mix(in srgb, var(--erro) 18%, var(--painel)); }
+
+  /* torre */
+  .palco { position: relative; flex: 1; width: 100%; display: flex; flex-direction: column;
+    justify-content: flex-end; align-items: center; padding-bottom: 6px; }
+  .torre { display: flex; flex-direction: column; align-items: center; width: min(230px, 66vw); }
+  .torre.treme { animation: treme .35s; }
+  .base { width: min(270px, 76vw); height: 14px; border-radius: 8px; background: #3a3f57; }
+
+  .bloco {
+    --c: #888; --t: #fff;
+    width: 100%; height: var(--h); margin-top: 4px; border-radius: 12px;
+    display: grid; place-items: center; cursor: pointer;
+    background: var(--c); color: var(--t);
+    font-size: calc(var(--h) * .62); font-weight: 800; font-variant-numeric: tabular-nums;
+    box-shadow: inset 0 -5px 0 rgba(0,0,0,.22), inset 0 3px 0 rgba(255,255,255,.25);
+    animation: entra .22s backwards;
+  }
+  .bloco.neg {
+    background: repeating-linear-gradient(135deg, var(--c) 0 12px, color-mix(in srgb, var(--c) 72%, #000) 12px 24px);
+    outline: 3px solid color-mix(in srgb, var(--c) 55%, #000); outline-offset: -3px;
+  }
+  .bloco:active { filter: brightness(1.12); }
+  .bloco.quebrando { animation: quebra .15s ease-in forwards; pointer-events: none; }
+  .torre.ok .bloco { box-shadow: 0 0 0 3px var(--ok), inset 0 -5px 0 rgba(0,0,0,.22); }
+
+  .caco { position: absolute; width: 14px; height: 14px; border-radius: 3px; background: var(--c);
+    pointer-events: none; animation: caco .38s ease-out forwards; }
+
+  @keyframes entra { from { transform: translateY(-24px); opacity: 0; } }
+  @keyframes quebra {
+    0%   { transform: scale(1.06); filter: brightness(1.6); }
+    100% { transform: scale(1.15, .2); opacity: 0; height: 0; margin-top: 0; }
+  }
+  @keyframes caco { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
+  @keyframes treme {
+    20% { transform: translateX(-10px); } 40% { transform: translateX(9px); }
+    60% { transform: translateX(-6px); } 80% { transform: translateX(4px); }
+  }
+
+  /* telas de início e fim */
+  .tela { position: fixed; inset: 0; background: rgba(12,13,19,.94); display: grid; place-items: center; padding: 24px 16px; z-index: 5; }
+  .cartao { width: 100%; max-width: 360px; text-align: center; }
+  .cartao h1 { font-size: 2.2rem; margin: 0 0 8px; }
+  .cartao p { color: var(--apagado); margin: 0 0 20px; }
+  .cartao .grande { font-size: 4rem; font-weight: 800; line-height: 1; margin: 8px 0; color: var(--texto); }
+  .cartao .linhas { display: grid; gap: 6px; margin: 0 0 22px; color: var(--apagado); }
+  .cartao .linhas b { color: var(--texto); }
+  .btn { display: block; width: 100%; padding: 16px; margin-top: 10px; border: 0; border-radius: 14px;
+    font: inherit; font-size: 1.1rem; font-weight: 800; background: #6c63ff; color: #fff; }
+  .btn.sec { background: var(--painel); color: var(--texto); border: 1px solid var(--linha); }
+  .exemplo { display: flex; gap: 6px; justify-content: center; margin: 0 0 18px; }
+  .exemplo span { width: 40px; height: 40px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <a href="../">‹ apps</a>
+    <div class="itens">
+      <span class="chip" id="tempo"><small>⏱</small>60</span>
+      <span class="chip"><small>nív</small><span id="nivel">1</span></span>
+      <span class="chip"><small>✓</small><span id="acertos">0</span></span>
+    </div>
+    <button class="sair" id="sair" hidden>Encerrar</button>
+  </div>
+
+  <div class="alvo" id="cartaoAlvo"><small>Deixe somando</small><b id="alvo">–</b></div>
+
+  <div class="palco" id="palco">
+    <div class="torre" id="torre"></div>
+    <div class="base"></div>
+  </div>
+</div>
+
+<div class="tela" id="telaInicio">
+  <div class="cartao">
+    <h1>Soma Alvo</h1>
+    <p>Toque nos blocos para destruí-los.<br>Os que sobrarem precisam somar o número do alvo.</p>
+    <div class="exemplo" id="exemplo"></div>
+    <button class="btn" id="jogar60">Partida de 60 segundos</button>
+    <button class="btn sec" id="jogarLivre">Treino livre (sem tempo)</button>
+    <p id="recordeInicio" style="margin-top:16px"></p>
+  </div>
+</div>
+
+<div class="tela" id="telaFim" hidden>
+  <div class="cartao">
+    <p style="margin:0">Acertos</p>
+    <div class="grande" id="fimAcertos">0</div>
+    <p id="fimNovoRecorde" style="color:var(--ok);font-weight:800" hidden>Novo recorde!</p>
+    <div class="linhas">
+      <div>Erros: <b id="fimErros">0</b></div>
+      <div>Nível máximo: <b id="fimNivel">1</b></div>
+      <div id="fimRecordeLinha">Recorde (60 s): <b id="fimRecorde">0</b></div>
+    </div>
+    <button class="btn" id="denovo">Jogar de novo</button>
+    <button class="btn sec" id="menu">Menu</button>
+  </div>
+</div>
+
+<script>
+// Cor fixa por número: números iguais têm sempre a mesma cor.
+// Negativos usam a cor do mesmo número, com listras escuras.
+const CORES = {
+  1: ['#ef476f', '#fff'], 2: ['#ff9f1c', '#1a1a1a'], 3: ['#ffd166', '#1a1a1a'],
+  4: ['#06d6a0', '#1a1a1a'], 5: ['#118ab2', '#fff'], 6: ['#9b5de5', '#fff'],
+  7: ['#f15bb5', '#fff'], 8: ['#2ec4b6', '#1a1a1a'], 9: ['#8ac926', '#1a1a1a'],
+};
+const NIVEL_MAX = 10;
+const DURACAO = 60;
+const CHAVE_RECORDE = 'soma-alvo:recorde60';
+
+const $ = id => document.getElementById(id);
+const torre = $('torre'), palco = $('palco');
+
+let e = null;          // estado da partida
+let relogio = null;
+
+// ---------- dificuldade ----------
+function regras(nivel) {
+  return {
+    qtd: Math.min(8, 3 + Math.floor(nivel / 2)),       // nív 1: 3 blocos ... nív 10: 8
+    maior: nivel <= 2 ? 5 : 9,                          // nív 1-2 só até 5
+    chanceNeg: nivel >= 8 ? 0.35 : nivel >= 6 ? 0.25 : 0, // negativos a partir do nív 6
+  };
+}
+
+const sorteia = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+function gerar(nivel) {
+  const r = regras(nivel);
+  for (;;) {
+    const valores = Array.from({ length: r.qtd }, () => {
+      const v = sorteia(1, r.maior);
+      return Math.random() < r.chanceNeg ? -v : v;
+    });
+    // escolhe quais ficam (pelo menos 1 fica e pelo menos 1 sai)
+    const idx = valores.map((_, i) => i).sort(() => Math.random() - 0.5);
+    const ficam = idx.slice(0, sorteia(1, r.qtd - 1));
+    const alvo = ficam.reduce((s, i) => s + valores[i], 0);
+    const total = valores.reduce((s, v) => s + v, 0);
+    if (alvo > 0 && alvo !== total) return { valores, alvo };
+  }
+}
+
+// Ainda existe algum jeito de chegar no alvo com os blocos que sobraram?
+function alcancavel(vals, alvo) {
+  const n = vals.length;
+  for (let m = 1; m < (1 << n); m++) {
+    let s = 0;
+    for (let i = 0; i < n; i++) if (m & (1 << i)) s += vals[i];
+    if (s === alvo) return true;
+  }
+  return false;
+}
+
+// ---------- desenho ----------
+function criaBloco(v, i) {
+  const el = document.createElement('div');
+  const [c, t] = CORES[Math.abs(v)];
+  el.className = 'bloco' + (v < 0 ? ' neg' : '');
+  el.style.setProperty('--c', c);
+  el.style.setProperty('--t', t);
+  el.style.animationDelay = (i * 22) + 'ms';
+  el.textContent = v < 0 ? '−' + Math.abs(v) : v;
+  return el;
+}
+
+function novaRodada() {
+  const { valores, alvo } = gerar(e.nivel);
+  e.alvo = alvo;
+  e.blocos = valores.map(v => ({ v, vivo: true }));
+  torre.className = 'torre';
+  torre.innerHTML = '';
+  e.blocos.forEach((b, i) => {
+    b.el = criaBloco(b.v, i);
+    b.el.addEventListener('pointerdown', ev => { ev.preventDefault(); toca(b); });
+    torre.appendChild(b.el);
+  });
+  $('cartaoAlvo').className = 'alvo';
+  $('alvo').textContent = alvo;
+  e.travado = false;
+}
+
+function estilhaca(el) {
+  const rb = el.getBoundingClientRect(), rp = palco.getBoundingClientRect();
+  const cor = el.style.getPropertyValue('--c');
+  for (let k = 0; k < 8; k++) {
+    const c = document.createElement('div');
+    c.className = 'caco';
+    c.style.setProperty('--c', cor);
+    c.style.left = (rb.left - rp.left + Math.random() * rb.width) + 'px';
+    c.style.top = (rb.top - rp.top + Math.random() * rb.height) + 'px';
+    const ang = Math.random() * Math.PI * 2, dist = 40 + Math.random() * 60;
+    c.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+    c.style.setProperty('--dy', Math.sin(ang) * dist + 30 + 'px');
+    c.style.setProperty('--r', sorteia(-200, 200) + 'deg');
+    palco.appendChild(c);
+    setTimeout(() => c.remove(), 400);
+  }
+}
+
+// ---------- jogada ----------
+function toca(b) {
+  if (!e || e.travado || !b.vivo) return;
+  b.vivo = false;
+  estilhaca(b.el);
+  b.el.classList.add('quebrando');
+  b.el.addEventListener('animationend', () => b.el.remove(), { once: true });
+
+  const vivos = e.blocos.filter(x => x.vivo).map(x => x.v);
+  const soma = vivos.reduce((s, v) => s + v, 0);
+  if (soma === e.alvo) acertou();
+  else if (!alcancavel(vivos, e.alvo)) errou();
+}
+
+function acertou() {
+  e.travado = true;
+  e.acertos++;
+  e.seguidos++;
+  if (e.seguidos >= 2 && e.nivel < NIVEL_MAX) { e.nivel++; e.seguidos = 0; }
+  e.nivelMax = Math.max(e.nivelMax, e.nivel);
+  $('cartaoAlvo').className = 'alvo ok';
+  torre.classList.add('ok');
+  atualizaHud();
+  setTimeout(() => e && !e.acabou && novaRodada(), 420);
+}
+
+function errou() {
+  e.travado = true;
+  e.erros++;
+  e.seguidos = 0;
+  if (e.nivel > 1) e.nivel--;
+  $('cartaoAlvo').className = 'alvo erro';
+  torre.classList.add('treme');
+  if (navigator.vibrate) navigator.vibrate(120);
+  atualizaHud();
+  setTimeout(() => e && !e.acabou && novaRodada(), 800);
+}
+
+// ---------- partida ----------
+function atualizaHud() {
+  $('nivel').textContent = e.nivel;
+  $('acertos').textContent = e.acertos;
+}
+
+function mostraTempo() {
+  const t = $('tempo');
+  if (e.modo === 'livre') { t.innerHTML = '<small>⏱</small>∞'; t.classList.remove('urgente'); return; }
+  const resta = Math.max(0, Math.ceil((e.fim - Date.now()) / 1000));
+  t.innerHTML = '<small>⏱</small>' + resta;
+  t.classList.toggle('urgente', resta <= 10);
+  if (resta <= 0) termina();
+}
+
+function comeca(modo) {
+  e = { modo, nivel: 1, nivelMax: 1, seguidos: 0, acertos: 0, erros: 0,
+        fim: Date.now() + DURACAO * 1000, travado: true, acabou: false };
+  $('telaInicio').hidden = true;
+  $('telaFim').hidden = true;
+  $('sair').hidden = modo !== 'livre';
+  atualizaHud();
+  mostraTempo();
+  clearInterval(relogio);
+  if (modo === '60') relogio = setInterval(mostraTempo, 200);
+  novaRodada();
+}
+
+function leRecorde() { try { return +localStorage.getItem(CHAVE_RECORDE) || 0; } catch { return 0; } }
+function salvaRecorde(n) { try { localStorage.setItem(CHAVE_RECORDE, n); } catch {} }
+
+function termina() {
+  if (!e || e.acabou) return;
+  e.acabou = true; e.travado = true;
+  clearInterval(relogio);
+  $('fimAcertos').textContent = e.acertos;
+  $('fimErros').textContent = e.erros;
+  $('fimNivel').textContent = e.nivelMax;
+  const rec = leRecorde();
+  const novo = e.modo === '60' && e.acertos > rec;
+  if (novo) salvaRecorde(e.acertos);
+  $('fimNovoRecorde').hidden = !novo;
+  $('fimRecordeLinha').hidden = e.modo !== '60';
+  $('fimRecorde').textContent = Math.max(rec, e.acertos);
+  $('telaFim').hidden = false;
+}
+
+function menu() {
+  $('telaFim').hidden = true;
+  const rec = leRecorde();
+  $('recordeInicio').textContent = rec ? `Recorde em 60 s: ${rec} acertos` : '';
+  $('telaInicio').hidden = false;
+}
+
+$('jogar60').onclick = () => comeca('60');
+$('jogarLivre').onclick = () => comeca('livre');
+$('sair').onclick = termina;
+$('denovo').onclick = () => comeca(e.modo);
+$('menu').onclick = menu;
+
+// exemplo de cores na tela inicial
+[3, 7, -2, 3, 9].forEach(v => {
+  const s = document.createElement('span');
+  const [c, t] = CORES[Math.abs(v)];
+  s.style.background = v < 0
+    ? `repeating-linear-gradient(135deg, ${c} 0 8px, color-mix(in srgb, ${c} 72%, #000) 8px 16px)` : c;
+  s.style.color = t;
+  s.textContent = v < 0 ? '−' + Math.abs(v) : v;
+  $('exemplo').appendChild(s);
+});
+menu();
+</script>
+</body>
+</html>
