@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14122b">
+<title>Quem Sumiu?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #14122b; --painel: #221f42; --linha: #34305e; --texto: #f4f2ff; --apagado: #a9a3d6;
+    --acento: #f472b6; --acento-tx: #2e0418; --ok: #4ade80; --erro: #f87171;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f6f4ff; --painel: #ffffff; --linha: #dcd7f5; --texto: #1d1a3a; --apagado: #6b6596; color-scheme: light; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--texto);
+    font: 600 16px/1.4 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation; overflow: hidden;
+  }
+  .app { height: 100dvh; display: flex; flex-direction: column; align-items: center;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+  .hud { width: 100%; max-width: 440px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .itens { display: flex; gap: 6px; align-items: center; }
+  .chip, .hud button { background: var(--painel); border: 1px solid var(--linha); border-radius: 999px; color: var(--texto);
+    font: inherit; padding: 6px 12px; font-variant-numeric: tabular-nums; }
+  .hud button { cursor: pointer; min-width: 42px; }
+  .chip small { color: var(--apagado); margin-right: 4px; }
+
+  .palco { flex: 1; width: 100%; max-width: 420px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; }
+  .aviso { font-size: 1.3rem; text-align: center; min-height: 1.6em; }
+  .barra { width: 70%; height: 8px; border-radius: 99px; background: var(--painel); overflow: hidden; }
+  .barra i { display: block; height: 100%; width: 100%; background: var(--acento); transform-origin: left; }
+  .barra i.corre { animation: esvazia var(--dur) linear forwards; }
+  @keyframes esvazia { to { transform: scaleX(0); } }
+
+  .mesa { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 14px;
+    background: var(--painel); border: 1px solid var(--linha); border-radius: 20px; transition: opacity .15s; }
+  .mesa.apagada { opacity: 0; }
+  .item { aspect-ratio: 1; display: grid; place-items: center; font-size: clamp(1.8rem, 10vw, 2.8rem); border-radius: 14px;
+    background: color-mix(in srgb, var(--texto) 6%, transparent); animation: aparece .25s backwards; }
+  .item.vazio { background: transparent; border: 2px dashed var(--linha); animation: none; }
+  .item.vazio.mostra { border-color: var(--ok); }
+  @keyframes aparece { from { transform: scale(.6); opacity: 0; } }
+
+  .opcoes { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .opcao { aspect-ratio: 1; font-size: clamp(1.8rem, 10vw, 2.6rem); border: 2px solid var(--linha); border-radius: 16px;
+    background: var(--painel); cursor: pointer; padding: 0; box-shadow: 0 4px 0 var(--linha); }
+  .opcao:active { transform: translateY(3px); box-shadow: none; }
+  .opcao.certa { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 25%, var(--painel)); }
+  .opcao.errada { border-color: var(--erro); background: color-mix(in srgb, var(--erro) 25%, var(--painel)); }
+  .btn-pronto { padding: 10px 22px; font: inherit; border-radius: 999px; border: 1px solid var(--linha); background: var(--painel); color: var(--texto); cursor: pointer; }
+
+  .tela { position: fixed; inset: 0; z-index: 5; background: var(--bg); display: grid; place-items: center;
+    padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); overflow-y: auto; }
+  .cartao { width: 100%; max-width: 360px; text-align: center; }
+  .voltar { display: inline-block; margin-bottom: 18px; color: var(--apagado); text-decoration: none; }
+  .cartao h1 { font-size: 2.6rem; line-height: 1.1; margin: 0 0 8px; }
+  .cartao p { color: var(--apagado); margin: 0 0 18px; font-weight: 500; }
+  .grande { font-size: 4rem; line-height: 1; margin: 8px 0; }
+  .linhas { display: grid; gap: 6px; margin: 0 0 22px; color: var(--apagado); }
+  .linhas b { color: var(--texto); }
+  .novo { color: var(--acento); margin: 0 0 12px; }
+  .btn { display: block; width: 100%; padding: 15px; margin-top: 12px; font: inherit; font-size: 1.1rem; font-weight: 700;
+    background: var(--acento); color: var(--acento-tx); border: 0; border-radius: 14px; cursor: pointer;
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--acento) 55%, #000); }
+  .btn.sec { background: var(--painel); color: var(--texto); box-shadow: 0 4px 0 var(--linha); }
+  .btn:active { transform: translateY(3px); box-shadow: none; }
+  .exemplo { font-size: 2.2rem; margin: 0 0 14px; letter-spacing: .12em; }
+  .recorde { color: var(--apagado); margin-top: 14px; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <button id="sair" aria-label="Voltar ao menu">✕</button>
+    <div class="itens">
+      <span class="chip" id="vidas">❤️❤️❤️</span>
+      <span class="chip"><small>pontos</small><span id="pontos">0</span></span>
+      <button id="som" aria-label="Ligar ou desligar o som">🔊</button>
+    </div>
+  </div>
+  <div class="palco">
+    <div class="aviso" id="aviso"></div>
+    <div class="barra" id="barra"><i id="barraFill"></i></div>
+    <div class="mesa" id="mesa"></div>
+    <button class="btn-pronto" id="pronto">Já decorei</button>
+    <div class="opcoes" id="opcoes" hidden></div>
+  </div>
+</div>
+
+<div class="tela" id="telaInicio">
+  <div class="cartao">
+    <a class="voltar" href="../">← apps1</a>
+    <h1>Quem Sumiu?</h1>
+    <p class="exemplo">🐸 🍩 ❔ 🚀</p>
+    <p>Decore os desenhos. A tela pisca e um deles some. Descubra qual foi. Você tem 3 vidas.</p>
+    <button class="btn" id="jogar">Jogar</button>
+    <div class="recorde" id="recordeInicio"></div>
+  </div>
+</div>
+
+<div class="tela" id="telaFim" hidden>
+  <div class="cartao">
+    <h1>Fim de jogo</h1>
+    <div class="grande" id="fimPontos">0</div>
+    <p>acertos</p>
+    <p class="novo" id="fimNovo" hidden>★ Novo recorde!</p>
+    <div class="linhas">
+      <div>Chegou a <b id="fimMax">0</b> desenhos na mesa</div>
+      <div>Recorde: <b id="fimRecorde">0</b></div>
+    </div>
+    <button class="btn" id="denovo">Jogar de novo</button>
+    <button class="btn sec" id="menu">Menu</button>
+  </div>
+</div>
+
+<script>
+const EMOJIS = ['🍎','🍌','🍇','🍉','🍓','🥕','🌽','🍄','🌵','🌻','🐙','🦊','🐸','🐼','🦁','🐢','🦋','🚀','⚽','🎈',
+  '🎲','🐝','🦄','🍩','🌙','⭐','🔑','🎸','🧲','🪁','🧀','🥨','🐧','🐳','🦀','🌈','⏰','🎩','👓','🔔','🧩','🪴'];
+const CHAVE_RECORDE = 'quem-sumiu:recorde';
+
+const $ = id => document.getElementById(id);
+const embaralha = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const le = (k, pad) => { try { const v = localStorage.getItem(k); return v === null ? pad : v; } catch { return pad; } };
+const grava = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+
+let e = null, timer = null;
+
+// nível 1: 4 desenhos; cada acerto põe mais um, até 12
+const qtd = nivel => Math.min(12, 3 + nivel);
+// tempo para decorar cresce com a quantidade
+const tempoDecorar = n => 1200 + n * 450;
+// a partir do nível 4 os desenhos trocam de lugar depois de piscar
+const embaralhaDepois = nivel => nivel >= 4;
+
+function desenhaMesa(lista, vazioEm = -1) {
+  const mesa = $('mesa');
+  mesa.innerHTML = '';
+  lista.forEach((emo, i) => {
+    const d = document.createElement('div');
+    d.className = 'item' + (i === vazioEm ? ' vazio' : '');
+    d.textContent = i === vazioEm ? '' : emo;
+    d.style.animationDelay = (i * 25) + 'ms';
+    mesa.appendChild(d);
+  });
+}
+
+function rodada() {
+  const n = qtd(e.nivel);
+  e.mesa = embaralha([...EMOJIS]).slice(0, n);
+  e.respondeu = false;
+  $('opcoes').hidden = true;
+  $('pronto').hidden = false;
+  $('barra').hidden = false;
+  aviso(`Decore estes <b>${n}</b>`);
+  desenhaMesa(e.mesa);
+  const dur = tempoDecorar(n);
+  const fill = $('barraFill');
+  fill.className = '';
+  fill.style.setProperty('--dur', dur + 'ms');
+  void fill.offsetWidth;
+  fill.className = 'corre';
+  clearTimeout(timer);
+  timer = setTimeout(pisca, dur);
+}
+
+function pisca() {
+  if (!e || e.fase === 'pergunta') return;
+  e.fase = 'pergunta';
+  clearTimeout(timer);
+  $('pronto').hidden = true;
+  $('barra').hidden = true;
+  $('mesa').classList.add('apagada');
+  som('pisca');
+  aviso('…');
+  const essa = e;
+  setTimeout(() => {
+    if (e !== essa) return;
+    const sumiu = Math.floor(Math.random() * e.mesa.length);
+    e.sumiu = e.mesa[sumiu];
+    let restantes;
+    if (embaralhaDepois(e.nivel)) {
+      restantes = embaralha(e.mesa.filter((_, i) => i !== sumiu));
+      desenhaMesa(restantes);
+    } else {
+      desenhaMesa(e.mesa, sumiu);
+    }
+    $('mesa').classList.remove('apagada');
+    aviso('Qual destes <b>sumiu</b>?');
+    // a resposta certa + 3 desenhos que nunca estiveram na mesa
+    const fora = embaralha(EMOJIS.filter(x => !e.mesa.includes(x))).slice(0, 3);
+    const opcoes = $('opcoes');
+    opcoes.innerHTML = '';
+    embaralha([e.sumiu, ...fora]).forEach(emo => {
+      const b = document.createElement('button');
+      b.className = 'opcao';
+      b.textContent = emo;
+      b.addEventListener('pointerdown', ev => { ev.preventDefault(); responde(b, emo); });
+      opcoes.appendChild(b);
+    });
+    opcoes.hidden = false;
+  }, 450);
+}
+
+function responde(b, emo) {
+  if (!e || e.respondeu) return;
+  e.respondeu = true;
+  const certo = emo === e.sumiu;
+  if (certo) {
+    b.classList.add('certa');
+    e.pontos++;
+    e.nivel++;
+    e.maxNaMesa = Math.max(e.maxNaMesa, qtd(e.nivel));
+    aviso('<b>Isso!</b>');
+    som('ok');
+  } else {
+    b.classList.add('errada');
+    [...$('opcoes').children].find(x => x.textContent === e.sumiu).classList.add('certa');
+    const vazio = $('mesa').querySelector('.vazio');
+    if (vazio) { vazio.textContent = e.sumiu; vazio.classList.add('mostra'); }
+    e.vidas--;
+    aviso(`Era o ${e.sumiu}`);
+    som('erro');
+    if (navigator.vibrate) navigator.vibrate(120);
+  }
+  hud();
+  const essa = e;
+  setTimeout(() => {
+    if (e !== essa) return;
+    if (e.vidas <= 0) return termina();
+    e.fase = 'decorar';
+    rodada();
+  }, certo ? 800 : 1700);
+}
+
+function aviso(html) { $('aviso').innerHTML = html; }
+function hud() {
+  $('pontos').textContent = e.pontos;
+  $('vidas').textContent = '❤️'.repeat(e.vidas) + '🤍'.repeat(3 - e.vidas);
+}
+
+function comeca() {
+  e = { nivel: 1, pontos: 0, vidas: 3, fase: 'decorar', maxNaMesa: qtd(1) };
+  hud();
+  $('telaInicio').hidden = true;
+  $('telaFim').hidden = true;
+  rodada();
+}
+
+function termina() {
+  clearTimeout(timer);
+  const rec = +le(CHAVE_RECORDE, 0);
+  const novo = e.pontos > rec;
+  if (novo) grava(CHAVE_RECORDE, e.pontos);
+  $('fimPontos').textContent = e.pontos;
+  $('fimMax').textContent = e.maxNaMesa;
+  $('fimRecorde').textContent = Math.max(rec, e.pontos);
+  $('fimNovo').hidden = !novo;
+  $('telaFim').hidden = false;
+}
+
+function menu() {
+  clearTimeout(timer);
+  e = null;
+  $('telaFim').hidden = true;
+  const rec = +le(CHAVE_RECORDE, 0);
+  $('recordeInicio').textContent = rec ? `Recorde: ${rec} acertos` : '';
+  $('telaInicio').hidden = false;
+}
+
+$('pronto').onclick = pisca;
+$('jogar').onclick = comeca;
+$('denovo').onclick = comeca;
+$('menu').onclick = menu;
+$('sair').onclick = menu;
+
+// ---------- som (sintetizado, sem arquivos) ----------
+let audio = null;
+let somLigado = le('quem-sumiu:som', '1') !== '0';
+function preparaAudio() {
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } }
+  if (audio.state === 'suspended') audio.resume();
+}
+function nota(freq, inicio, dur, tipo = 'sine', vol = 0.18, freqFim) {
+  const t = audio.currentTime + inicio;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = tipo;
+  o.frequency.setValueAtTime(freq, t);
+  if (freqFim) o.frequency.exponentialRampToValueAtTime(freqFim, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function som(tipo) {
+  if (!somLigado || !audio) return;
+  if (tipo === 'pisca') nota(900, 0, 0.18, 'sine', 0.12, 300);
+  else if (tipo === 'ok') { nota(784, 0, 0.1, 'triangle', 0.18); nota(1047, 0.08, 0.2, 'triangle', 0.18); }
+  else if (tipo === 'erro') nota(220, 0, 0.32, 'square', 0.09, 110);
+}
+function mostraBotaoSom() { $('som').textContent = somLigado ? '🔊' : '🔇'; }
+$('som').onclick = () => { somLigado = !somLigado; grava('quem-sumiu:som', somLigado ? '1' : '0'); mostraBotaoSom(); preparaAudio(); };
+document.addEventListener('pointerdown', preparaAudio, { passive: true });
+
+mostraBotaoSom();
+menu();
+</script>
+</body>
+</html>
