@@ -72,10 +72,11 @@
   .caco { position: absolute; width: 14px; height: 14px; background: var(--c); border-radius: var(--caco-raio, 3px);
     pointer-events: none; animation: caco .38s ease-out forwards; }
 
-  /* selo de acerto/erro: aparece por cima da torre, onde o olho está */
-  .selo { position: absolute; left: 50%; top: 50%; z-index: 3; width: 112px; height: 112px; margin: -56px 0 0 -56px;
+  /* coluna da direita: alvo em cima, selo de acerto/erro logo abaixo (sem cobrir os blocos) */
+  .lado { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .selo { width: 78px; height: 78px; flex: none;
     border-radius: 50%; display: grid; place-items: center; pointer-events: none; opacity: 0; }
-  .selo svg { width: 62px; height: 62px; fill: none; stroke: var(--selo-traco, #fff); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+  .selo svg { width: 44px; height: 44px; fill: none; stroke: var(--selo-traco, #fff); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
   .selo.ok { --sc: var(--ok); background: var(--ok); animation: selo .55s ease-out; }
   .selo.erro { --sc: var(--erro); background: var(--erro); animation: selo .85s ease-out; }
 
@@ -268,9 +269,11 @@
       <div class="coluna" id="coluna">
         <div class="torre" id="torre"></div>
         <div class="base"></div>
+      </div>
+      <div class="lado">
+        <div class="alvo" id="cartaoAlvo"><small>Deixe<br>somando</small><b id="alvo">–</b></div>
         <div class="selo" id="selo"></div>
       </div>
-      <div class="alvo" id="cartaoAlvo"><small>Deixe<br>somando</small><b id="alvo">–</b></div>
     </div>
   </div>
 </div>
