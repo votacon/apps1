@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14122b">
+<title>Pare no Meio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #14122b; --painel: #221f42; --linha: #34305e; --texto: #f4f2ff; --apagado: #a9a3d6;
+    --acento: #fb923c; --acento-tx: #2e1100; --ok: #4ade80; --erro: #f87171;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f6f4ff; --painel: #ffffff; --linha: #dcd7f5; --texto: #1d1a3a; --apagado: #6b6596; color-scheme: light; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--texto);
+    font: 600 16px/1.4 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation; overflow: hidden;
+  }
+  .app { height: 100dvh; display: flex; flex-direction: column; align-items: center;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+  .hud { width: 100%; max-width: 440px; display: flex; justify-content: space-between; align-items: center; gap: 8px; position: relative; z-index: 2; }
+  .itens { display: flex; gap: 6px; align-items: center; }
+  .chip, .hud button { background: var(--painel); border: 1px solid var(--linha); border-radius: 999px; color: var(--texto);
+    font: inherit; padding: 6px 12px; font-variant-numeric: tabular-nums; }
+  .hud button { cursor: pointer; min-width: 42px; }
+  .chip small { color: var(--apagado); margin-right: 4px; }
+
+  /* a área toda é o botão: tocar em qualquer lugar para o ponteiro */
+  .palco { flex: 1; width: 100%; max-width: 440px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 26px; cursor: pointer; }
+  .aviso { font-size: 1.6rem; min-height: 1.4em; text-align: center; }
+  .aviso.ok { color: var(--ok); } .aviso.erro { color: var(--erro); } .aviso.mosca { color: var(--acento); }
+  .pista { position: relative; width: 100%; height: 96px; border-radius: 20px; background: var(--painel); border: 1px solid var(--linha); overflow: hidden; }
+  .zona { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--ok) 28%, transparent);
+    border-left: 3px solid var(--ok); border-right: 3px solid var(--ok); transition: left .25s, width .25s; }
+  .zona::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: var(--mosca); translate: -50% 0;
+    background: color-mix(in srgb, var(--acento) 55%, transparent); }
+  .ponteiro { position: absolute; top: -6px; bottom: -6px; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--texto);
+    box-shadow: 0 0 12px var(--texto); }
+  .pista.ok .ponteiro { background: var(--ok); box-shadow: 0 0 16px var(--ok); }
+  .pista.erro .ponteiro { background: var(--erro); box-shadow: 0 0 16px var(--erro); }
+  .pista.erro { animation: treme .35s; }
+  @keyframes treme { 25% { transform: translateX(-8px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-4px); } }
+  .dica { color: var(--apagado); font-weight: 500; }
+
+  .tela { position: fixed; inset: 0; z-index: 5; background: var(--bg); display: grid; place-items: center;
+    padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); overflow-y: auto; }
+  .cartao { width: 100%; max-width: 360px; text-align: center; }
+  .voltar { display: inline-block; margin-bottom: 18px; color: var(--apagado); text-decoration: none; }
+  .cartao h1 { font-size: 2.6rem; line-height: 1.1; margin: 0 0 8px; }
+  .cartao p { color: var(--apagado); margin: 0 0 18px; font-weight: 500; }
+  .grande { font-size: 4rem; line-height: 1; margin: 8px 0; }
+  .linhas { display: grid; gap: 6px; margin: 0 0 22px; color: var(--apagado); }
+  .linhas b { color: var(--texto); }
+  .novo { color: var(--acento); margin: 0 0 12px; }
+  .btn { display: block; width: 100%; padding: 15px; margin-top: 12px; font: inherit; font-size: 1.1rem; font-weight: 700;
+    background: var(--acento); color: var(--acento-tx); border: 0; border-radius: 14px; cursor: pointer;
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--acento) 55%, #000); }
+  .btn.sec { background: var(--painel); color: var(--texto); box-shadow: 0 4px 0 var(--linha); }
+  .btn:active { transform: translateY(3px); box-shadow: none; }
+  .exemplo { position: relative; height: 36px; border-radius: 10px; background: var(--painel); border: 1px solid var(--linha); margin: 0 0 18px; overflow: hidden; }
+  .exemplo .zona { left: 52%; width: 22%; --mosca: 30%; }
+  .exemplo .ponteiro { left: 30%; animation: vai 1.6s ease-in-out infinite alternate; }
+  @keyframes vai { to { left: 92%; } }
+  .recorde { color: var(--apagado); margin-top: 14px; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <button id="sair" aria-label="Encerrar">✕</button>
+    <div class="itens">
+      <span class="chip" id="vidas">❤️❤️❤️</span>
+      <span class="chip"><small>pontos</small><span id="pontos">0</span></span>
+      <button id="som" aria-label="Ligar ou desligar o som">🔊</button>
+    </div>
+  </div>
+  <div class="palco" id="palco">
+    <div class="aviso" id="aviso"></div>
+    <div class="pista" id="pista">
+      <div class="zona" id="zona"></div>
+      <div class="ponteiro" id="ponteiro"></div>
+    </div>
+    <div class="dica">toque em qualquer lugar para parar</div>
+  </div>
+</div>
+
+<div class="tela" id="telaInicio">
+  <div class="cartao">
+    <a class="voltar" href="../">← apps1</a>
+    <h1>Pare no Meio</h1>
+    <div class="exemplo"><div class="zona"></div><div class="ponteiro"></div></div>
+    <p>O ponteiro corre de um lado para o outro. Toque para parar dentro da faixa verde. No meio exato vale o dobro. A faixa encolhe e o ponteiro acelera.</p>
+    <button class="btn" id="jogar">Jogar</button>
+    <div class="recorde" id="recordeInicio"></div>
+  </div>
+</div>
+
+<div class="tela" id="telaFim" hidden>
+  <div class="cartao">
+    <h1>Fim de jogo</h1>
+    <div class="grande" id="fimPontos">0</div>
+    <p>pontos</p>
+    <p class="novo" id="fimNovo" hidden>★ Novo recorde!</p>
+    <div class="linhas">
+      <div>Na mosca: <b id="fimMosca">0</b> vezes</div>
+      <div>Recorde: <b id="fimRecorde">0</b></div>
+    </div>
+    <button class="btn" id="denovo">Jogar de novo</button>
+    <button class="btn sec" id="menu">Menu</button>
+  </div>
+</div>
+
+<script>
+const VIDAS = 3;
+const MOSCA = 0.3; // o "meio exato" é o terço central da faixa
+const CHAVE_RECORDE = 'pare-no-meio:recorde';
+
+const $ = id => document.getElementById(id);
+const le = (k, pad) => { try { const v = localStorage.getItem(k); return v === null ? pad : v; } catch { return pad; } };
+const grava = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+
+let e = null, quadro = null, ultimo = 0;
+
+// cada acerto deixa a faixa menor e o ponteiro mais rápido
+const largura = acertos => Math.max(0.06, 0.3 * Math.pow(0.92, acertos));   // fração da pista
+const velocidade = acertos => Math.min(2.4, 0.55 + acertos * 0.09);        // pistas por segundo
+
+function novaZona() {
+  const w = largura(e.acertos);
+  e.zona = { ini: 0.04 + Math.random() * (0.92 - w), w };
+  const z = $('zona');
+  z.style.left = e.zona.ini * 100 + '%';
+  z.style.width = w * 100 + '%';
+  z.style.setProperty('--mosca', MOSCA * 100 + '%');
+  e.vel = velocidade(e.acertos);
+}
+
+function anda(agora) {
+  if (!e || e.acabou) return;
+  const dt = Math.min(0.05, (agora - ultimo) / 1000);
+  ultimo = agora;
+  if (e.correndo) {
+    e.pos += e.dir * e.vel * dt;
+    if (e.pos > 1) { e.pos = 2 - e.pos; e.dir = -1; }
+    if (e.pos < 0) { e.pos = -e.pos; e.dir = 1; }
+    $('ponteiro').style.left = e.pos * 100 + '%';
+  }
+  quadro = requestAnimationFrame(anda);
+}
+
+function para() {
+  if (!e || e.acabou || !e.correndo) return;
+  e.correndo = false;
+  const { ini, w } = e.zona;
+  const pista = $('pista');
+  const dentro = e.pos >= ini && e.pos <= ini + w;
+  const meio = ini + w / 2;
+  const naMosca = dentro && Math.abs(e.pos - meio) <= (w * MOSCA) / 2;
+  pista.classList.remove('ok', 'erro'); void pista.offsetWidth;
+  if (dentro) {
+    e.acertos++;
+    e.pontos += naMosca ? 2 : 1;
+    if (naMosca) e.moscas++;
+    pista.classList.add('ok');
+    aviso(naMosca ? '🎯 Na mosca! +2' : 'Boa! +1', naMosca ? 'mosca' : 'ok');
+    som(naMosca ? 'mosca' : 'ok');
+  } else {
+    e.vidas--;
+    pista.classList.add('erro');
+    aviso('Fora!', 'erro');
+    som('erro');
+    if (navigator.vibrate) navigator.vibrate(100);
+  }
+  hud();
+  const essa = e;
+  setTimeout(() => {
+    if (e !== essa || e.acabou) return;
+    if (e.vidas <= 0) return termina();
+    pista.classList.remove('ok', 'erro');
+    aviso('');
+    novaZona();
+    e.correndo = true;
+  }, 750);
+}
+
+function aviso(txt, cls = '') { const a = $('aviso'); a.textContent = txt; a.className = 'aviso ' + cls; }
+function hud() {
+  $('pontos').textContent = e.pontos;
+  $('vidas').textContent = '❤️'.repeat(e.vidas) + '🤍'.repeat(VIDAS - e.vidas);
+}
+
+function comeca() {
+  e = { pontos: 0, acertos: 0, moscas: 0, vidas: VIDAS, pos: 0, dir: 1, correndo: false, acabou: false };
+  hud();
+  aviso('');
+  $('pista').className = 'pista';
+  novaZona();
+  $('telaInicio').hidden = true;
+  $('telaFim').hidden = true;
+  cancelAnimationFrame(quadro);
+  ultimo = performance.now();
+  quadro = requestAnimationFrame(anda);
+  // pequena pausa para o dedo que tocou em "Jogar" não parar o ponteiro na hora
+  const essa = e;
+  setTimeout(() => { if (e === essa) e.correndo = true; }, 400);
+}
+
+function termina() {
+  if (!e || e.acabou) return;
+  e.acabou = true;
+  cancelAnimationFrame(quadro);
+  const rec = +le(CHAVE_RECORDE, 0);
+  const novo = e.pontos > rec;
+  if (novo) grava(CHAVE_RECORDE, e.pontos);
+  $('fimPontos').textContent = e.pontos;
+  $('fimMosca').textContent = e.moscas;
+  $('fimRecorde').textContent = Math.max(rec, e.pontos);
+  $('fimNovo').hidden = !novo;
+  $('telaFim').hidden = false;
+}
+
+function menu() {
+  cancelAnimationFrame(quadro);
+  e = null;
+  $('telaFim').hidden = true;
+  const rec = +le(CHAVE_RECORDE, 0);
+  $('recordeInicio').textContent = rec ? `Recorde: ${rec} pontos` : '';
+  $('telaInicio').hidden = false;
+}
+
+$('palco').addEventListener('pointerdown', ev => { ev.preventDefault(); para(); });
+document.addEventListener('keydown', ev => { if (ev.code === 'Space') { ev.preventDefault(); para(); } });
+$('jogar').onclick = comeca;
+$('denovo').onclick = comeca;
+$('menu').onclick = menu;
+$('sair').onclick = termina;
+
+// ---------- som (sintetizado, sem arquivos) ----------
+let audio = null;
+let somLigado = le('pare-no-meio:som', '1') !== '0';
+function preparaAudio() {
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } }
+  if (audio.state === 'suspended') audio.resume();
+}
+function nota(freq, inicio, dur, tipo = 'sine', vol = 0.18, freqFim) {
+  const t = audio.currentTime + inicio;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = tipo;
+  o.frequency.setValueAtTime(freq, t);
+  if (freqFim) o.frequency.exponentialRampToValueAtTime(freqFim, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function som(tipo) {
+  if (!somLigado || !audio) return;
+  if (tipo === 'ok') { nota(660, 0, 0.1, 'triangle', 0.16); nota(880, 0.07, 0.16, 'triangle', 0.16); }
+  else if (tipo === 'mosca') [784, 988, 1175, 1568].forEach((f, i) => nota(f, i * 0.06, 0.14, 'triangle', 0.15));
+  else if (tipo === 'erro') nota(220, 0, 0.32, 'square', 0.09, 110);
+}
+function mostraBotaoSom() { $('som').textContent = somLigado ? '🔊' : '🔇'; }
+$('som').onclick = () => { somLigado = !somLigado; grava('pare-no-meio:som', somLigado ? '1' : '0'); mostraBotaoSom(); preparaAudio(); };
+document.addEventListener('pointerdown', preparaAudio, { passive: true });
+
+mostraBotaoSom();
+menu();
+</script>
+</body>
+</html>
