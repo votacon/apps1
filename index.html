@@ -3,60 +3,174 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#f5f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14121c" media="(prefers-color-scheme: dark)">
 <title>apps1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
 <style>
-  :root { --bg:#fafafa; --fg:#111; --muted:#666; --card:#fff; --line:#e5e5e5; --accent:#2563eb; }
+  :root {
+    --bg: #f5f1ea; --ponto: #e3dccf; --texto: #1f1b2e; --apagado: #6f6880;
+    --chip: #ffffff; --chip-linha: #e4ddd0; --chip-ativo: #1f1b2e; --chip-ativo-tx: #ffffff;
+    color-scheme: light;
+  }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#111; --fg:#eee; --muted:#999; --card:#1b1b1b; --line:#2a2a2a; --accent:#60a5fa; }
+    :root {
+      --bg: #14121c; --ponto: #24212f; --texto: #f3f0ff; --apagado: #a39fb8;
+      --chip: #1f1c2a; --chip-linha: #2f2b3d; --chip-ativo: #f3f0ff; --chip-ativo-tx: #14121c;
+      color-scheme: dark;
+    }
   }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg);
-    font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    padding: max(24px, env(safe-area-inset-top)) 16px 48px; }
-  main { max-width: 560px; margin: 0 auto; }
-  h1 { font-size: 1.6rem; margin: 0 0 4px; }
-  p.sub { color: var(--muted); margin: 0 0 24px; }
-  ul { list-style:none; padding:0; margin:0; display:grid; gap:10px; }
-  a.tool { display:block; padding:14px 16px; background:var(--card); border:1px solid var(--line);
-    border-radius:12px; color:inherit; text-decoration:none; }
-  a.tool:active { transform: scale(.99); }
-  a.tool strong { display:block; color:var(--accent); }
-  a.tool span { color:var(--muted); font-size:.92rem; }
-  .vazio { color:var(--muted); font-style:italic; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; color: var(--texto);
+    background: radial-gradient(var(--ponto) 1.2px, transparent 1.4px) 0 0 / 22px 22px, var(--bg);
+    font: 500 16px/1.4 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    padding: max(28px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom));
+    min-height: 100vh;
+  }
+  main { max-width: 760px; margin: 0 auto; }
+
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  h1 { font-size: clamp(2.2rem, 10vw, 3rem); font-weight: 700; line-height: 1; margin: 0; letter-spacing: -.5px; }
+  h1 span { display: inline-block; color: #ff6b4a; transform: rotate(-8deg); }
+  .sub { color: var(--apagado); margin: 6px 0 0; }
+  .contagem { flex: none; padding: 6px 12px; border-radius: 999px; background: var(--chip); border: 1px solid var(--chip-linha);
+    color: var(--apagado); font-size: .9rem; font-weight: 600; }
+
+  .filtros { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 20px; padding: 2px 16px 6px; scrollbar-width: none; }
+  .filtros::-webkit-scrollbar { display: none; }
+  .filtros button { flex: none; font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+    background: var(--chip); color: var(--texto); border: 1px solid var(--chip-linha); }
+  .filtros button[aria-pressed="true"] { background: var(--chip-ativo); color: var(--chip-ativo-tx); border-color: var(--chip-ativo); }
+
+  /* grade estilo tela inicial de celular: 3 colunas no celular, 4 em telas maiores */
+  .grade { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px 14px; }
+  @media (min-width: 640px) {
+    .grade { grid-template-columns: repeat(4, 1fr); gap: 30px 20px; }
+    .icone { max-width: 116px; font-size: 3.2rem !important; }
+  }
+  .grade li { animation: entra .45s cubic-bezier(.2, .9, .3, 1.3) both; animation-delay: calc(var(--i) * 35ms); }
+  @keyframes entra { from { opacity: 0; transform: translateY(14px) scale(.9); } }
+
+  .app { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
+    color: inherit; text-decoration: none; outline: none; }
+  .icone { position: relative; width: 100%; aspect-ratio: 1; border-radius: 26%; display: grid; place-items: center;
+    font-size: clamp(2.2rem, 11vw, 3.4rem); line-height: 1; overflow: hidden;
+    background: linear-gradient(150deg, var(--c1), var(--c2));
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--c2) 70%, #000), 0 12px 22px -8px color-mix(in srgb, var(--c2) 70%, transparent);
+    transition: transform .15s, box-shadow .15s; }
+  /* brilho no topo, para parecer uma pecinha */
+  .icone::before { content: ""; position: absolute; inset: 0 0 55% 0; background: linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,0));
+    border-radius: inherit; pointer-events: none; }
+  .icone .emoji { position: relative; filter: drop-shadow(0 3px 2px rgba(0,0,0,.2)); }
+  .icone .letra { position: relative; font-weight: 700; color: #fff; }
+  .app:hover .icone, .app:focus-visible .icone { transform: translateY(-3px) rotate(-2deg); }
+  .app:focus-visible .icone { outline: 3px solid var(--texto); outline-offset: 3px; }
+  .app:active .icone { transform: translateY(5px); box-shadow: 0 1px 0 color-mix(in srgb, var(--c2) 70%, #000); }
+  .nome { font-weight: 600; font-size: .98rem; line-height: 1.15; }
+  .desc { display: none; color: var(--apagado); font-size: .85rem; line-height: 1.3; margin-top: -4px; }
+  @media (min-width: 640px) { .desc { display: block; } }
+
+  .vazio { grid-column: 1 / -1; color: var(--apagado); text-align: center; padding: 30px 0; }
+  footer { margin-top: 40px; text-align: center; color: var(--apagado); font-size: .85rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .grade li { animation: none; }
+    .icone { transition: none; }
+  }
 </style>
 </head>
 <body>
 <main>
-  <h1>apps1</h1>
-  <p class="sub">Minhas mini ferramentas.</p>
-  <ul id="lista"></ul>
+  <header>
+    <div>
+      <h1>apps<span>1</span></h1>
+      <p class="sub">Joguinhos e mini ferramentas</p>
+    </div>
+    <div class="contagem" id="contagem"></div>
+  </header>
+  <nav class="filtros" id="filtros" aria-label="Filtrar por tipo"></nav>
+  <ul class="grade" id="lista"></ul>
+  <footer>Feito para o celular · tudo fica salvo só no seu aparelho</footer>
 </main>
 <script>
   // Para adicionar uma ferramenta: crie a pasta nome-da-ferramenta/index.html
-  // e acrescente uma linha aqui.
+  // e acrescente uma linha aqui. "icone" (um emoji), "cores" (duas cores do
+  // degradê) e "tipo" são opcionais: sem eles, o quadrado usa a inicial do nome
+  // e uma cor sorteada pelo nome, e o app só aparece em "Todos".
   const ferramentas = [
-    { pasta: "soma-alvo", nome: "Soma Alvo", descricao: "Destrua blocos até os que sobrarem somarem o alvo" },
-    { pasta: "pares", nome: "Pares", descricao: "Jogo da memória: vire as cartas e ache os pares" },
-    { pasta: "eco", nome: "Eco", descricao: "Repita a sequência de cores, que cresce a cada rodada" },
-    { pasta: "quem-sumiu", nome: "Quem Sumiu?", descricao: "Decore os desenhos e descubra qual desapareceu" },
-    { pasta: "cor-ou-palavra", nome: "Cor ou Palavra?", descricao: "Toque na cor da tinta, não no que está escrito" },
-    { pasta: "toque-no-verde", nome: "Toque no Verde", descricao: "Toque nas bolas verdes e fuja das vermelhas" },
-    { pasta: "pare-no-meio", nome: "Pare no Meio", descricao: "Pare o ponteiro dentro da faixa, que vai encolhendo" },
-    { pasta: "reacao", nome: "Reação", descricao: "Toque quando ficar verde e veja seu tempo em milissegundos" },
-    { pasta: "n-atras", nome: "N Atrás", descricao: "Toque quando a letra for igual à de N letras atrás" },
+    { pasta: "soma-alvo", nome: "Soma Alvo", descricao: "Destrua blocos até os que sobrarem somarem o alvo", icone: "🎯", cores: ["#ffb347", "#ff6b4a"], tipo: "Contas" },
+    { pasta: "pares", nome: "Pares", descricao: "Jogo da memória: vire as cartas e ache os pares", icone: "🃏", cores: ["#7fd3ff", "#3b82f6"], tipo: "Memória" },
+    { pasta: "eco", nome: "Eco", descricao: "Repita a sequência de cores, que cresce a cada rodada", icone: "🎵", cores: ["#c4a1ff", "#7c4dff"], tipo: "Memória" },
+    { pasta: "quem-sumiu", nome: "Quem Sumiu?", descricao: "Decore os desenhos e descubra qual desapareceu", icone: "🔍", cores: ["#ffd86b", "#f59e0b"], tipo: "Memória" },
+    { pasta: "cor-ou-palavra", nome: "Cor ou Palavra?", descricao: "Toque na cor da tinta, não no que está escrito", icone: "🎨", cores: ["#ff9ac1", "#e8457c"], tipo: "Atenção" },
+    { pasta: "toque-no-verde", nome: "Toque no Verde", descricao: "Toque nas bolas verdes e fuja das vermelhas", icone: "🟢", cores: ["#8ef0a8", "#22a55a"], tipo: "Reflexo" },
+    { pasta: "pare-no-meio", nome: "Pare no Meio", descricao: "Pare o ponteiro dentro da faixa, que vai encolhendo", icone: "🛑", cores: ["#9ee7e0", "#0f9f95"], tipo: "Reflexo" },
+    { pasta: "reacao", nome: "Reação", descricao: "Toque quando ficar verde e veja seu tempo em milissegundos", icone: "⚡", cores: ["#6b7bff", "#3a2fb8"], tipo: "Reflexo" },
+    { pasta: "n-atras", nome: "N Atrás", descricao: "Toque quando a letra for igual à de N letras atrás", icone: "🧠", cores: ["#ff9a8a", "#d93b4b"], tipo: "Memória" },
   ];
-  const ul = document.getElementById("lista");
-  if (!ferramentas.length) {
-    ul.innerHTML = '<li class="vazio">Nenhuma ferramenta ainda.</li>';
+
+  const $ = id => document.getElementById(id);
+  const ul = $("lista");
+
+  // cor estável a partir do nome, para apps sem "cores"
+  function coresPadrao(nome) {
+    let h = 0;
+    for (const ch of nome) h = (h * 31 + ch.codePointAt(0)) % 360;
+    return [`hsl(${h} 85% 70%)`, `hsl(${(h + 20) % 360} 70% 45%)`];
   }
-  for (const f of ferramentas) {
-    const li = document.createElement("li");
-    li.innerHTML = `<a class="tool" href="${f.pasta}/"><strong></strong><span></span></a>`;
-    li.querySelector("strong").textContent = f.nome;
-    li.querySelector("span").textContent = f.descricao || "";
-    ul.appendChild(li);
+
+  function desenha(tipo) {
+    const lista = tipo === "Todos" ? ferramentas : ferramentas.filter(f => f.tipo === tipo);
+    ul.innerHTML = "";
+    if (!lista.length) {
+      ul.innerHTML = '<li class="vazio">Nenhuma ferramenta aqui ainda.</li>';
+      return;
+    }
+    lista.forEach((f, i) => {
+      const [c1, c2] = f.cores || coresPadrao(f.nome);
+      const li = document.createElement("li");
+      li.style.setProperty("--i", i);
+      li.innerHTML = `<a class="app" href="${f.pasta}/"><span class="icone"><span></span></span><span class="nome"></span><span class="desc"></span></a>`;
+      const icone = li.querySelector(".icone");
+      icone.style.setProperty("--c1", c1);
+      icone.style.setProperty("--c2", c2);
+      const dentro = icone.firstElementChild;
+      dentro.className = f.icone ? "emoji" : "letra";
+      dentro.textContent = f.icone || f.nome.trim()[0].toUpperCase();
+      li.querySelector(".nome").textContent = f.nome;
+      li.querySelector(".desc").textContent = f.descricao || "";
+      li.querySelector("a").title = f.descricao || f.nome;
+      ul.appendChild(li);
+    });
   }
+
+  // filtros: "Todos" + os tipos que existem, na ordem em que aparecem
+  const tipos = ["Todos", ...new Set(ferramentas.map(f => f.tipo).filter(Boolean))];
+  let atual = "Todos";
+  try { const salvo = sessionStorage.getItem("apps1:filtro"); if (tipos.includes(salvo)) atual = salvo; } catch {}
+  $("filtros").hidden = tipos.length < 3;
+  $("filtros").innerHTML = tipos.map(t => `<button type="button" data-tipo="${t}">${t}</button>`).join("");
+  function marca() {
+    for (const b of $("filtros").children) b.setAttribute("aria-pressed", b.dataset.tipo === atual);
+  }
+  $("filtros").addEventListener("click", ev => {
+    const b = ev.target.closest("button");
+    if (!b) return;
+    atual = b.dataset.tipo;
+    try { sessionStorage.setItem("apps1:filtro", atual); } catch {}
+    marca();
+    desenha(atual);
+  });
+
+  const n = ferramentas.length;
+  $("contagem").textContent = n === 1 ? "1 app" : `${n} apps`;
+  marca();
+  desenha(atual);
 </script>
 </body>
 </html>
