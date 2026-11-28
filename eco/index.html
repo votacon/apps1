@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14122b">
+<title>Eco</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #14122b; --painel: #221f42; --linha: #34305e; --texto: #f4f2ff; --apagado: #a9a3d6;
+    --acento: #38bdf8; --acento-tx: #032033; --ok: #4ade80; --erro: #f87171;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f6f4ff; --painel: #ffffff; --linha: #dcd7f5; --texto: #1d1a3a; --apagado: #6b6596; color-scheme: light; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--texto);
+    font: 600 16px/1.4 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation; overflow: hidden;
+  }
+  .app { height: 100dvh; display: flex; flex-direction: column; align-items: center;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+  .hud { width: 100%; max-width: 440px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .itens { display: flex; gap: 6px; align-items: center; }
+  .chip, .hud button { background: var(--painel); border: 1px solid var(--linha); border-radius: 999px; color: var(--texto);
+    font: inherit; padding: 6px 12px; font-variant-numeric: tabular-nums; }
+  .hud button { cursor: pointer; min-width: 42px; }
+  .chip small { color: var(--apagado); margin-right: 4px; }
+
+  .palco { flex: 1; width: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 22px; }
+  .aviso { font-size: 1.4rem; min-height: 2em; text-align: center; color: var(--apagado); }
+  .aviso b { color: var(--texto); }
+  .aviso.erro b { color: var(--erro); }
+  .pads { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: min(100%, 380px, calc(100dvh - 230px)); }
+  .pad { aspect-ratio: 1; border: 0; border-radius: 26px; cursor: pointer; background: var(--c);
+    opacity: .42; transform: scale(.97); transition: opacity .12s, transform .12s, box-shadow .12s;
+    box-shadow: inset 0 -8px 0 rgba(0,0,0,.18); }
+  .pad:nth-child(1) { border-top-left-radius: 60px; }
+  .pad:nth-child(2) { border-top-right-radius: 60px; }
+  .pad:nth-child(3) { border-bottom-left-radius: 60px; }
+  .pad:nth-child(4) { border-bottom-right-radius: 60px; }
+  .pad.aceso { opacity: 1; transform: scale(1); box-shadow: 0 0 34px var(--c), inset 0 -8px 0 rgba(0,0,0,.12); }
+  .pads.vez .pad { opacity: .7; }
+  .pads.vez .pad.aceso { opacity: 1; }
+  .pads.erro { animation: treme .4s; }
+  @keyframes treme { 20% { transform: translateX(-10px); } 40% { transform: translateX(9px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
+
+  .tela { position: fixed; inset: 0; z-index: 5; background: var(--bg); display: grid; place-items: center;
+    padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); overflow-y: auto; }
+  .cartao { width: 100%; max-width: 360px; text-align: center; }
+  .voltar { display: inline-block; margin-bottom: 18px; color: var(--apagado); text-decoration: none; }
+  .cartao h1 { font-size: 2.6rem; line-height: 1.1; margin: 0 0 8px; }
+  .cartao p { color: var(--apagado); margin: 0 0 18px; font-weight: 500; }
+  .grande { font-size: 4rem; line-height: 1; margin: 8px 0; }
+  .linhas { display: grid; gap: 6px; margin: 0 0 22px; color: var(--apagado); }
+  .linhas b { color: var(--texto); }
+  .novo { color: var(--acento); margin: 0 0 12px; }
+  .btn { display: block; width: 100%; padding: 15px; margin-top: 12px; font: inherit; font-size: 1.1rem; font-weight: 700;
+    background: var(--acento); color: var(--acento-tx); border: 0; border-radius: 14px; cursor: pointer;
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--acento) 55%, #000); }
+  .btn.sec { background: var(--painel); color: var(--texto); box-shadow: 0 4px 0 var(--linha); }
+  .btn:active { transform: translateY(3px); box-shadow: none; }
+  .mini { display: grid; grid-template-columns: repeat(4, 34px); gap: 6px; justify-content: center; margin: 4px 0 18px; }
+  .mini i { height: 34px; border-radius: 9px; background: var(--c); }
+  .mini i:nth-child(3) { box-shadow: 0 0 14px var(--c); }
+  .recorde { color: var(--apagado); margin-top: 14px; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <button id="sair" aria-label="Voltar ao menu">✕</button>
+    <div class="itens">
+      <span class="chip"><small>sequência</small><span id="nivel">1</span></span>
+      <button id="som" aria-label="Ligar ou desligar o som">🔊</button>
+    </div>
+  </div>
+  <div class="palco">
+    <div class="aviso" id="aviso"></div>
+    <div class="pads" id="pads"></div>
+  </div>
+</div>
+
+<div class="tela" id="telaInicio">
+  <div class="cartao">
+    <a class="voltar" href="../">← apps1</a>
+    <h1>Eco</h1>
+    <div class="mini" id="mini"></div>
+    <p>As cores acendem numa sequência. Repita na mesma ordem. A cada rodada entra mais uma.</p>
+    <button class="btn" id="jogar">Jogar</button>
+    <div class="recorde" id="recordeInicio"></div>
+  </div>
+</div>
+
+<div class="tela" id="telaFim" hidden>
+  <div class="cartao">
+    <h1>Errou a ordem</h1>
+    <div class="grande" id="fimPontos">0</div>
+    <p>sequências completas</p>
+    <p class="novo" id="fimNovo" hidden>★ Novo recorde!</p>
+    <div class="linhas"><div>Recorde: <b id="fimRecorde">0</b></div></div>
+    <button class="btn" id="denovo">Jogar de novo</button>
+    <button class="btn sec" id="menu">Menu</button>
+  </div>
+</div>
+
+<script>
+// cada cor tem a sua nota (dó, mi, sol, dó agudo)
+const CORES = [
+  { cor: '#22c55e', freq: 261.63 },
+  { cor: '#ef4444', freq: 329.63 },
+  { cor: '#facc15', freq: 392.00 },
+  { cor: '#3b82f6', freq: 523.25 },
+];
+const CHAVE_RECORDE = 'eco:recorde';
+
+const $ = id => document.getElementById(id);
+const le = (k, pad) => { try { const v = localStorage.getItem(k); return v === null ? pad : v; } catch { return pad; } };
+const grava = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const espera = ms => new Promise(r => setTimeout(r, ms));
+
+const pads = CORES.map((c, i) => {
+  const b = document.createElement('button');
+  b.className = 'pad';
+  b.style.setProperty('--c', c.cor);
+  b.setAttribute('aria-label', 'Cor ' + (i + 1));
+  b.addEventListener('pointerdown', ev => { ev.preventDefault(); toca(i); });
+  $('pads').appendChild(b);
+  return b;
+});
+CORES.forEach(c => { const i = document.createElement('i'); i.style.setProperty('--c', c.cor); $('mini').appendChild(i); });
+
+let e = null;
+let partida = 0; // muda a cada partida: cancela uma sequência que ainda estava tocando
+
+function acende(i, ms) {
+  pads[i].classList.add('aceso');
+  somCor(i, ms / 1000);
+  setTimeout(() => pads[i].classList.remove('aceso'), ms);
+}
+
+// fica mais rápido conforme a sequência cresce
+const ritmo = n => ({ luz: Math.max(200, 480 - n * 20), pausa: Math.max(90, 220 - n * 10) });
+
+async function mostraSequencia() {
+  const id = partida;
+  e.vez = false;
+  $('pads').classList.remove('vez');
+  aviso('Observe…');
+  await espera(650);
+  const { luz, pausa } = ritmo(e.seq.length);
+  for (const i of e.seq) {
+    if (id !== partida) return;
+    acende(i, luz);
+    await espera(luz + pausa);
+  }
+  if (id !== partida) return;
+  e.vez = true;
+  e.pos = 0;
+  $('pads').classList.add('vez');
+  aviso(`Sua vez · <b>0/${e.seq.length}</b>`);
+}
+
+function toca(i) {
+  if (!e || !e.vez) return;
+  acende(i, 220);
+  if (i !== e.seq[e.pos]) return errou();
+  e.pos++;
+  aviso(`Sua vez · <b>${e.pos}/${e.seq.length}</b>`);
+  if (e.pos === e.seq.length) {
+    e.vez = false;
+    e.completas = e.seq.length;
+    $('pads').classList.remove('vez');
+    setTimeout(() => som('ok'), 230);
+    aviso('<b>Isso!</b>');
+    e.seq.push(Math.floor(Math.random() * 4));
+    $('nivel').textContent = e.seq.length;
+    const id = partida;
+    setTimeout(() => { if (id === partida) mostraSequencia(); }, 700);
+  }
+}
+
+function errou() {
+  e.vez = false;
+  e.acabou = true;
+  $('pads').classList.remove('vez');
+  $('pads').classList.add('erro');
+  som('erro');
+  if (navigator.vibrate) navigator.vibrate(150);
+  aviso('<b>Ops!</b>', 'erro');
+  // mostra qual era a cor certa antes de encerrar
+  const certa = e.seq[e.pos], id = partida;
+  setTimeout(() => { if (id === partida) pads[certa].classList.add('aceso'); }, 450);
+  setTimeout(() => {
+    pads[certa].classList.remove('aceso');
+    $('pads').classList.remove('erro');
+    if (id === partida) termina();
+  }, 1300);
+}
+
+function aviso(html, cls = '') { const a = $('aviso'); a.innerHTML = html; a.className = 'aviso ' + cls; }
+
+function comeca() {
+  partida++;
+  e = { seq: [Math.floor(Math.random() * 4)], pos: 0, completas: 0, vez: false, acabou: false };
+  $('nivel').textContent = 1;
+  $('telaInicio').hidden = true;
+  $('telaFim').hidden = true;
+  mostraSequencia();
+}
+
+function termina() {
+  const rec = +le(CHAVE_RECORDE, 0);
+  const novo = e.completas > rec;
+  if (novo) grava(CHAVE_RECORDE, e.completas);
+  $('fimPontos').textContent = e.completas;
+  $('fimRecorde').textContent = Math.max(rec, e.completas);
+  $('fimNovo').hidden = !novo;
+  $('telaFim').hidden = false;
+}
+
+function menu() {
+  partida++;
+  e = null;
+  pads.forEach(p => p.classList.remove('aceso'));
+  $('telaFim').hidden = true;
+  const rec = +le(CHAVE_RECORDE, 0);
+  $('recordeInicio').textContent = rec ? `Recorde: ${rec} sequências` : '';
+  $('telaInicio').hidden = false;
+}
+
+$('jogar').onclick = comeca;
+$('denovo').onclick = comeca;
+$('menu').onclick = menu;
+$('sair').onclick = menu;
+
+// ---------- som (sintetizado, sem arquivos) ----------
+let audio = null;
+let somLigado = le('eco:som', '1') !== '0';
+function preparaAudio() {
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } }
+  if (audio.state === 'suspended') audio.resume();
+}
+function nota(freq, inicio, dur, tipo = 'sine', vol = 0.18, freqFim) {
+  const t = audio.currentTime + inicio;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = tipo;
+  o.frequency.setValueAtTime(freq, t);
+  if (freqFim) o.frequency.exponentialRampToValueAtTime(freqFim, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function somCor(i, dur) { if (somLigado && audio) nota(CORES[i].freq, 0, Math.max(0.15, dur), 'triangle', 0.22); }
+function som(tipo) {
+  if (!somLigado || !audio) return;
+  if (tipo === 'ok') { nota(784, 0, 0.1, 'sine', 0.12); nota(1047, 0.08, 0.16, 'sine', 0.12); }
+  else if (tipo === 'erro') nota(180, 0, 0.45, 'square', 0.09, 90);
+}
+function mostraBotaoSom() { $('som').textContent = somLigado ? '🔊' : '🔇'; }
+$('som').onclick = () => { somLigado = !somLigado; grava('eco:som', somLigado ? '1' : '0'); mostraBotaoSom(); preparaAudio(); };
+document.addEventListener('pointerdown', preparaAudio, { passive: true });
+
+mostraBotaoSom();
+menu();
+</script>
+</body>
+</html>
