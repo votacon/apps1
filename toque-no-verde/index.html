@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14122b">
+<title>Toque no Verde</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #14122b; --painel: #221f42; --linha: #34305e; --texto: #f4f2ff; --apagado: #a9a3d6;
+    --acento: #4ade80; --acento-tx: #032611; --ok: #4ade80; --erro: #f87171;
+    --verde: #22c55e; --vermelho: #ef4444; --ouro: #fbbf24;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f6f4ff; --painel: #ffffff; --linha: #dcd7f5; --texto: #1d1a3a; --apagado: #6b6596; color-scheme: light; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--texto);
+    font: 600 16px/1.4 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation; overflow: hidden;
+  }
+  .app { height: 100dvh; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+  .hud { width: 100%; max-width: 440px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .itens { display: flex; gap: 6px; align-items: center; }
+  .chip, .hud button { background: var(--painel); border: 1px solid var(--linha); border-radius: 999px; color: var(--texto);
+    font: inherit; padding: 6px 12px; font-variant-numeric: tabular-nums; }
+  .hud button { cursor: pointer; min-width: 42px; }
+  .chip small { color: var(--apagado); margin-right: 4px; }
+
+  .campo { position: relative; flex: 1; width: 100%; max-width: 440px; border-radius: 22px; overflow: hidden;
+    background: var(--painel); border: 1px solid var(--linha);
+    background-image: radial-gradient(color-mix(in srgb, var(--texto) 9%, transparent) 1.2px, transparent 1.4px);
+    background-size: 22px 22px; }
+  .campo.dano { animation: dano .35s; }
+  @keyframes dano { 30% { box-shadow: inset 0 0 0 6px var(--erro); transform: translateX(-6px); } 60% { transform: translateX(5px); } }
+
+  .bola { position: absolute; width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+    border: 0; padding: 0; border-radius: 50%; background: var(--c); cursor: pointer;
+    box-shadow: inset 0 -6px 0 rgba(0,0,0,.2); animation: nasce .15s backwards; }
+  /* o anel em volta encolhe: é o tempo que falta para a bola sumir */
+  .bola::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 3px solid var(--c); opacity: .7;
+    animation: anel var(--vida) linear forwards; }
+  .bola.verde { --c: var(--verde); }
+  .bola.vermelha { --c: var(--vermelho); }
+  .bola.vermelha::before { content: "✕"; position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,.85); font-size: calc(var(--d) * .42); }
+  .bola.ouro { --c: var(--ouro); }
+  .bola.ouro::before { content: "★"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff8dc; font-size: calc(var(--d) * .5); }
+  .bola.some { animation: some .22s forwards; pointer-events: none; }
+  .bola.estoura { animation: estoura .2s forwards; pointer-events: none; }
+  @keyframes nasce { from { transform: scale(0); } }
+  @keyframes anel { to { transform: scale(.55); opacity: .15; } }
+  @keyframes some { to { transform: scale(0); opacity: 0; } }
+  @keyframes estoura { to { transform: scale(1.6); opacity: 0; } }
+  .ponto { position: absolute; transform: translate(-50%, -50%); pointer-events: none; font-size: 1.3rem; animation: sobe .6s forwards; }
+  @keyframes sobe { to { transform: translate(-50%, -160%); opacity: 0; } }
+
+  .tela { position: fixed; inset: 0; z-index: 5; background: var(--bg); display: grid; place-items: center;
+    padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); overflow-y: auto; }
+  .cartao { width: 100%; max-width: 360px; text-align: center; }
+  .voltar { display: inline-block; margin-bottom: 18px; color: var(--apagado); text-decoration: none; }
+  .cartao h1 { font-size: 2.6rem; line-height: 1.1; margin: 0 0 8px; }
+  .cartao p { color: var(--apagado); margin: 0 0 18px; font-weight: 500; }
+  .grande { font-size: 4rem; line-height: 1; margin: 8px 0; }
+  .linhas { display: grid; gap: 6px; margin: 0 0 22px; color: var(--apagado); }
+  .linhas b { color: var(--texto); }
+  .novo { color: var(--acento); margin: 0 0 12px; }
+  .btn { display: block; width: 100%; padding: 15px; margin-top: 12px; font: inherit; font-size: 1.1rem; font-weight: 700;
+    background: var(--acento); color: var(--acento-tx); border: 0; border-radius: 14px; cursor: pointer;
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--acento) 55%, #000); }
+  .btn.sec { background: var(--painel); color: var(--texto); box-shadow: 0 4px 0 var(--linha); }
+  .btn:active { transform: translateY(3px); box-shadow: none; }
+  .legenda { display: grid; gap: 10px; margin: 0 0 20px; text-align: left; }
+  .legenda div { display: flex; align-items: center; gap: 12px; color: var(--apagado); font-weight: 500; }
+  .legenda i { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--c); display: grid; place-items: center; color: #fff; font-style: normal; font-size: .9rem; }
+  .recorde { color: var(--apagado); margin-top: 14px; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <button id="sair" aria-label="Encerrar">✕</button>
+    <div class="itens">
+      <span class="chip" id="vidas">❤️❤️❤️</span>
+      <span class="chip"><small>pontos</small><span id="pontos">0</span></span>
+      <button id="som" aria-label="Ligar ou desligar o som">🔊</button>
+    </div>
+  </div>
+  <div class="campo" id="campo"></div>
+</div>
+
+<div class="tela" id="telaInicio">
+  <div class="cartao">
+    <a class="voltar" href="../">← apps1</a>
+    <h1>Toque no Verde</h1>
+    <p>As bolas aparecem e somem cada vez mais rápido.</p>
+    <div class="legenda">
+      <div><i style="--c: var(--verde)"></i>Verde: toque antes de sumir (+1). Se deixar sumir, perde uma vida.</div>
+      <div><i style="--c: var(--vermelho)">✕</i>Vermelha: não toque! Tocar tira uma vida.</div>
+      <div><i style="--c: var(--ouro)">★</i>Dourada: rara e rápida, vale +3.</div>
+    </div>
+    <button class="btn" id="jogar">Jogar</button>
+    <div class="recorde" id="recordeInicio"></div>
+  </div>
+</div>
+
+<div class="tela" id="telaFim" hidden>
+  <div class="cartao">
+    <h1>Fim de jogo</h1>
+    <div class="grande" id="fimPontos">0</div>
+    <p>pontos</p>
+    <p class="novo" id="fimNovo" hidden>★ Novo recorde!</p>
+    <div class="linhas">
+      <div>Verdes tocadas: <b id="fimVerdes">0</b></div>
+      <div>Recorde: <b id="fimRecorde">0</b></div>
+    </div>
+    <button class="btn" id="denovo">Jogar de novo</button>
+    <button class="btn sec" id="menu">Menu</button>
+  </div>
+</div>
+
+<script>
+const VIDAS = 3;
+const CHAVE_RECORDE = 'toque-no-verde:recorde';
+
+const $ = id => document.getElementById(id);
+const le = (k, pad) => { try { const v = localStorage.getItem(k); return v === null ? pad : v; } catch { return pad; } };
+const grava = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const campo = $('campo');
+
+let e = null;
+
+// a dificuldade sobe com o tempo de jogo (t em segundos)
+function ritmo(t) {
+  const f = Math.min(1, t / 60);                // chega no máximo em 1 minuto
+  return {
+    intervalo: 850 - f * 480,                   // entre uma bola e outra: 850 → 370 ms
+    vida: 1500 - f * 700,                       // quanto tempo a bola fica: 1,5 → 0,8 s
+    diametro: 74 - f * 22,                      // tamanho: 74 → 52 px
+    chanceVermelha: 0.2 + f * 0.15,
+  };
+}
+
+function lugarLivre(d) {
+  const w = campo.clientWidth, h = campo.clientHeight, m = d / 2 + 12;
+  let melhor = null;
+  for (let k = 0; k < 14; k++) {
+    const x = m + Math.random() * Math.max(1, w - 2 * m), y = m + Math.random() * Math.max(1, h - 2 * m);
+    const longe = e.bolas.every(b => Math.hypot(b.x - x, b.y - y) > (b.d + d) / 2 + 10);
+    melhor = { x, y };
+    if (longe) break;
+  }
+  return melhor;
+}
+
+function criaBola() {
+  if (!e || e.acabou) return;
+  const t = (Date.now() - e.inicio) / 1000;
+  const r = ritmo(t);
+  const sorte = Math.random();
+  const tipo = sorte < 0.05 ? 'ouro' : sorte < 0.05 + r.chanceVermelha ? 'vermelha' : 'verde';
+  const d = tipo === 'ouro' ? r.diametro * 0.85 : r.diametro;
+  const vida = tipo === 'ouro' ? r.vida * 0.6 : r.vida;
+  const { x, y } = lugarLivre(d);
+  const el = document.createElement('button');
+  el.className = 'bola ' + tipo;
+  el.setAttribute('aria-label', tipo === 'vermelha' ? 'Bola vermelha' : tipo === 'ouro' ? 'Bola dourada' : 'Bola verde');
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  el.style.setProperty('--d', d + 'px');
+  el.style.setProperty('--vida', vida + 'ms');
+  const bola = { el, tipo, x, y, d, viva: true };
+  bola.timer = setTimeout(() => expira(bola), vida);
+  el.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); toca(bola); });
+  campo.appendChild(el);
+  e.bolas.push(bola);
+  e.proxima = setTimeout(criaBola, r.intervalo * (0.75 + Math.random() * 0.5));
+}
+
+function remove(bola, classe) {
+  bola.viva = false;
+  clearTimeout(bola.timer);
+  e.bolas = e.bolas.filter(b => b !== bola);
+  bola.el.classList.add(classe);
+  setTimeout(() => bola.el.remove(), 260);
+}
+
+function toca(bola) {
+  if (!e || e.acabou || !bola.viva) return;
+  remove(bola, 'estoura');
+  if (bola.tipo === 'vermelha') return dano();
+  const ganho = bola.tipo === 'ouro' ? 3 : 1;
+  e.pontos += ganho;
+  if (bola.tipo === 'verde') e.verdes++;
+  mostraPonto(bola, '+' + ganho);
+  som(bola.tipo === 'ouro' ? 'ouro' : 'ok');
+  hud();
+}
+
+function expira(bola) {
+  if (!e || e.acabou || !bola.viva) return;
+  remove(bola, 'some');
+  if (bola.tipo === 'verde') dano();
+}
+
+function dano() {
+  e.vidas--;
+  campo.classList.remove('dano'); void campo.offsetWidth; campo.classList.add('dano');
+  som('erro');
+  if (navigator.vibrate) navigator.vibrate(100);
+  hud();
+  if (e.vidas <= 0) termina();
+}
+
+function mostraPonto(bola, txt) {
+  const p = document.createElement('div');
+  p.className = 'ponto';
+  p.textContent = txt;
+  p.style.left = bola.x + 'px';
+  p.style.top = bola.y + 'px';
+  campo.appendChild(p);
+  setTimeout(() => p.remove(), 650);
+}
+
+function hud() {
+  $('pontos').textContent = e.pontos;
+  $('vidas').textContent = '❤️'.repeat(Math.max(0, e.vidas)) + '🤍'.repeat(VIDAS - Math.max(0, e.vidas));
+}
+
+function limpa() {
+  if (!e) return;
+  clearTimeout(e.proxima);
+  e.bolas.forEach(b => clearTimeout(b.timer));
+  campo.querySelectorAll('.bola, .ponto').forEach(x => x.remove());
+}
+
+function comeca() {
+  limpa();
+  e = { pontos: 0, verdes: 0, vidas: VIDAS, bolas: [], inicio: Date.now(), acabou: false };
+  hud();
+  $('telaInicio').hidden = true;
+  $('telaFim').hidden = true;
+  e.proxima = setTimeout(criaBola, 500);
+}
+
+function termina() {
+  if (!e || e.acabou) return;
+  e.acabou = true;
+  limpa();
+  const rec = +le(CHAVE_RECORDE, 0);
+  const novo = e.pontos > rec;
+  if (novo) grava(CHAVE_RECORDE, e.pontos);
+  $('fimPontos').textContent = e.pontos;
+  $('fimVerdes').textContent = e.verdes;
+  $('fimRecorde').textContent = Math.max(rec, e.pontos);
+  $('fimNovo').hidden = !novo;
+  setTimeout(() => { $('telaFim').hidden = false; }, 350);
+}
+
+function menu() {
+  limpa();
+  e = null;
+  $('telaFim').hidden = true;
+  const rec = +le(CHAVE_RECORDE, 0);
+  $('recordeInicio').textContent = rec ? `Recorde: ${rec} pontos` : '';
+  $('telaInicio').hidden = false;
+}
+
+$('jogar').onclick = comeca;
+$('denovo').onclick = comeca;
+$('menu').onclick = menu;
+$('sair').onclick = termina;
+// se trocar de aba ou bloquear a tela, a partida acaba (não perde vidas no escuro)
+document.addEventListener('visibilitychange', () => { if (document.hidden) termina(); });
+
+// ---------- som (sintetizado, sem arquivos) ----------
+let audio = null;
+let somLigado = le('toque-no-verde:som', '1') !== '0';
+function preparaAudio() {
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } }
+  if (audio.state === 'suspended') audio.resume();
+}
+function nota(freq, inicio, dur, tipo = 'sine', vol = 0.18, freqFim) {
+  const t = audio.currentTime + inicio;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = tipo;
+  o.frequency.setValueAtTime(freq, t);
+  if (freqFim) o.frequency.exponentialRampToValueAtTime(freqFim, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function som(tipo) {
+  if (!somLigado || !audio) return;
+  if (tipo === 'ok') nota(600, 0, 0.08, 'triangle', 0.16, 1200);
+  else if (tipo === 'ouro') { nota(988, 0, 0.08, 'triangle', 0.16); nota(1319, 0.06, 0.08, 'triangle', 0.16); nota(1760, 0.12, 0.14, 'triangle', 0.14); }
+  else if (tipo === 'erro') nota(200, 0, 0.3, 'square', 0.09, 90);
+}
+function mostraBotaoSom() { $('som').textContent = somLigado ? '🔊' : '🔇'; }
+$('som').onclick = () => { somLigado = !somLigado; grava('toque-no-verde:som', somLigado ? '1' : '0'); mostraBotaoSom(); preparaAudio(); };
+document.addEventListener('pointerdown', preparaAudio, { passive: true });
+
+mostraBotaoSom();
+menu();
+</script>
+</body>
+</html>
