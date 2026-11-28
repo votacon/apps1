@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0f1b24">
+<title>N Atrás</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #0f1b24; --painel: #18303d; --linha: #25485a; --texto: #eefaff; --apagado: #9cc3d1;
+    --acento: #2dd4bf; --acento-tx: #042f2a; --ok: #4ade80; --erro: #f87171;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #effaf8; --painel: #ffffff; --linha: #cde8e4; --texto: #0d2a33; --apagado: #5b7f88; --acento: #14b8a6;
+      --ok: #16a34a; --erro: #dc2626; color-scheme: light; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--texto);
+    font: 600 16px/1.4 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation; overflow: hidden;
+  }
+
+  /* ---------- tela de jogo ---------- */
+  .jogo { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+  .hud { width: 100%; max-width: 480px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .hud button { background: var(--painel); border: 1px solid var(--linha); border-radius: 999px; color: var(--texto);
+    font: inherit; padding: 6px 12px; cursor: pointer; min-width: 42px; }
+  .hud .info { text-align: center; line-height: 1.15; }
+  .hud .info b { display: block; font-size: 1.15rem; color: var(--acento); }
+  .hud .info span { font-size: .85rem; color: var(--apagado); font-variant-numeric: tabular-nums; }
+  .palco { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  .carta { width: min(62vw, 240px, 34dvh); aspect-ratio: 1; border-radius: 28px; background: var(--painel);
+    border: 3px solid var(--linha); display: grid; place-items: center; transition: border-color .15s; }
+  .carta .letra { font-size: min(36vw, 150px, 20dvh); font-weight: 700; line-height: 1; opacity: 0; transform: scale(.85);
+    transition: opacity .08s, transform .12s; }
+  .carta.mostra .letra { opacity: 1; transform: none; }
+  .carta.passou { border-color: var(--erro); animation: treme .35s; }
+  @keyframes treme { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .aviso { min-height: 1.5em; font-size: 1.05rem; color: var(--apagado); text-align: center; }
+  .aviso.erro { color: var(--erro); }
+  .aviso.ok { color: var(--ok); }
+  .dica { color: var(--apagado); font-size: .95rem; text-align: center; max-width: 320px; font-weight: 500; }
+  .igual { width: 100%; max-width: 480px; min-height: 120px; font: inherit; font-size: 1.8rem; font-weight: 700;
+    border: 0; border-radius: 22px; cursor: pointer; background: var(--acento); color: var(--acento-tx);
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--acento) 55%, #000); transition: background .12s; }
+  .igual:active { transform: translateY(4px); box-shadow: 0 2px 0 color-mix(in srgb, var(--acento) 55%, #000); }
+  .igual.ok { background: var(--ok); }
+  .igual.erro { background: var(--erro); }
+
+  /* ---------- telas de menu e fim ---------- */
+  .tela { position: fixed; inset: 0; z-index: 5; background: var(--bg); display: grid; place-items: center;
+    padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); overflow-y: auto; }
+  .cartao { width: 100%; max-width: 380px; text-align: center; }
+  .voltar { display: inline-block; margin-bottom: 14px; color: var(--apagado); text-decoration: none; }
+  .cartao h1 { font-size: 2.6rem; line-height: 1.1; margin: 0 0 8px; }
+  .cartao p { color: var(--apagado); margin: 0 0 16px; font-weight: 500; }
+  .exemplo { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; margin: 0 0 6px; }
+  .exemplo i { font-style: normal; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+    background: var(--painel); border: 2px solid var(--linha); font-size: 1.4rem; }
+  .exemplo i.par { border-color: var(--acento); color: var(--acento); }
+  .exemplo-legenda { color: var(--apagado); font-size: .92rem; margin: 0 0 18px; min-height: 1.4em; }
+  .seletor { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 0 6px; }
+  .seletor button { width: 54px; height: 54px; border-radius: 16px; font: inherit; font-size: 1.6rem; cursor: pointer;
+    background: var(--painel); color: var(--texto); border: 1px solid var(--linha); }
+  .seletor button:disabled { opacity: .35; }
+  .seletor .valor { min-width: 120px; font-size: 1.6rem; font-weight: 700; }
+  .grande { font-size: 3rem; line-height: 1.05; margin: 4px 0 10px; color: var(--acento); }
+  .selo { display: inline-block; padding: 6px 16px; border-radius: 999px; background: var(--painel); border: 1px solid var(--linha); margin: 0 0 16px; }
+  .selo.sobe { border-color: var(--ok); color: var(--ok); }
+  .selo.desce { border-color: var(--erro); color: var(--erro); }
+  .linhas { display: grid; gap: 6px; margin: 0 0 20px; color: var(--apagado); }
+  .linhas b { color: var(--texto); }
+  .btn { display: block; width: 100%; padding: 15px; margin-top: 12px; font: inherit; font-size: 1.1rem; font-weight: 700;
+    background: var(--acento); color: var(--acento-tx); border: 0; border-radius: 14px; cursor: pointer;
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--acento) 55%, #000); }
+  .btn.sec { background: var(--painel); color: var(--texto); box-shadow: 0 4px 0 var(--linha); }
+  .btn:active { transform: translateY(3px); box-shadow: none; }
+  .cartao .novo { color: var(--acento); margin: 0 0 12px; }
+  .dias { margin-top: 20px; }
+  .dias h2 { font-size: .95rem; color: var(--apagado); font-weight: 600; margin: 0 0 8px; }
+  .dias .lista { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  .dias .lista span { padding: 4px 10px; border-radius: 10px; background: var(--painel); border: 1px solid var(--linha);
+    font-size: .9rem; font-variant-numeric: tabular-nums; }
+  .dias .lista span b { color: var(--acento); }
+  .ciencia { margin-top: 22px; padding: 12px 14px; border-radius: 14px; background: var(--painel); border: 1px solid var(--linha);
+    color: var(--apagado); font-size: .88rem; font-weight: 500; text-align: left; }
+  .ciencia b { color: var(--texto); }
+</style>
+</head>
+<body>
+
+<div class="jogo" id="jogo">
+  <div class="hud">
+    <button id="sair" aria-label="Voltar ao menu">✕</button>
+    <div class="info"><b id="hudNivel">2 atrás</b><span id="hudProgresso">0 / 22</span></div>
+    <button id="som" aria-label="Ligar ou desligar o som">🔊</button>
+  </div>
+  <div class="palco">
+    <div class="carta" id="carta"><span class="letra" id="letra"></span></div>
+    <div class="aviso" id="aviso"></div>
+    <div class="dica" id="dica"></div>
+  </div>
+  <button class="igual" id="igual">Igual!</button>
+</div>
+
+<div class="tela" id="telaInicio">
+  <div class="cartao">
+    <a class="voltar" href="../">← apps1</a>
+    <h1>N Atrás</h1>
+    <p>As letras aparecem uma de cada vez. Toque em <b>Igual!</b> quando a letra for a mesma que apareceu <b>N letras atrás</b>.</p>
+    <div class="exemplo" id="exemplo"></div>
+    <div class="exemplo-legenda" id="exemploLegenda"></div>
+    <div class="seletor">
+      <button id="menos" aria-label="Diminuir nível">−</button>
+      <div class="valor" id="valorNivel">2 atrás</div>
+      <button id="mais" aria-label="Aumentar nível">+</button>
+    </div>
+    <button class="btn" id="jogar">Começar</button>
+    <div class="dias" id="dias" hidden>
+      <h2>Maior nível vencido por dia</h2>
+      <div class="lista" id="listaDias"></div>
+    </div>
+    <div class="ciencia">
+      <b>Sem promessa milagrosa:</b> os estudos mostram que treinar isto deixa você bem melhor neste jogo e um pouco melhor em tarefas parecidas, mas não aumenta a inteligência. Use como diversão e como termômetro do dia: se você dormiu mal, o nível costuma cair.
+    </div>
+  </div>
+</div>
+
+<div class="tela" id="telaFim" hidden>
+  <div class="cartao">
+    <h1>Fim da rodada</h1>
+    <div class="grande" id="fimNivel">2 atrás</div>
+    <div class="selo" id="fimSelo"></div>
+    <p class="novo" id="fimNovo" hidden>★ Novo recorde de nível!</p>
+    <div class="linhas">
+      <div>Acertou: <b id="fimAcertos">0</b></div>
+      <div>Deixou passar: <b id="fimPassou">0</b></div>
+      <div>Tocou sem ser igual: <b id="fimFalsos">0</b></div>
+      <div>Maior nível vencido: <b id="fimRecorde">—</b></div>
+    </div>
+    <button class="btn" id="proxima">Próxima rodada</button>
+    <button class="btn sec" id="menu">Menu</button>
+  </div>
+</div>
+
+<script>
+// Letras bem diferentes entre si, para o erro ser de memória e não de leitura.
+const LETRAS = ['B', 'F', 'H', 'K', 'M', 'P', 'R', 'T'];
+const ITENS = 20;        // letras que podem ser "igual" (depois das N primeiras)
+const ALVOS = 6;         // quantas delas são iguais à de N atrás
+const MOSTRA_MS = 500;   // quanto tempo a letra fica visível
+const PASSO_MS = 2500;   // intervalo entre uma letra e a próxima
+const NIVEL_MAX = 9;
+// Regra de subir/descer usada nos estudos de n-back (Jaeggi e colegas, 2008):
+// até 2 erros sobe, 6 ou mais desce, no meio fica.
+const SOBE_ATE = 2, DESCE_DESDE = 6;
+
+const K = 'n-atras:';
+const $ = id => document.getElementById(id);
+const le = (k, pad) => { try { const v = localStorage.getItem(K + k); return v === null ? pad : v; } catch { return pad; } };
+const grava = (k, v) => { try { localStorage.setItem(K + k, v); } catch {} };
+
+let nivel = Math.min(NIVEL_MAX, Math.max(1, +le('nivel', 2) || 2));
+let e = null;  // estado da rodada em andamento
+
+const sorteia = lista => lista[Math.floor(Math.random() * lista.length)];
+function embaralha(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// Monta a sequência com exatamente ALVOS letras iguais à de N atrás.
+// As outras nunca repetem a de N atrás por acaso.
+function geraSequencia(n) {
+  const total = n + ITENS;
+  const alvo = Array(total).fill(false);
+  embaralha([...Array(ITENS).keys()].map(x => x + n)).slice(0, ALVOS).forEach(p => { alvo[p] = true; });
+  const seq = [];
+  for (let i = 0; i < total; i++) {
+    if (alvo[i]) seq.push(seq[i - n]);
+    else seq.push(sorteia(LETRAS.filter(l => i < n || l !== seq[i - n])));
+  }
+  return { seq, alvo };
+}
+
+const nomeNivel = n => `${n} atrás`;
+function hojeISO(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function leHistorico() { try { return JSON.parse(le('historico', '[]')) || []; } catch { return []; } }
+
+// ---------- rodada ----------
+function comeca() {
+  const { seq, alvo } = geraSequencia(nivel);
+  e = { n: nivel, seq, alvo, tocou: Array(seq.length).fill(false), i: -1, acertos: 0, passou: 0, falsos: 0, timers: [] };
+  $('telaInicio').hidden = true;
+  $('telaFim').hidden = true;
+  $('hudNivel').textContent = nomeNivel(e.n);
+  $('hudProgresso').textContent = `0 / ${seq.length}`;
+  $('letra').textContent = '';
+  $('carta').className = 'carta';
+  $('dica').textContent = e.n === 1
+    ? 'Toque em Igual! quando a letra repetir a anterior.'
+    : `Toque em Igual! quando a letra for a mesma de ${e.n} letras atrás.`;
+  aviso('Prepare-se…');
+  agenda(proxima, 1400);
+}
+
+function agenda(fn, ms) { e.timers.push(setTimeout(fn, ms)); }
+function paraTimers() { if (e) e.timers.forEach(clearTimeout); }
+
+function aviso(texto, tipo = '') {
+  const a = $('aviso');
+  a.textContent = texto;
+  a.className = 'aviso' + (tipo ? ' ' + tipo : '');
+}
+
+function proxima() {
+  // fecha a letra anterior: se era igual e ninguém tocou, passou
+  const passou = e.i >= 0 && e.alvo[e.i] && !e.tocou[e.i];
+  if (passou) {
+    e.passou++;
+    som('passou');
+    aviso('Essa era igual!', 'erro');
+    const c = $('carta');
+    c.classList.remove('passou'); void c.offsetWidth; c.classList.add('passou');
+  }
+  e.i++;
+  if (e.i >= e.seq.length) { agenda(termina, 900); return; }
+  // o aviso de "passou" fica um pouco na tela; os outros somem com a nova letra
+  if (passou) agenda(() => { if (e) aviso(''); }, 1200);
+  else aviso('');
+  $('letra').textContent = e.seq[e.i];
+  $('carta').classList.add('mostra');
+  $('hudProgresso').textContent = `${e.i + 1} / ${e.seq.length}`;
+  som('tique');
+  agenda(() => { $('carta').classList.remove('mostra'); }, MOSTRA_MS);
+  agenda(proxima, PASSO_MS);
+}
+
+function igual() {
+  if (!e || e.i < 0 || e.i >= e.seq.length || e.tocou[e.i]) return;
+  e.tocou[e.i] = true;
+  const b = $('igual');
+  b.classList.remove('ok', 'erro');
+  if (e.alvo[e.i]) {
+    e.acertos++;
+    b.classList.add('ok');
+    aviso('Isso!', 'ok');
+    som('ok');
+  } else {
+    e.falsos++;
+    b.classList.add('erro');
+    aviso(e.i < e.n ? `Ainda não tinha ${e.n} letras antes` : 'Não era igual', 'erro');
+    som('erro');
+    if (navigator.vibrate) navigator.vibrate(100);
+  }
+  setTimeout(() => b.classList.remove('ok', 'erro'), 260);
+}
+
+function termina() {
+  paraTimers();
+  const r = e;
+  e = null;
+  const erros = r.passou + r.falsos;
+  let novoNivel = r.n, selo, classe;
+  if (erros <= SOBE_ATE) {
+    novoNivel = Math.min(NIVEL_MAX, r.n + 1);
+    selo = novoNivel > r.n ? `⬆ Sobe para ${nomeNivel(novoNivel)}` : '🏆 Nível máximo!';
+    classe = 'sobe';
+  } else if (erros >= DESCE_DESDE) {
+    novoNivel = Math.max(1, r.n - 1);
+    selo = novoNivel < r.n ? `⬇ Volta para ${nomeNivel(novoNivel)}` : '= Continua no 1 atrás';
+    classe = novoNivel < r.n ? 'desce' : '';
+  } else {
+    selo = `= Continua no ${nomeNivel(r.n)}`;
+    classe = '';
+  }
+  const venceu = erros <= SOBE_ATE;
+
+  const recAntigo = +le('recorde', 0);
+  const novoRecorde = venceu && r.n > recAntigo;
+  if (novoRecorde) grava('recorde', r.n);
+
+  const hist = leHistorico();
+  hist.push({ d: hojeISO(), n: r.n, erros });
+  grava('historico', JSON.stringify(hist.slice(-200)));
+
+  nivel = novoNivel;
+  grava('nivel', nivel);
+
+  $('fimNivel').textContent = nomeNivel(r.n);
+  $('fimSelo').textContent = selo;
+  $('fimSelo').className = 'selo' + (classe ? ' ' + classe : '');
+  $('fimNovo').hidden = !novoRecorde;
+  $('fimAcertos').textContent = `${r.acertos} de ${ALVOS}`;
+  $('fimPassou').textContent = r.passou;
+  $('fimFalsos').textContent = r.falsos;
+  const rec = Math.max(recAntigo, novoRecorde ? r.n : 0);
+  $('fimRecorde').textContent = rec ? nomeNivel(rec) : '—';
+  $('proxima').textContent = `Próxima rodada (${nomeNivel(nivel)})`;
+  $('telaFim').hidden = false;
+  som(venceu ? 'fim' : 'fimFraco');
+}
+
+// ---------- menu ----------
+function desenhaExemplo() {
+  // n = 1: K K   ·   n = 2: K T K   ·   n = 3: K T B K …
+  const meio = ['T', 'B', 'R', 'M', 'P', 'F', 'H', 'B'].slice(0, nivel - 1);
+  const letras = ['K', ...meio, 'K'];
+  $('exemplo').innerHTML = letras.map((l, i) =>
+    `<i class="${i === 0 || i === letras.length - 1 ? 'par' : ''}">${l}</i>`).join('');
+  $('exemploLegenda').textContent = nivel === 1
+    ? 'O segundo K é igual ao anterior: toque!'
+    : `O último K é igual ao de ${nivel} letras atrás: toque!`;
+  $('valorNivel').textContent = nomeNivel(nivel);
+  $('menos').disabled = nivel <= 1;
+  $('mais').disabled = nivel >= NIVEL_MAX;
+}
+
+function desenhaDias() {
+  // para cada dia, o maior nível em que a rodada foi vencida (até 2 erros)
+  const porDia = new Map();
+  for (const h of leHistorico()) {
+    if (h.erros > SOBE_ATE) continue;
+    porDia.set(h.d, Math.max(porDia.get(h.d) || 0, h.n));
+  }
+  const dias = [...porDia.entries()].sort((a, b) => a[0] < b[0] ? 1 : -1).slice(0, 7);
+  $('dias').hidden = !dias.length;
+  const hoje = hojeISO();
+  $('listaDias').innerHTML = dias.map(([d, n]) => {
+    const [, m, dd] = d.split('-');
+    return `<span>${d === hoje ? 'Hoje' : `${dd}/${m}`} · <b>${n}</b></span>`;
+  }).join('');
+}
+
+function menu() {
+  paraTimers();
+  e = null;
+  $('telaFim').hidden = true;
+  desenhaExemplo();
+  desenhaDias();
+  $('telaInicio').hidden = false;
+}
+
+$('menos').onclick = () => { if (nivel > 1) { nivel--; grava('nivel', nivel); desenhaExemplo(); } };
+$('mais').onclick = () => { if (nivel < NIVEL_MAX) { nivel++; grava('nivel', nivel); desenhaExemplo(); } };
+$('jogar').onclick = comeca;
+$('proxima').onclick = comeca;
+$('menu').onclick = menu;
+$('sair').onclick = menu;
+$('igual').addEventListener('pointerdown', ev => { ev.preventDefault(); igual(); });
+document.addEventListener('keydown', ev => {
+  if (ev.code === 'Space' && !ev.repeat && e) { ev.preventDefault(); igual(); }
+});
+// trocar de aba no meio estraga a rodada: cancela e volta ao menu
+document.addEventListener('visibilitychange', () => { if (document.hidden && e) menu(); });
+
+// ---------- som (sintetizado, sem arquivos) ----------
+let audio = null;
+let somLigado = le('som', '1') !== '0';
+function preparaAudio() {
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } }
+  if (audio.state === 'suspended') audio.resume();
+}
+function nota(freq, inicio, dur, tipo = 'sine', vol = 0.18, freqFim) {
+  const t = audio.currentTime + inicio;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = tipo;
+  o.frequency.setValueAtTime(freq, t);
+  if (freqFim) o.frequency.exponentialRampToValueAtTime(freqFim, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function som(tipo) {
+  if (!somLigado || !audio) return;
+  if (tipo === 'tique') nota(1200, 0, 0.04, 'sine', 0.05);
+  else if (tipo === 'ok') nota(880, 0, 0.1, 'triangle', 0.16, 1320);
+  else if (tipo === 'erro') nota(200, 0, 0.28, 'square', 0.08, 100);
+  else if (tipo === 'passou') nota(330, 0, 0.22, 'triangle', 0.12, 220);
+  else if (tipo === 'fim') [523, 659, 784].forEach((f, i) => nota(f, i * 0.1, 0.22, 'triangle', 0.16));
+  else if (tipo === 'fimFraco') [392, 330].forEach((f, i) => nota(f, i * 0.14, 0.24, 'triangle', 0.14));
+}
+function mostraBotaoSom() { $('som').textContent = somLigado ? '🔊' : '🔇'; }
+$('som').onclick = () => { somLigado = !somLigado; grava('som', somLigado ? '1' : '0'); mostraBotaoSom(); preparaAudio(); };
+document.addEventListener('pointerdown', preparaAudio, { passive: true });
+
+mostraBotaoSom();
+menu();
+</script>
+</body>
+</html>
