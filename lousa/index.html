@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1e3b30" id="corTema">
+<title>Lousa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap">
+<style>
+  :root {
+    --fundo: #1e3b30; --barra: rgba(14, 30, 24, .82); --barra-linha: rgba(255, 255, 255, .12);
+    --icone: #e9f2ec; --apagado: rgba(233, 242, 236, .45); --ativo: rgba(255, 255, 255, .16);
+    color-scheme: dark;
+  }
+  body[data-fundo="branco"] {
+    --fundo: #fbfbf8; --barra: rgba(255, 255, 255, .9); --barra-linha: rgba(0, 0, 0, .1);
+    --icone: #26262b; --apagado: rgba(38, 38, 43, .4); --ativo: rgba(0, 0, 0, .08);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; position: fixed; inset: 0; background: var(--fundo); color: var(--icone);
+    font: 500 15px/1.3 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; display: block; }
+  body.borracha canvas { cursor: none; }
+
+  .dica { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none;
+    color: var(--apagado); font-size: clamp(1.4rem, 6vw, 2.2rem); font-weight: 600; text-align: center; padding: 20px; }
+
+  /* barras flutuantes */
+  .barra { position: fixed; left: 50%; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 2px;
+    padding: 5px; border-radius: 18px; background: var(--barra); border: 1px solid var(--barra-linha);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 8px 24px -10px rgba(0, 0, 0, .45);
+    max-width: calc(100% - 16px); }
+  .topo { top: max(8px, env(safe-area-inset-top)); left: 8px; right: 8px; transform: none; max-width: none;
+    justify-content: space-between; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0; }
+  .topo .grupo { display: flex; gap: 2px; padding: 5px; border-radius: 18px; background: var(--barra); border: 1px solid var(--barra-linha);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 8px 24px -10px rgba(0, 0, 0, .45); }
+  .base { bottom: max(10px, env(safe-area-inset-bottom)); }
+
+  button, a.botao { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border: 0; border-radius: 13px;
+    background: none; color: var(--icone); cursor: pointer; padding: 0; text-decoration: none; font: inherit; }
+  button:disabled { opacity: .3; cursor: default; }
+  button svg, a.botao svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  button[aria-pressed="true"] { background: var(--ativo); }
+  @media (hover: hover) { button:not(:disabled):hover, a.botao:hover { background: var(--ativo); } }
+  button.salvar { width: auto; padding: 0 14px 0 10px; gap: 6px; display: flex; font-weight: 600; }
+  .sep { width: 1px; height: 26px; background: var(--barra-linha); margin: 0 3px; flex: none; }
+
+  .cor i { width: 24px; height: 24px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .15);
+    transition: transform .12s; }
+  .cor[aria-pressed="true"] { background: none; }
+  .cor[aria-pressed="true"] i { transform: scale(1.12); box-shadow: 0 0 0 3px var(--fundo), 0 0 0 5px var(--c); }
+  .tam i { border-radius: 50%; background: currentColor; }
+
+  .aviso { position: fixed; left: 50%; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 66px); transform: translateX(-50%);
+    z-index: 3; padding: 8px 14px; border-radius: 12px; background: var(--barra); border: 1px solid var(--barra-linha);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); white-space: nowrap; pointer-events: none;
+    transition: opacity .25s; }
+  .aviso.some { opacity: 0; }
+
+  .mira { position: fixed; z-index: 1; pointer-events: none; border-radius: 50%; border: 1.5px solid var(--icone);
+    box-shadow: 0 0 0 1px var(--fundo); transform: translate(-50%, -50%); }
+
+  /* celular estreito: botões um pouco menores para tudo caber numa linha */
+  @media (max-width: 400px) {
+    button, a.botao { width: 38px; height: 40px; }
+    .sep { margin: 0 1px; }
+    .cor i { width: 22px; height: 22px; }
+    button.salvar span { display: none; }
+    button.salvar { width: 42px; padding: 0; }
+  }
+</style>
+</head>
+<body data-fundo="verde">
+<canvas id="lousa"></canvas>
+<div class="dica" id="dica">Escreva aqui ✍️</div>
+<div class="mira" id="mira" hidden></div>
+
+<div class="barra topo">
+  <div class="grupo">
+    <a class="botao" href="../" aria-label="Voltar para apps1" title="Voltar">
+      <svg viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+    </a>
+    <button id="btnFundo" aria-label="Trocar fundo: lousa verde ou quadro branco" title="Lousa verde / quadro branco">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+    </button>
+    <button id="btnLimpar" aria-label="Limpar a lousa" title="Limpar (dá para desfazer)">
+      <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+    </button>
+  </div>
+  <div class="grupo">
+    <button class="salvar" id="btnSalvar" aria-label="Salvar como imagem" title="Salvar como imagem (PNG)">
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+      <span>Imagem</span>
+    </button>
+  </div>
+</div>
+
+<div class="barra base" id="ferramentas">
+  <span id="cores" style="display:contents"></span>
+  <button id="btnBorracha" aria-label="Borracha" title="Borracha (E)">
+    <svg viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+  </button>
+  <button class="tam" id="btnTamanho" aria-label="Espessura do traço" title="Espessura (fino, médio, grosso)"><i id="bolinha"></i></button>
+  <span class="sep"></span>
+  <button id="btnDesfazer" aria-label="Desfazer" title="Desfazer (Ctrl+Z)">
+    <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+  </button>
+  <button id="btnRefazer" aria-label="Refazer" title="Refazer (Ctrl+Shift+Z)">
+    <svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+  </button>
+</div>
+
+<div class="aviso some" id="aviso"></div>
+
+<script>
+// ---------- configuração ----------
+// As cores do traço são guardadas pelo número (0 a 3), não pelo valor:
+// assim, ao trocar de lousa verde para quadro branco, o desenho troca de paleta junto.
+const FUNDOS = {
+  verde:  { fundo: '#1e3b30', cores: ['#f4f1e8', '#ffd84d', '#ff7aa8', '#6cc4ff'], nomes: ['Branco', 'Amarelo', 'Rosa', 'Azul'] },
+  branco: { fundo: '#fbfbf8', cores: ['#1d1d1f', '#e0393e', '#2563eb', '#16a34a'], nomes: ['Preto', 'Vermelho', 'Azul', 'Verde'] },
+};
+const ESPESSURAS = [3, 6, 12];       // caneta: fino, médio, grosso
+const BORRACHAS = [18, 36, 70];      // borracha acompanha a espessura escolhida
+const CHAVE = 'lousa:desenho';
+
+const $ = id => document.getElementById(id);
+const tela = $('lousa');
+const ctx = tela.getContext('2d');
+
+// Tudo o que foi feito, em ordem. Cada item é um traço {b: borracha?, c: cor, t: espessura, p: [[x, y], ...]}
+// ou {limpar: true}. Desfazer tira o último item daqui e põe em "refazer".
+let acoes = [];
+let refazer = [];
+let fundo = 'verde';
+let cor = 0, tam = 1, borracha = false;
+let traco = null, ponteiro = null, usouCaneta = false;
+let dpr = 1;
+
+// ---------- desenho ----------
+const meio = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
+function prepara(t) {
+  ctx.globalCompositeOperation = t.b ? 'destination-out' : 'source-over';
+  ctx.strokeStyle = ctx.fillStyle = t.b ? '#000' : FUNDOS[fundo].cores[t.c];
+  ctx.lineWidth = t.t;
+  ctx.lineCap = ctx.lineJoin = 'round';
+}
+
+function ponto(t, p) {
+  prepara(t);
+  ctx.beginPath();
+  ctx.arc(p[0], p[1], t.t / 2, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// Traço completo: curvas suaves passando pelos pontos médios.
+function desenhaTraco(t) {
+  const p = t.p;
+  if (p.length === 1) return ponto(t, p[0]);
+  prepara(t);
+  ctx.beginPath();
+  ctx.moveTo(p[0][0], p[0][1]);
+  const m1 = meio(p[0], p[1]);
+  ctx.lineTo(m1[0], m1[1]);
+  for (let k = 2; k < p.length; k++) {
+    const m = meio(p[k - 1], p[k]);
+    ctx.quadraticCurveTo(p[k - 1][0], p[k - 1][1], m[0], m[1]);
+  }
+  ctx.lineTo(p[p.length - 1][0], p[p.length - 1][1]);
+  ctx.stroke();
+}
+
+// Enquanto o dedo se move, desenha só o pedaço novo (mesma curva do traço completo).
+function desenhaPedaco(t, k) {
+  const p = t.p;
+  prepara(t);
+  ctx.beginPath();
+  if (k === 1) {
+    const m = meio(p[0], p[1]);
+    ctx.moveTo(p[0][0], p[0][1]);
+    ctx.lineTo(m[0], m[1]);
+  } else {
+    const a = meio(p[k - 2], p[k - 1]), b = meio(p[k - 1], p[k]);
+    ctx.moveTo(a[0], a[1]);
+    ctx.quadraticCurveTo(p[k - 1][0], p[k - 1][1], b[0], b[1]);
+  }
+  ctx.stroke();
+}
+
+function desenhaFim(t) {
+  const p = t.p, n = p.length;
+  if (n < 2) return;
+  const a = meio(p[n - 2], p[n - 1]);
+  prepara(t);
+  ctx.beginPath();
+  ctx.moveTo(a[0], a[1]);
+  ctx.lineTo(p[n - 1][0], p[n - 1][1]);
+  ctx.stroke();
+}
+
+// "Visível" = o que vem depois do último "limpar".
+function visiveis() {
+  let i = acoes.length - 1;
+  while (i >= 0 && !acoes[i].limpar) i--;
+  return acoes.slice(i + 1);
+}
+
+function redesenha() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, tela.width, tela.height);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for (const t of visiveis()) desenhaTraco(t);
+  atualiza();
+}
+
+function ajustaTamanho() {
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  tela.width = Math.round(innerWidth * dpr);
+  tela.height = Math.round(innerHeight * dpr);
+  redesenha();
+}
+
+// ---------- caneta / dedo / mouse ----------
+function coord(ev) {
+  const r = tela.getBoundingClientRect();
+  return [Math.round((ev.clientX - r.left) * 10) / 10, Math.round((ev.clientY - r.top) * 10) / 10];
+}
+
+tela.addEventListener('pointerdown', ev => {
+  if (ponteiro !== null) return;                       // um traço por vez (ignora o segundo dedo)
+  if (ev.pointerType === 'pen') usouCaneta = true;
+  if (ev.pointerType === 'touch' && usouCaneta) return; // com caneta, a palma da mão não risca
+  if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+  ev.preventDefault();
+  ponteiro = ev.pointerId;
+  try { tela.setPointerCapture(ev.pointerId); } catch {}
+  // a ponta "borracha" de algumas canetas (botão 5) apaga sem trocar a ferramenta
+  const apaga = borracha || ev.button === 5;
+  traco = { b: apaga, c: cor, t: apaga ? BORRACHAS[tam] : ESPESSURAS[tam], p: [coord(ev)] };
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ponto(traco, traco.p[0]);
+  $('dica').hidden = true;
+});
+
+tela.addEventListener('pointermove', ev => {
+  mexeMira(ev);
+  if (ev.pointerId !== ponteiro || !traco) return;
+  const eventos = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev];
+  for (const e of (eventos.length ? eventos : [ev])) {
+    const p = coord(e), u = traco.p[traco.p.length - 1];
+    if (Math.hypot(p[0] - u[0], p[1] - u[1]) < 1.5) continue; // ignora tremidinhas
+    traco.p.push(p);
+    desenhaPedaco(traco, traco.p.length - 1);
+  }
+});
+
+function termina(ev) {
+  if (ev.pointerId !== ponteiro) return;
+  ponteiro = null;
+  if (!traco) return;
+  desenhaFim(traco);
+  acoes.push(traco);
+  refazer = [];
+  traco = null;
+  atualiza();
+  guarda();
+}
+tela.addEventListener('pointerup', termina);
+tela.addEventListener('pointercancel', termina);
+tela.addEventListener('pointerleave', () => { $('mira').hidden = true; });
+
+// círculo que mostra o tamanho da borracha no computador
+function mexeMira(ev) {
+  const m = $('mira');
+  if (!borracha || ev.pointerType !== 'mouse') { m.hidden = true; return; }
+  const d = BORRACHAS[tam];
+  m.hidden = false;
+  m.style.width = m.style.height = d + 'px';
+  m.style.left = ev.clientX + 'px';
+  m.style.top = ev.clientY + 'px';
+}
+
+// ---------- ações ----------
+function desfaz() {
+  if (!acoes.length || traco) return;
+  refazer.push(acoes.pop());
+  redesenha(); guarda();
+}
+function refaz() {
+  if (!refazer.length || traco) return;
+  acoes.push(refazer.pop());
+  redesenha(); guarda();
+}
+function limpa() {
+  if (!visiveis().length || traco) return;
+  acoes.push({ limpar: true });
+  refazer = [];
+  redesenha(); guarda();
+  avisa('Lousa limpa. Desfazer traz de volta.');
+}
+
+function escolheCor(i) {
+  cor = i; borracha = false;
+  atualizaFerramentas();
+}
+function alternaBorracha() {
+  borracha = !borracha;
+  atualizaFerramentas();
+}
+function trocaTamanho() {
+  tam = (tam + 1) % ESPESSURAS.length;
+  atualizaFerramentas();
+}
+function trocaFundo() {
+  fundo = fundo === 'verde' ? 'branco' : 'verde';
+  aplicaFundo();
+  redesenha(); guarda();
+}
+
+function aplicaFundo() {
+  document.body.dataset.fundo = fundo;
+  $('corTema').content = FUNDOS[fundo].fundo;
+  montaCores();
+}
+
+function montaCores() {
+  const f = FUNDOS[fundo];
+  $('cores').innerHTML = f.cores.map((c, i) =>
+    `<button class="cor" data-i="${i}" style="--c:${c}" aria-label="${f.nomes[i]}" title="${f.nomes[i]} (${i + 1})"><i></i></button>`).join('');
+  atualizaFerramentas();
+}
+
+function atualizaFerramentas() {
+  for (const b of $('cores').children) b.setAttribute('aria-pressed', !borracha && +b.dataset.i === cor);
+  $('btnBorracha').setAttribute('aria-pressed', borracha);
+  document.body.classList.toggle('borracha', borracha);
+  if (!borracha) $('mira').hidden = true;
+  const d = [6, 11, 18][tam];
+  const bol = $('bolinha');
+  bol.style.width = bol.style.height = d + 'px';
+  bol.style.background = borracha ? 'currentColor' : FUNDOS[fundo].cores[cor];
+  bol.style.boxShadow = borracha ? 'none' : 'inset 0 0 0 1.5px rgba(0,0,0,.15)';
+}
+
+function atualiza() {
+  $('btnDesfazer').disabled = !acoes.length;
+  $('btnRefazer').disabled = !refazer.length;
+  $('btnLimpar').disabled = !visiveis().length;
+  $('dica').hidden = visiveis().length > 0 || !!traco;
+}
+
+let avisoTimer;
+function avisa(texto) {
+  const a = $('aviso');
+  a.textContent = texto;
+  a.classList.remove('some');
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(() => a.classList.add('some'), 2200);
+}
+
+// ---------- exportar imagem ----------
+function nomeArquivo() {
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  return `lousa-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.png`;
+}
+
+async function salvaImagem() {
+  if (!visiveis().length) { avisa('A lousa está vazia.'); return; }
+  const c = document.createElement('canvas');
+  c.width = tela.width; c.height = tela.height;
+  const x = c.getContext('2d');
+  x.fillStyle = FUNDOS[fundo].fundo;
+  x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(tela, 0, 0);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  if (!blob) { avisa('Não deu para gerar a imagem.'); return; }
+  const nome = nomeArquivo();
+  const arquivo = new File([blob], nome, { type: 'image/png' });
+  // no celular, abre o menu de compartilhar (dá para "Salvar imagem" na galeria)
+  const toque = matchMedia('(pointer: coarse)').matches;
+  if (toque && navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+    try { await navigator.share({ files: [arquivo], title: 'Lousa' }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  // no computador (ou se compartilhar não existir), baixa o arquivo
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  avisa('Imagem salva: ' + nome);
+}
+
+// ---------- guardar no aparelho ----------
+let guardaTimer, avisouCheio = false;
+function guarda() {
+  clearTimeout(guardaTimer);
+  guardaTimer = setTimeout(() => {
+    // só guarda o que está visível: o histórico de antes do último "limpar" fica só na memória
+    const dados = JSON.stringify({ v: 1, fundo, acoes: visiveis() });
+    try { localStorage.setItem(CHAVE, dados); }
+    catch { if (!avisouCheio) { avisouCheio = true; avisa('Memória cheia: o desenho não foi guardado.'); } }
+  }, 300);
+}
+function carrega() {
+  try {
+    const d = JSON.parse(localStorage.getItem(CHAVE));
+    if (d && Array.isArray(d.acoes)) { acoes = d.acoes; if (FUNDOS[d.fundo]) fundo = d.fundo; }
+  } catch {}
+  try { const f = JSON.parse(localStorage.getItem('lousa:ferramenta')); if (f) { cor = f.cor % 4; tam = f.tam % 3; } } catch {}
+}
+function guardaFerramenta() { try { localStorage.setItem('lousa:ferramenta', JSON.stringify({ cor, tam })); } catch {} }
+
+// ---------- botões e atalhos ----------
+$('cores').addEventListener('click', ev => {
+  const b = ev.target.closest('.cor');
+  if (b) { escolheCor(+b.dataset.i); guardaFerramenta(); }
+});
+$('btnBorracha').onclick = alternaBorracha;
+$('btnTamanho').onclick = () => { trocaTamanho(); guardaFerramenta(); };
+$('btnDesfazer').onclick = desfaz;
+$('btnRefazer').onclick = refaz;
+$('btnLimpar').onclick = limpa;
+$('btnFundo').onclick = trocaFundo;
+$('btnSalvar').onclick = salvaImagem;
+
+document.addEventListener('keydown', ev => {
+  const mod = ev.ctrlKey || ev.metaKey;
+  const k = ev.key.toLowerCase();
+  if (mod && k === 'z') { ev.preventDefault(); ev.shiftKey ? refaz() : desfaz(); }
+  else if (mod && k === 'y') { ev.preventDefault(); refaz(); }
+  else if (mod && k === 's') { ev.preventDefault(); salvaImagem(); }
+  else if (mod || ev.altKey) return;
+  else if (k >= '1' && k <= '4') { escolheCor(+k - 1); guardaFerramenta(); }
+  else if (k === 'e') alternaBorracha();
+  else if (k === 'p' || k === 'c') { borracha = false; atualizaFerramentas(); }
+  else if (k === '[' || k === ']') { tam = Math.max(0, Math.min(2, tam + (k === ']' ? 1 : -1))); atualizaFerramentas(); guardaFerramenta(); }
+});
+
+// impede o zoom de pinça do iPhone em cima da lousa
+document.addEventListener('gesturestart', ev => ev.preventDefault());
+addEventListener('resize', ajustaTamanho);
+
+carrega();
+aplicaFundo();
+ajustaTamanho();
+</script>
+</body>
+</html>
