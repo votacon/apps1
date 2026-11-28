@@ -55,7 +55,24 @@
     justify-content: center; align-items: center; padding-block: 8px; }
   /* torre e alvo lado a lado; o alvo fica na altura do topo da torre */
   .grupo { display: flex; align-items: flex-start; gap: 12px; }
-  .coluna { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+  .coluna { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+
+  /* selo de acerto/erro: aparece por cima da torre, onde o olho está */
+  .selo { position: absolute; left: 50%; top: 50%; z-index: 3; width: 112px; height: 112px; margin: -56px 0 0 -56px;
+    border-radius: 50%; display: grid; place-items: center; pointer-events: none; opacity: 0;
+    box-shadow: 0 0 0 6px rgba(255,255,255,.18), 0 12px 30px rgba(0,0,0,.45); }
+  .selo svg { width: 64px; height: 64px; fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+  .selo.ok { background: var(--ok); animation: selo .55s ease-out; }
+  .selo.erro { background: var(--erro); animation: selo .85s ease-out; }
+  @keyframes selo {
+    0%   { opacity: 0; transform: scale(.4); }
+    25%  { opacity: 1; transform: scale(1.12); }
+    40%  { transform: scale(1); }
+    80%  { opacity: 1; }
+    100% { opacity: 0; transform: scale(1); }
+  }
+  button.som { background: none; border: 1px solid var(--linha); color: var(--texto); border-radius: 999px;
+    width: 34px; height: 30px; font-size: .95rem; padding: 0; }
   .torre { display: flex; flex-direction: column; align-items: center; width: min(210px, 54vw); }
   .torre.treme { animation: treme .35s; }
   .base { width: calc(100% + 24px); height: 14px; border-radius: 8px; background: #3a3f57; }
@@ -114,6 +131,7 @@
       <span class="chip" id="tempo"><small>⏱</small>60</span>
       <span class="chip"><small>nív</small><span id="nivel">1</span></span>
       <span class="chip"><small>✓</small><span id="acertos">0</span></span>
+      <button class="som" id="som" aria-label="Ligar ou desligar o som">🔊</button>
     </div>
     <button class="sair" id="sair" hidden>Encerrar</button>
   </div>
@@ -123,6 +141,7 @@
       <div class="coluna" id="coluna">
         <div class="torre" id="torre"></div>
         <div class="base"></div>
+        <div class="selo" id="selo"></div>
       </div>
       <div class="alvo" id="cartaoAlvo"><small>Deixe<br>somando</small><b id="alvo">–</b></div>
     </div>
@@ -264,6 +283,7 @@ function estilhaca(el) {
 function toca(b) {
   if (!e || e.travado || !b.vivo) return;
   b.vivo = false;
+  som('quebra');
   estilhaca(b.el);
   b.el.classList.add('quebrando');
   b.el.addEventListener('animationend', () => b.el.remove(), { once: true });
@@ -282,8 +302,10 @@ function acertou() {
   e.nivelMax = Math.max(e.nivelMax, e.nivel);
   $('cartaoAlvo').className = 'alvo ok';
   torre.classList.add('ok');
+  mostraSelo('ok');
+  som('ok');
   atualizaHud();
-  setTimeout(() => e && !e.acabou && novaRodada(), 420);
+  setTimeout(() => e && !e.acabou && novaRodada(), 560);
 }
 
 function errou() {
@@ -293,10 +315,71 @@ function errou() {
   if (e.nivel > 1) e.nivel--;
   $('cartaoAlvo').className = 'alvo erro';
   torre.classList.add('treme');
+  mostraSelo('erro');
+  som('erro');
   if (navigator.vibrate) navigator.vibrate(120);
   atualizaHud();
-  setTimeout(() => e && !e.acabou && novaRodada(), 800);
+  setTimeout(() => e && !e.acabou && novaRodada(), 860);
 }
+
+// ---------- feedback ----------
+const ICONES = {
+  ok: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  erro: '<svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
+};
+function mostraSelo(tipo) {
+  const s = $('selo');
+  s.className = 'selo';
+  s.innerHTML = ICONES[tipo];
+  void s.offsetWidth;            // reinicia a animação
+  s.className = 'selo ' + tipo;
+}
+
+// Sons sintetizados na hora (sem arquivos de áudio).
+const CHAVE_SOM = 'soma-alvo:som';
+let audio = null;
+let somLigado = (() => { try { return localStorage.getItem(CHAVE_SOM) !== '0'; } catch { return true; } })();
+
+function preparaAudio() {
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } }
+  if (audio.state === 'suspended') audio.resume();
+}
+
+function nota(freq, inicio, dur, tipo = 'sine', vol = 0.18, freqFim) {
+  const t = audio.currentTime + inicio;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = tipo;
+  o.frequency.setValueAtTime(freq, t);
+  if (freqFim) o.frequency.exponentialRampToValueAtTime(freqFim, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+
+function som(tipo) {
+  if (!somLigado || !audio) return;
+  if (tipo === 'quebra') {
+    nota(520, 0, 0.07, 'triangle', 0.16, 180);
+  } else if (tipo === 'ok') {
+    nota(784, 0, 0.12, 'triangle', 0.2);       // sol
+    nota(1047, 0.09, 0.22, 'triangle', 0.2);   // dó agudo
+  } else if (tipo === 'erro') {
+    nota(220, 0, 0.32, 'square', 0.09, 110);
+  }
+}
+
+function mostraBotaoSom() { $('som').textContent = somLigado ? '🔊' : '🔇'; }
+$('som').onclick = () => {
+  somLigado = !somLigado;
+  try { localStorage.setItem(CHAVE_SOM, somLigado ? '1' : '0'); } catch {}
+  mostraBotaoSom();
+  preparaAudio();
+};
+mostraBotaoSom();
+// o navegador só libera o som depois de um toque na tela
+document.addEventListener('pointerdown', preparaAudio, { passive: true });
 
 // ---------- partida ----------
 function atualizaHud() {
