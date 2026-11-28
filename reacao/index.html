@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14122b" id="corTema">
+<title>Reação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #14122b; --painel: #221f42; --linha: #34305e; --texto: #f4f2ff; --apagado: #a9a3d6;
+    --acento: #facc15; --acento-tx: #2a2000; --ok: #4ade80; --erro: #f87171;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f6f4ff; --painel: #ffffff; --linha: #dcd7f5; --texto: #1d1a3a; --apagado: #6b6596; color-scheme: light; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--texto);
+    font: 600 16px/1.4 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation; overflow: hidden;
+  }
+
+  /* a tela inteira é a área de toque e muda de cor */
+  .area { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px;
+    text-align: center; cursor: pointer; color: #fff; transition: background .08s;
+    padding: max(70px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); }
+  .area[data-fase="espera"] { background: #dc2626; }
+  .area[data-fase="agora"]  { background: #16a34a; transition: none; }
+  .area[data-fase="cedo"]   { background: #9a3412; }
+  .area[data-fase="pronto"], .area[data-fase="resultado"] { background: #2563eb; }
+  .area .icone { font-size: 3.4rem; line-height: 1; }
+  .area .titulo { font-size: clamp(2.2rem, 11vw, 3.6rem); font-weight: 700; line-height: 1.05; }
+  .area .sub { font-size: 1.15rem; opacity: .85; font-weight: 500; max-width: 320px; }
+  .pontinhos { display: flex; gap: 8px; margin-top: 16px; }
+  .pontinhos i { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,.3); }
+  .pontinhos i.feito { background: #fff; }
+
+  .hud { position: fixed; z-index: 2; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center;
+    padding: max(12px, env(safe-area-inset-top)) 16px 0; pointer-events: none; }
+  .hud > * { pointer-events: auto; }
+  .hud button { background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.25); border-radius: 999px; color: #fff;
+    font: inherit; padding: 6px 12px; cursor: pointer; min-width: 42px; }
+
+  .tela { position: fixed; inset: 0; z-index: 5; background: var(--bg); display: grid; place-items: center;
+    padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); overflow-y: auto; }
+  .cartao { width: 100%; max-width: 360px; text-align: center; }
+  .voltar { display: inline-block; margin-bottom: 18px; color: var(--apagado); text-decoration: none; }
+  .cartao h1 { font-size: 2.6rem; line-height: 1.1; margin: 0 0 8px; }
+  .cartao p { color: var(--apagado); margin: 0 0 18px; font-weight: 500; }
+  .grande { font-size: 4rem; line-height: 1; margin: 8px 0; font-variant-numeric: tabular-nums; }
+  .grande small { font-size: 1.6rem; color: var(--apagado); }
+  .selo { display: inline-block; padding: 4px 14px; border-radius: 999px; background: var(--painel); border: 1px solid var(--linha); margin: 0 0 16px; }
+  .linhas { display: grid; gap: 6px; margin: 0 0 22px; color: var(--apagado); }
+  .linhas b { color: var(--texto); }
+  .tentativas { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 0 0 18px; }
+  .tentativas span { padding: 4px 10px; border-radius: 10px; background: var(--painel); border: 1px solid var(--linha); font-variant-numeric: tabular-nums; }
+  .tentativas span.melhor { border-color: var(--ok); color: var(--ok); }
+  .novo { color: var(--acento); margin: 0 0 12px; }
+  .btn { display: block; width: 100%; padding: 15px; margin-top: 12px; font: inherit; font-size: 1.1rem; font-weight: 700;
+    background: var(--acento); color: var(--acento-tx); border: 0; border-radius: 14px; cursor: pointer;
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--acento) 55%, #000); }
+  .btn.sec { background: var(--painel); color: var(--texto); box-shadow: 0 4px 0 var(--linha); }
+  .btn:active { transform: translateY(3px); box-shadow: none; }
+  .semaforo { display: flex; gap: 10px; justify-content: center; margin: 0 0 18px; }
+  .semaforo i { width: 46px; height: 46px; border-radius: 14px; }
+  .recorde { color: var(--apagado); margin-top: 14px; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<div class="hud">
+  <button id="sair" aria-label="Voltar ao menu">✕</button>
+  <button id="som" aria-label="Ligar ou desligar o som">🔊</button>
+</div>
+<div class="area" id="area" data-fase="pronto">
+  <div class="icone" id="icone"></div>
+  <div class="titulo" id="titulo"></div>
+  <div class="sub" id="sub"></div>
+  <div class="pontinhos" id="pontinhos"></div>
+</div>
+
+<div class="tela" id="telaInicio">
+  <div class="cartao">
+    <a class="voltar" href="../">← apps1</a>
+    <h1>Reação</h1>
+    <div class="semaforo"><i style="background:#dc2626"></i><i style="background:#16a34a"></i></div>
+    <p>A tela fica vermelha. Quando ficar verde, toque o mais rápido que puder. Se tocar antes, não vale. São 5 tentativas e vale a média.</p>
+    <button class="btn" id="jogar">Começar</button>
+    <div class="recorde" id="recordeInicio"></div>
+  </div>
+</div>
+
+<div class="tela" id="telaFim" hidden>
+  <div class="cartao">
+    <h1>Sua média</h1>
+    <div class="grande"><span id="fimMedia">0</span><small> ms</small></div>
+    <div class="selo" id="fimSelo"></div>
+    <p class="novo" id="fimNovo" hidden>★ Novo recorde!</p>
+    <div class="tentativas" id="fimTentativas"></div>
+    <div class="linhas">
+      <div>Melhor toque: <b id="fimMelhor">0</b> ms</div>
+      <div>Recorde de média: <b id="fimRecorde">—</b></div>
+    </div>
+    <button class="btn" id="denovo">Tentar de novo</button>
+    <button class="btn sec" id="menu">Menu</button>
+  </div>
+</div>
+
+<script>
+const TENTATIVAS = 5;
+const CHAVE_RECORDE = 'reacao:recorde';
+const CORES_TEMA = { pronto: '#2563eb', resultado: '#2563eb', espera: '#dc2626', agora: '#16a34a', cedo: '#9a3412' };
+
+const $ = id => document.getElementById(id);
+const le = (k, pad) => { try { const v = localStorage.getItem(k); return v === null ? pad : v; } catch { return pad; } };
+const grava = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+
+let e = null, timer = null;
+
+function selo(ms) {
+  if (ms < 200) return '⚡ Relâmpago';
+  if (ms < 250) return '🚀 Muito rápido';
+  if (ms < 300) return '😎 Rápido';
+  if (ms < 400) return '🙂 Normal';
+  return '😴 Com sono?';
+}
+
+function mostra(fase, icone, titulo, sub) {
+  e.fase = fase;
+  $('area').dataset.fase = fase;
+  $('corTema').content = CORES_TEMA[fase];
+  $('icone').textContent = icone;
+  $('titulo').textContent = titulo;
+  $('sub').textContent = sub;
+  $('pontinhos').innerHTML = Array.from({ length: TENTATIVAS }, (_, i) => `<i class="${i < e.tempos.length ? 'feito' : ''}"></i>`).join('');
+}
+
+function espera() {
+  mostra('espera', '✋', 'Espere o verde…', '');
+  clearTimeout(timer);
+  // tempo sorteado para ninguém decorar o ritmo
+  timer = setTimeout(() => {
+    mostra('agora', '👆', 'TOQUE!', '');
+    // marca o instante depois que o verde foi realmente desenhado na tela
+    requestAnimationFrame(() => { e.t0 = performance.now(); });
+  }, 1400 + Math.random() * 2600);
+}
+
+function toque() {
+  if (!e) return;
+  if (e.fase === 'pronto' || e.fase === 'resultado' || e.fase === 'cedo') {
+    if (e.tempos.length >= TENTATIVAS) return termina();
+    return espera();
+  }
+  if (e.fase === 'espera') {
+    clearTimeout(timer);
+    som('erro');
+    if (navigator.vibrate) navigator.vibrate(120);
+    return mostra('cedo', '🙈', 'Cedo demais!', 'Essa não conta. Toque para tentar de novo.');
+  }
+  if (e.fase === 'agora') {
+    const ms = Math.round(performance.now() - (e.t0 || performance.now()));
+    e.tempos.push(ms);
+    som('ok');
+    const faltam = TENTATIVAS - e.tempos.length;
+    mostra('resultado', '⏱', ms + ' ms', faltam ? `Toque para a próxima (faltam ${faltam})` : 'Toque para ver a média');
+    e.travaAte = performance.now() + 350; // evita pular o resultado com um toque duplo
+  }
+}
+
+function comeca() {
+  e = { tempos: [], fase: 'pronto', travaAte: 0 };
+  $('telaInicio').hidden = true;
+  $('telaFim').hidden = true;
+  mostra('pronto', '👀', 'Toque para começar', 'Quando a tela ficar verde, toque rápido.');
+}
+
+function termina() {
+  clearTimeout(timer);
+  const media = Math.round(e.tempos.reduce((s, x) => s + x, 0) / e.tempos.length);
+  const melhor = Math.min(...e.tempos);
+  const rec = +le(CHAVE_RECORDE, 0);
+  const novo = !rec || media < rec;
+  if (novo) grava(CHAVE_RECORDE, media);
+  $('fimMedia').textContent = media;
+  $('fimSelo').textContent = selo(media);
+  $('fimMelhor').textContent = melhor;
+  $('fimRecorde').textContent = (novo ? media : rec) + ' ms';
+  $('fimNovo').hidden = !novo;
+  $('fimTentativas').innerHTML = e.tempos.map(t => `<span class="${t === melhor ? 'melhor' : ''}">${t}</span>`).join('');
+  $('corTema').content = '#14122b';
+  $('telaFim').hidden = false;
+  e = null;
+  som('fim');
+}
+
+function menu() {
+  clearTimeout(timer);
+  e = null;
+  $('corTema').content = '#14122b';
+  $('telaFim').hidden = true;
+  const rec = +le(CHAVE_RECORDE, 0);
+  $('recordeInicio').textContent = rec ? `Recorde de média: ${rec} ms` : '';
+  $('telaInicio').hidden = false;
+}
+
+$('area').addEventListener('pointerdown', ev => {
+  ev.preventDefault();
+  if (e && e.fase === 'resultado' && performance.now() < e.travaAte) return;
+  toque();
+});
+document.addEventListener('keydown', ev => {
+  if (ev.code === 'Space' && !ev.repeat && $('telaInicio').hidden && $('telaFim').hidden) { ev.preventDefault(); toque(); }
+});
+$('jogar').onclick = comeca;
+$('denovo').onclick = comeca;
+$('menu').onclick = menu;
+$('sair').onclick = menu;
+// trocar de aba no meio da espera não pode contar
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && e && (e.fase === 'espera' || e.fase === 'agora')) {
+    clearTimeout(timer);
+    mostra('pronto', '👀', 'Toque para continuar', 'A tentativa foi cancelada.');
+  }
+});
+
+// ---------- som (sintetizado, sem arquivos) ----------
+let audio = null;
+let somLigado = le('reacao:som', '1') !== '0';
+function preparaAudio() {
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } }
+  if (audio.state === 'suspended') audio.resume();
+}
+function nota(freq, inicio, dur, tipo = 'sine', vol = 0.18, freqFim) {
+  const t = audio.currentTime + inicio;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = tipo;
+  o.frequency.setValueAtTime(freq, t);
+  if (freqFim) o.frequency.exponentialRampToValueAtTime(freqFim, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function som(tipo) {
+  if (!somLigado || !audio) return;
+  if (tipo === 'ok') nota(880, 0, 0.1, 'triangle', 0.16, 1320);
+  else if (tipo === 'erro') nota(200, 0, 0.3, 'square', 0.09, 100);
+  else if (tipo === 'fim') [523, 659, 784].forEach((f, i) => nota(f, i * 0.1, 0.22, 'triangle', 0.16));
+}
+function mostraBotaoSom() { $('som').textContent = somLigado ? '🔊' : '🔇'; }
+$('som').onclick = () => { somLigado = !somLigado; grava('reacao:som', somLigado ? '1' : '0'); mostraBotaoSom(); preparaAudio(); };
+document.addEventListener('pointerdown', preparaAudio, { passive: true });
+
+mostraBotaoSom();
+menu();
+</script>
+</body>
+</html>
