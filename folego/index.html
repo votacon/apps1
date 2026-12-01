@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b1f2e" id="corTema">
+<title>Fôlego</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #0b1f2e; --painel: #12324a; --linha: #1f4a68; --texto: #eaf6ff; --apagado: #8fb3c9;
+    --acento: #38bdf8; --acento-tx: #04263a; --ok: #4ade80; --erro: #fb7185;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #eef7fc; --painel: #ffffff; --linha: #cfe5f2; --texto: #0b2a3d; --apagado: #567b91;
+      --acento: #0284c7; --acento-tx: #ffffff; --ok: #16a34a; --erro: #e11d48; color-scheme: light; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--texto);
+    font: 600 16px/1.4 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  }
+
+  /* ---------- telas de menu ---------- */
+  .tela { min-height: 100%; display: grid; place-items: start center;
+    padding: max(24px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom)); }
+  .tela.modal { position: fixed; inset: 0; z-index: 10; background: var(--bg); overflow-y: auto; }
+  .cartao { width: 100%; max-width: 420px; }
+  .centro-txt { text-align: center; }
+  .voltar { display: inline-block; margin-bottom: 14px; color: var(--apagado); text-decoration: none; }
+  h1 { font-size: 2.6rem; line-height: 1.05; margin: 0 0 6px; }
+  h2 { font-size: 1.15rem; margin: 26px 0 10px; }
+  .sub { color: var(--apagado); margin: 0 0 6px; font-weight: 500; }
+  .recorde { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 999px;
+    background: var(--painel); border: 1px solid var(--linha); color: var(--apagado); font-size: .95rem; }
+  .recorde b { color: var(--texto); font-variant-numeric: tabular-nums; }
+
+  .niveis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .niveis button { position: relative; font: inherit; color: var(--texto); background: var(--painel);
+    border: 2px solid var(--linha); border-radius: 14px; padding: 10px 2px 8px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .niveis button .n { font-size: 1.35rem; line-height: 1; }
+  .niveis button .t { font-size: .8rem; color: var(--apagado); font-variant-numeric: tabular-nums; }
+  .niveis button.feito { border-color: color-mix(in srgb, var(--ok) 60%, var(--linha)); }
+  .niveis button.feito::after { content: "✓"; position: absolute; top: -7px; right: -5px; width: 20px; height: 20px;
+    border-radius: 50%; background: var(--ok); color: #05301a; font-size: .75rem; display: grid; place-items: center; }
+  .niveis button.atual { border-color: var(--acento); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 25%, transparent); }
+  .niveis button:disabled { opacity: .4; cursor: not-allowed; }
+  .niveis button:not(:disabled):active { transform: translateY(2px); }
+
+  .bloco { background: var(--painel); border: 1px solid var(--linha); border-radius: 16px; padding: 14px 16px; }
+  .bloco p { margin: 0 0 10px; color: var(--apagado); font-weight: 500; }
+  .bloco p b { color: var(--texto); }
+  .ajuste { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 12px; }
+  .ajuste span { color: var(--apagado); font-weight: 500; }
+  .ajuste .valor { color: var(--texto); font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 3.2em; text-align: center; }
+  .ajuste button { font: inherit; font-size: 1.3rem; width: 46px; height: 46px; border-radius: 12px; cursor: pointer;
+    background: var(--bg); color: var(--texto); border: 1px solid var(--linha); }
+
+  .btn { display: block; width: 100%; padding: 15px; margin-top: 12px; font: inherit; font-size: 1.1rem; font-weight: 700;
+    background: var(--acento); color: var(--acento-tx); border: 0; border-radius: 14px; cursor: pointer;
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--acento) 55%, #000); }
+  .btn.sec { background: var(--painel); color: var(--texto); box-shadow: 0 4px 0 var(--linha); }
+  .btn:active { transform: translateY(3px); box-shadow: none; }
+  .link { background: none; border: 0; font: inherit; color: var(--acento); cursor: pointer; padding: 8px 0; text-decoration: underline; }
+
+  .como { margin: 0; padding-left: 20px; color: var(--apagado); font-weight: 500; }
+  .como li { margin-bottom: 8px; }
+  .como b { color: var(--texto); }
+
+  .aviso li { margin-bottom: 10px; }
+  .aviso .forte { color: var(--erro); }
+  .icone-aviso { font-size: 3rem; text-align: center; margin: 8px 0; }
+
+  /* resultado */
+  .grande { font-size: 4.2rem; line-height: 1; margin: 10px 0; font-variant-numeric: tabular-nums; }
+  .selo { display: inline-block; padding: 4px 14px; border-radius: 999px; background: var(--painel); border: 1px solid var(--linha); margin: 0 0 14px; }
+  .novo { color: var(--acento); margin: 0 0 8px; }
+  .msg-fim { color: var(--apagado); font-weight: 500; margin: 0 0 6px; }
+  .rodadas { display: flex; gap: 8px; justify-content: center; margin: 14px 0; }
+  .rodadas i { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-style: normal;
+    background: var(--painel); border: 2px solid var(--linha); }
+  .rodadas i.ok { border-color: var(--ok); color: var(--ok); }
+  .rodadas i.nao { border-color: var(--erro); color: var(--erro); }
+
+  /* ---------- sessão (tela cheia) ---------- */
+  .sessao { position: fixed; inset: 0; z-index: 5; color: #fff; display: flex; flex-direction: column; align-items: center;
+    justify-content: space-between; text-align: center; user-select: none; -webkit-user-select: none;
+    padding: max(14px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+    transition: background-color .8s; background: #0e3a4d; }
+  .sessao[data-fase="puxa"] { background: #0f4c63; }
+  .sessao[data-fase="segura"] { background: #0a1838; }
+  .sessao[data-fase="passou"] { background: #0c3b2b; }
+  .hud { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .hud button { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); border-radius: 999px; color: #fff;
+    font: inherit; padding: 6px 12px; cursor: pointer; min-width: 42px; }
+  .hud .rotulo { opacity: .8; font-size: .95rem; }
+
+  .palco { position: relative; width: min(80vw, 46vh, 330px); aspect-ratio: 1; }
+  .palco svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .palco circle { fill: none; stroke-width: 7; }
+  .trilho { stroke: rgba(255,255,255,.13); }
+  .anel { stroke: #7dd3fc; stroke-linecap: round; stroke-dasharray: 565.49; transition: stroke-dashoffset .12s linear, stroke .4s; }
+  .sessao[data-fase="passou"] .anel { stroke: #4ade80; }
+  .bolha { position: absolute; inset: 12%; border-radius: 50%; transform: scale(.55);
+    background: radial-gradient(circle at 40% 35%, rgba(125,211,252,.45), rgba(56,189,248,.12) 70%); }
+  .sessao[data-fase="segura"] .bolha, .sessao[data-fase="passou"] .bolha { opacity: .35; }
+  .centro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .fase { font-size: 1.3rem; opacity: .9; }
+  .relogio { font-size: clamp(3.4rem, 18vw, 5rem); font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .dica { font-size: 1rem; opacity: .75; font-weight: 500; min-height: 1.4em; }
+  .msg { min-height: 2.8em; max-width: 340px; opacity: .85; font-weight: 500; }
+  .sessao .btn { max-width: 380px; background: rgba(255,255,255,.95); color: #0a1838; box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+  .sessao .btn.fantasma { visibility: hidden; }
+</style>
+</head>
+<body>
+
+<!-- início -->
+<div class="tela" id="telaInicio">
+  <div class="cartao">
+    <a class="voltar" href="../">← apps1</a>
+    <h1>Fôlego 🫁</h1>
+    <p class="sub">Treine segurar a respiração, de 45 segundos a 4 minutos.</p>
+    <div class="recorde">Seu recorde: <b id="recordeInicio">—</b></div>
+
+    <h2>Níveis</h2>
+    <div class="niveis" id="niveis"></div>
+
+    <h2>Treino CO₂</h2>
+    <div class="bloco">
+      <p>6 apneias com o mesmo tempo, e o descanso entre elas vai encurtando (2:00 → 0:45).</p>
+      <div class="ajuste">
+        <span>Segurar</span>
+        <button type="button" id="co2Menos" aria-label="Diminuir 5 segundos">−</button>
+        <span class="valor" id="co2Valor">0:30</span>
+        <button type="button" id="co2Mais" aria-label="Aumentar 5 segundos">+</button>
+      </div>
+      <p id="co2Total"></p>
+      <button class="btn" id="co2Comeca" style="margin-top:0">Começar treino</button>
+    </div>
+
+    <h2>Como treinar</h2>
+    <ul class="como">
+      <li><b>Treino CO₂, 3 a 4 vezes por semana.</b> Ele acostuma o corpo com a vontade de respirar, e é isso que faz o tempo crescer. O tempo começa na metade do seu recorde.</li>
+      <li><b>Níveis, 1 ou 2 vezes por semana.</b> É a prova: segure até o alvo para passar. Se você passar de vários alvos numa tentativa só, todos contam.</li>
+      <li><b>Relaxe.</b> Ombros soltos, olhos fechados, sem se mexer. Tensão gasta oxigênio.</li>
+    </ul>
+    <button class="link" id="verAviso">⚠️ Regras de segurança</button>
+  </div>
+</div>
+
+<!-- aviso de segurança -->
+<div class="tela modal" id="telaAviso" hidden>
+  <div class="cartao">
+    <div class="icone-aviso">⚠️</div>
+    <h1 class="centro-txt">Antes de começar</h1>
+    <ul class="como aviso">
+      <li class="forte"><b>Nunca treine na água</b> (piscina, mar, banheira). Dá para desmaiar sem sentir nada antes, e na água isso mata.</li>
+      <li><b>Sentado ou deitado</b>, num lugar seguro. Nunca em pé, andando ou dirigindo.</li>
+      <li><b>Não respire rápido e forte antes</b> para "carregar" o pulmão. Parece ajudar, mas tira o aviso do corpo e aumenta o risco de apagar.</li>
+      <li><b>Tontura, formigamento ou a vista escurecendo:</b> pare e respire na hora.</li>
+      <li>Se você tem problema de coração, pressão, epilepsia ou está grávida, fale com um médico antes.</li>
+      <li>Descanse pelo menos 2 minutos entre uma tentativa e outra.</li>
+    </ul>
+    <button class="btn" id="aceitaAviso">Entendi</button>
+  </div>
+</div>
+
+<!-- sessão -->
+<div class="sessao" id="sessao" hidden>
+  <div class="hud">
+    <button id="sair" aria-label="Parar e voltar">✕</button>
+    <span class="rotulo" id="sRotulo"></span>
+    <button id="som" aria-label="Ligar ou desligar o som">🔊</button>
+  </div>
+  <div class="palco">
+    <div class="bolha" id="bolha"></div>
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle class="trilho" cx="100" cy="100" r="90"/>
+      <circle class="anel" id="anel" cx="100" cy="100" r="90"/>
+    </svg>
+    <div class="centro">
+      <div class="fase" id="sFase"></div>
+      <div class="relogio" id="sRelogio">0:00</div>
+      <div class="dica" id="sDica"></div>
+    </div>
+  </div>
+  <div class="msg" id="sMsg"></div>
+  <button class="btn" id="sBotao">Pular</button>
+</div>
+
+<!-- resultado -->
+<div class="tela modal" id="telaFim" hidden>
+  <div class="cartao centro-txt">
+    <h1 id="fimTitulo"></h1>
+    <div class="grande" id="fimGrande"></div>
+    <div class="selo" id="fimSelo"></div>
+    <p class="novo" id="fimNovo" hidden>★ Novo recorde!</p>
+    <div class="rodadas" id="fimRodadas" hidden></div>
+    <p class="msg-fim" id="fimMsg"></p>
+    <p class="msg-fim" id="fimDescanso"></p>
+    <button class="btn" id="fimPrincipal"></button>
+    <button class="btn sec" id="fimMenu">Menu</button>
+  </div>
+</div>
+
+<script>
+// alvos dos níveis, em segundos
+const NIVEIS = [45, 60, 75, 90, 105, 120, 150, 180, 210, 240];
+const PREPARO = 60;          // respiração calma antes de um nível
+const PUXA = 4;              // última inspiração antes de segurar
+const INSPIRA = 4, SOLTA = 6; // ritmo da respiração guiada
+const DESCANSOS = [120, 105, 90, 75, 60, 45]; // tabela CO2
+const CIRC = 565.49;         // 2 * pi * 90
+
+const $ = id => document.getElementById(id);
+const le = (k, pad) => { try { const v = localStorage.getItem(k); return v === null ? pad : v; } catch { return pad; } };
+const grava = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const fmt = seg => { seg = Math.max(0, Math.floor(seg)); return Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0'); };
+const vibra = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
+
+// progresso salvo
+const recorde = () => +le('folego:recorde', 0);       // melhor tempo, em segundos
+const feitos = () => +le('folego:feitos', 0);          // quantos níveis já passou
+function tempoCo2() {
+  const salvo = +le('folego:co2', 0);
+  if (salvo) return salvo;
+  const base = Math.max(recorde(), feitos() ? NIVEIS[feitos() - 1] : 0);
+  return base ? Math.min(150, Math.max(20, Math.round(base / 2 / 5) * 5)) : 30;
+}
+
+let s = null;        // sessão em andamento
+let laco = null;
+let depoisDoAviso = null;
+
+// ---------- menu ----------
+function menu() {
+  pararSessao();
+  $('telaFim').hidden = true;
+  $('telaAviso').hidden = true;
+  $('sessao').hidden = true;
+  $('telaInicio').hidden = false;
+  $('corTema').content = getComputedStyle(document.body).backgroundColor;
+  $('recordeInicio').textContent = recorde() ? fmt(recorde()) : '—';
+  const f = feitos();
+  $('niveis').innerHTML = NIVEIS.map((alvo, i) => {
+    const cls = i < f ? 'feito' : i === f ? 'atual' : '';
+    return `<button type="button" class="${cls}" data-i="${i}" ${i > f ? 'disabled' : ''} aria-label="Nível ${i + 1}, segurar ${fmt(alvo)}">
+      <span class="n">${i > f ? '🔒' : i + 1}</span><span class="t">${fmt(alvo)}</span></button>`;
+  }).join('');
+  mostraCo2();
+}
+
+function mostraCo2() {
+  const h = tempoCo2();
+  $('co2Valor').textContent = fmt(h);
+  const total = DESCANSOS.reduce((a, b) => a + b, 0) + h * DESCANSOS.length;
+  $('co2Total').innerHTML = `Dura uns <b>${Math.round(total / 60)} minutos</b>.`;
+}
+function ajustaCo2(d) {
+  grava('folego:co2', Math.min(150, Math.max(15, tempoCo2() + d)));
+  mostraCo2();
+}
+
+function comAviso(fn) {
+  if (le('folego:aviso', '') === '1') return fn();
+  depoisDoAviso = fn;
+  $('telaAviso').hidden = false;
+}
+
+// ---------- montar sessões ----------
+function sessaoNivel(i) {
+  s = { modo: 'nivel', nivel: i, alvo: NIVEIS[i], passou: false, tempo: 0, fases: [
+    { tipo: 'respira', dur: PREPARO - PUXA, pulavel: true },
+    { tipo: 'puxa', dur: PUXA },
+    { tipo: 'segura', alvo: NIVEIS[i] },
+  ] };
+  $('sRotulo').textContent = `Nível ${i + 1} · alvo ${fmt(NIVEIS[i])}`;
+  abreSessao();
+}
+
+function sessaoCo2() {
+  const h = tempoCo2();
+  const fases = [];
+  DESCANSOS.forEach((d, r) => {
+    fases.push({ tipo: 'respira', dur: d - PUXA, rodada: r });
+    fases.push({ tipo: 'puxa', dur: PUXA, rodada: r });
+    fases.push({ tipo: 'segura', dur: h, rodada: r });
+  });
+  s = { modo: 'co2', segura: h, rodadas: [], fases };
+  abreSessao();
+}
+
+function abreSessao() {
+  $('telaInicio').hidden = true;
+  $('telaFim').hidden = true;
+  $('sessao').hidden = false;
+  pedeTela();
+  iniciaFase(0);
+  clearInterval(laco);
+  laco = setInterval(tick, 100);
+}
+
+function iniciaFase(i) {
+  if (i >= s.fases.length) return fimSessao();
+  s.i = i;
+  s.t0 = performance.now();
+  s.ultimoTique = null;
+  s.bolha = null;
+  const f = s.fases[i];
+  $('sessao').dataset.fase = f.tipo;
+  $('corTema').content = { respira: '#0e3a4d', puxa: '#0f4c63', segura: '#0a1838' }[f.tipo];
+  if (s.modo === 'co2') $('sRotulo').textContent = `Treino CO₂ · ${f.rodada + 1} de ${DESCANSOS.length}`;
+
+  const b = $('sBotao');
+  b.classList.remove('fantasma');
+  if (f.tipo === 'respira') {
+    b.textContent = f.pulavel ? 'Pular preparo' : 'Descansando…';
+    if (!f.pulavel) b.classList.add('fantasma');
+    $('sMsg').textContent = s.modo === 'nivel'
+      ? 'Respire devagar, pelo nariz. Solte o corpo.'
+      : (f.rodada === 0 ? 'Respire devagar, sem forçar.' : 'Descanse. Respire com calma.');
+  } else if (f.tipo === 'puxa') {
+    b.classList.add('fantasma');
+    $('sMsg').textContent = 'Uma inspiração funda, sem estufar demais.';
+  } else {
+    b.textContent = 'Respirei';
+    som('segura');
+    vibra(80);
+    $('sMsg').textContent = 'Toque em qualquer lugar quando respirar.';
+  }
+  tick();
+}
+
+// ---------- relógio ----------
+function bolha(escala, dur) {
+  if (s.bolha === escala) return;
+  s.bolha = escala;
+  const el = $('bolha');
+  el.style.transition = `transform ${dur}s ease-in-out`;
+  el.style.transform = `scale(${escala})`;
+}
+function anel(p) { $('anel').style.strokeDashoffset = CIRC * (1 - Math.min(1, Math.max(0, p))); }
+
+function tick() {
+  if (!s) return;
+  const f = s.fases[s.i];
+  const el = (performance.now() - s.t0) / 1000;
+
+  if (f.tipo === 'respira') {
+    const ciclo = el % (INSPIRA + SOLTA);
+    const inspirando = ciclo < INSPIRA;
+    bolha(inspirando ? 1 : .55, inspirando ? INSPIRA : SOLTA);
+    $('sFase').textContent = inspirando ? 'Inspire' : 'Solte devagar';
+    $('sRelogio').textContent = fmt(Math.ceil(f.dur + PUXA - el));
+    $('sDica').textContent = s.modo === 'nivel' ? 'preparo' : 'descanso';
+    anel(el / f.dur);
+    if (el >= f.dur) iniciaFase(s.i + 1);
+
+  } else if (f.tipo === 'puxa') {
+    bolha(1, f.dur);
+    const resta = Math.ceil(f.dur - el);
+    $('sFase').textContent = 'Encha o pulmão';
+    $('sRelogio').textContent = fmt(resta);
+    $('sDica').textContent = 'e segure…';
+    anel(1);
+    if (resta !== s.ultimoTique && resta > 0 && resta <= 3) { s.ultimoTique = resta; som('tique'); }
+    if (el >= f.dur) iniciaFase(s.i + 1);
+
+  } else if (f.alvo) { // segurar num nível: conta para cima
+    $('sRelogio').textContent = fmt(el);
+    anel(el / f.alvo);
+    if (!s.passou && el >= f.alvo) {
+      s.passou = true;
+      som('passou');
+      vibra([120, 80, 120]);
+      $('sessao').dataset.fase = 'passou';
+      $('corTema').content = '#0c3b2b';
+      $('sMsg').textContent = 'Pode soltar quando quiser. Se estiver bem, continue: o recorde conta.';
+    }
+    $('sFase').textContent = s.passou ? 'Passou! 🎉' : 'Segure';
+    $('sDica').textContent = s.passou ? `+${Math.floor(el - f.alvo)} s` : `faltam ${fmt(Math.ceil(f.alvo - el))}`;
+
+  } else { // segurar no treino CO2: conta para baixo
+    const resta = f.dur - el;
+    $('sFase').textContent = 'Segure';
+    $('sRelogio').textContent = fmt(Math.ceil(resta));
+    $('sDica').textContent = 'relaxe os ombros';
+    anel(el / f.dur);
+    if (resta <= 0) {
+      s.rodadas[f.rodada] = true;
+      som('solta');
+      vibra([80, 60, 80]);
+      iniciaFase(s.i + 1);
+    }
+  }
+}
+
+function botaoSessao() {
+  if (!s) return;
+  const f = s.fases[s.i];
+  if (f.tipo === 'respira' && f.pulavel) return iniciaFase(s.i + 1);
+  if (f.tipo === 'segura') respirei();
+}
+
+function respirei() {
+  const f = s.fases[s.i];
+  const el = (performance.now() - s.t0) / 1000;
+  if (el < 1) return; // evita toque sem querer logo no começo
+  if (s.modo === 'nivel') {
+    s.tempo = el;
+    return fimSessao();
+  }
+  s.rodadas[f.rodada] = false;
+  som('erro');
+  iniciaFase(s.i + 1);
+}
+
+function pararSessao() {
+  clearInterval(laco);
+  laco = null;
+  s = null;
+  soltaTela();
+}
+
+// ---------- fim ----------
+function fimSessao() {
+  const sess = s;
+  pararSessao();
+  $('sessao').hidden = true;
+  $('fimRodadas').hidden = true;
+  $('fimNovo').hidden = true;
+  $('fimDescanso').textContent = '';
+
+  if (sess.modo === 'nivel') {
+    const t = sess.tempo;
+    const passou = t >= sess.alvo;
+    const novo = t > recorde();
+    if (novo) grava('folego:recorde', Math.floor(t));
+    const antes = feitos();
+    const agora = Math.max(antes, NIVEIS.filter(a => t >= a).length);
+    grava('folego:feitos', agora);
+
+    $('fimTitulo').textContent = passou ? 'Passou! 🎉' : 'Quase!';
+    $('fimGrande').textContent = fmt(t);
+    $('fimSelo').textContent = passou
+      ? `Alvo ${fmt(sess.alvo)} · ${Math.floor(t - sess.alvo)} s a mais`
+      : `Alvo ${fmt(sess.alvo)} · faltaram ${Math.ceil(sess.alvo - t)} s`;
+    $('fimNovo').hidden = !novo;
+    $('fimMsg').textContent = agora > antes + 1
+      ? `Você passou ${agora - antes} níveis de uma vez!`
+      : passou ? '' : 'Faça uns dias de treino CO₂ e tente de novo.';
+    $('fimDescanso').textContent = 'Respire com calma e descanse 2 minutos antes da próxima.';
+
+    const proximo = agora < NIVEIS.length && passou ? agora : sess.nivel;
+    $('fimPrincipal').textContent = proximo === sess.nivel ? 'Tentar de novo' : `Nível ${proximo + 1} (${fmt(NIVEIS[proximo])})`;
+    $('fimPrincipal').onclick = () => sessaoNivel(proximo);
+    som(passou ? 'fim' : 'erro');
+  } else {
+    const n = sess.rodadas.filter(Boolean).length;
+    const total = DESCANSOS.length;
+    $('fimTitulo').textContent = 'Treino feito 💪';
+    $('fimGrande').textContent = `${n}/${total}`;
+    $('fimSelo').textContent = `segurando ${fmt(sess.segura)} cada`;
+    $('fimRodadas').hidden = false;
+    $('fimRodadas').innerHTML = DESCANSOS.map((_, r) => sess.rodadas[r] ? '<i class="ok">✓</i>' : '<i class="nao">✕</i>').join('');
+    let msg = 'Na próxima vez, mesmo tempo.';
+    if (n === total) {
+      grava('folego:co2', Math.min(150, sess.segura + 5));
+      msg = `Completou todas! Subi o próximo treino para ${fmt(sess.segura + 5)}.`;
+    } else if (n <= total / 2 && sess.segura > 15) {
+      grava('folego:co2', sess.segura - 5);
+      msg = `Ficou puxado. Baixei o próximo treino para ${fmt(sess.segura - 5)}.`;
+    }
+    $('fimMsg').textContent = msg;
+    $('fimPrincipal').textContent = 'Menu';
+    $('fimPrincipal').onclick = menu;
+    som('fim');
+  }
+  $('fimMenu').hidden = sess.modo === 'co2';
+  $('corTema').content = getComputedStyle(document.body).backgroundColor;
+  $('telaFim').hidden = false;
+}
+
+// ---------- tela acesa durante a sessão ----------
+let trava = null;
+async function pedeTela() { try { trava = await navigator.wakeLock.request('screen'); } catch {} }
+function soltaTela() { try { trava && trava.release(); } catch {} trava = null; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && s) { pedeTela(); tick(); } });
+
+// ---------- eventos ----------
+$('niveis').addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (!b || b.disabled) return;
+  comAviso(() => sessaoNivel(+b.dataset.i));
+});
+$('co2Menos').onclick = () => ajustaCo2(-5);
+$('co2Mais').onclick = () => ajustaCo2(5);
+$('co2Comeca').onclick = () => comAviso(sessaoCo2);
+$('verAviso').onclick = () => { depoisDoAviso = null; $('telaAviso').hidden = false; };
+$('aceitaAviso').onclick = () => {
+  grava('folego:aviso', '1');
+  $('telaAviso').hidden = true;
+  const fn = depoisDoAviso; depoisDoAviso = null;
+  if (fn) fn();
+};
+$('sBotao').onclick = ev => { ev.stopPropagation(); botaoSessao(); };
+$('sair').onclick = ev => { ev.stopPropagation(); menu(); };
+$('fimMenu').onclick = menu;
+// durante a apneia, tocar em qualquer lugar = respirei (dá para fazer de olhos fechados)
+$('sessao').addEventListener('pointerdown', ev => {
+  if (ev.target.closest('button') || !s) return;
+  if (s.fases[s.i].tipo === 'segura') respirei();
+});
+document.addEventListener('keydown', ev => {
+  if (ev.code === 'Space' && s && !ev.repeat) { ev.preventDefault(); botaoSessao(); }
+  if (ev.code === 'Escape' && s) menu();
+});
+
+// ---------- som (sintetizado, sem arquivos) ----------
+let audio = null;
+let somLigado = le('folego:som', '1') !== '0';
+function preparaAudio() {
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } }
+  if (audio.state === 'suspended') audio.resume();
+}
+function nota(freq, inicio, dur, tipo = 'sine', vol = 0.18, freqFim) {
+  const t = audio.currentTime + inicio;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = tipo;
+  o.frequency.setValueAtTime(freq, t);
+  if (freqFim) o.frequency.exponentialRampToValueAtTime(freqFim, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function som(tipo) {
+  if (!somLigado || !audio) return;
+  if (tipo === 'tique') nota(660, 0, 0.08, 'sine', 0.12);
+  else if (tipo === 'segura') nota(392, 0, 0.5, 'sine', 0.2, 330);
+  else if (tipo === 'solta') [523, 784].forEach((f, i) => nota(f, i * 0.14, 0.3, 'sine', 0.2));
+  else if (tipo === 'passou') [523, 659, 784, 1046].forEach((f, i) => nota(f, i * 0.11, 0.3, 'triangle', 0.18));
+  else if (tipo === 'erro') nota(300, 0, 0.3, 'sine', 0.12, 220);
+  else if (tipo === 'fim') [523, 659, 784].forEach((f, i) => nota(f, i * 0.1, 0.25, 'triangle', 0.16));
+}
+function mostraBotaoSom() { $('som').textContent = somLigado ? '🔊' : '🔇'; }
+$('som').onclick = ev => { ev.stopPropagation(); somLigado = !somLigado; grava('folego:som', somLigado ? '1' : '0'); mostraBotaoSom(); preparaAudio(); };
+document.addEventListener('pointerdown', preparaAudio, { passive: true });
+
+mostraBotaoSom();
+menu();
+</script>
+</body>
+</html>
