@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1612" id="corTema">
+<title>Leitura Rápida</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #1a1612; --painel: #2a231c; --linha: #3d3328; --texto: #f5ecdc; --apagado: #b3a48c;
+    --acento: #f59e0b; --acento-tx: #2a1a00; --pivo: #f87171;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f8f1e4; --painel: #fffaf0; --linha: #e6d9c0; --texto: #2a2118; --apagado: #7a6a52;
+      --acento: #d97706; --acento-tx: #ffffff; --pivo: #dc2626; color-scheme: light; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--texto);
+    font: 600 16px/1.4 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  }
+
+  .tela { min-height: 100%; display: grid; place-items: start center;
+    padding: max(24px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom)); }
+  .tela.modal { position: fixed; inset: 0; z-index: 10; background: var(--bg); overflow-y: auto; place-items: center; }
+  .cartao { width: 100%; max-width: 440px; }
+  .centro-txt { text-align: center; }
+  .voltar { display: inline-block; margin-bottom: 14px; color: var(--apagado); text-decoration: none; }
+  h1 { font-size: 2.5rem; line-height: 1.05; margin: 0 0 6px; }
+  .sub { color: var(--apagado); margin: 0 0 16px; font-weight: 500; }
+
+  textarea { width: 100%; min-height: 190px; resize: vertical; padding: 12px 14px; border-radius: 14px;
+    background: var(--painel); color: var(--texto); border: 1px solid var(--linha);
+    font: 500 1rem/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  textarea:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
+  .linha-texto { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 18px; }
+  .linha-texto .info { color: var(--apagado); font-weight: 500; font-size: .95rem; }
+  .links { display: flex; gap: 14px; }
+  .link { background: none; border: 0; font: inherit; color: var(--acento); cursor: pointer; padding: 6px 0; }
+
+  .bloco { background: var(--painel); border: 1px solid var(--linha); border-radius: 16px; padding: 12px 16px; }
+  .ajuste { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .ajuste > span { color: var(--apagado); font-weight: 500; }
+  .ajuste .valor { text-align: center; font-variant-numeric: tabular-nums; }
+  .ajuste .valor b { display: block; font-size: 1.6rem; line-height: 1.1; }
+  .ajuste .valor small { color: var(--apagado); font-weight: 500; }
+  .ajuste button { font: inherit; font-size: 1.3rem; width: 48px; height: 48px; border-radius: 12px; cursor: pointer;
+    background: var(--bg); color: var(--texto); border: 1px solid var(--linha); }
+  .chave { display: flex; gap: 12px; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--linha);
+    color: var(--apagado); font-weight: 500; cursor: pointer; }
+  .chave input { width: 22px; height: 22px; accent-color: var(--acento); flex: none; }
+  .chave b { color: var(--texto); }
+
+  .btn { display: block; width: 100%; padding: 15px; margin-top: 14px; font: inherit; font-size: 1.1rem; font-weight: 700;
+    background: var(--acento); color: var(--acento-tx); border: 0; border-radius: 14px; cursor: pointer;
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--acento) 55%, #000); }
+  .btn.sec { background: var(--painel); color: var(--texto); box-shadow: 0 4px 0 var(--linha); }
+  .btn:active { transform: translateY(3px); box-shadow: none; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .recorde { color: var(--apagado); margin-top: 14px; text-align: center; min-height: 1.4em; font-weight: 500; }
+  .dica { color: var(--apagado); font-weight: 500; font-size: .92rem; margin-top: 22px; line-height: 1.5; }
+  .dica b { color: var(--texto); }
+
+  /* ---------- leitor ---------- */
+  .leitor { position: fixed; inset: 0; z-index: 5; background: var(--bg); display: flex; flex-direction: column;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+    user-select: none; -webkit-user-select: none; }
+  .hud { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .hud button { background: var(--painel); border: 1px solid var(--linha); border-radius: 999px; color: var(--texto);
+    font: inherit; padding: 6px 12px; cursor: pointer; min-width: 42px; }
+  .vel { display: flex; align-items: center; gap: 6px; }
+  .vel span { min-width: 5.2em; text-align: center; font-variant-numeric: tabular-nums; transition: color .3s; }
+  .vel span.subiu { color: var(--acento); }
+
+  .palco { flex: 1; display: flex; flex-direction: column; justify-content: center; cursor: pointer; }
+  .palavra { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; white-space: pre;
+    font: 600 var(--tam, clamp(2.2rem, 10vw, 3.4rem))/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 1.2em; margin: 18px 0; }
+  /* tracinhos acima e abaixo da letra de foco */
+  .palavra::before, .palavra::after { content: ""; position: absolute; left: calc(50% - 1px); width: 2px; height: 16px; background: var(--linha); }
+  .palavra::before { top: -24px; } .palavra::after { bottom: -24px; }
+  .palavra .a { text-align: right; overflow: hidden; }
+  .palavra .p { color: var(--pivo); }
+  .palavra .d { text-align: left; overflow: hidden; }
+  .pausa { text-align: center; color: var(--apagado); font-weight: 500; min-height: 6em; }
+  .contexto { margin: 12px auto 0; max-width: 520px; color: var(--apagado); line-height: 1.5;
+    font: 500 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .contexto mark { background: color-mix(in srgb, var(--acento) 35%, transparent); color: var(--texto); border-radius: 4px; padding: 0 2px; }
+  .controles { display: flex; gap: 10px; justify-content: center; margin-top: 4px; }
+  .controles button { font: inherit; padding: 12px 16px; border-radius: 12px; cursor: pointer;
+    background: var(--painel); color: var(--texto); border: 1px solid var(--linha); }
+  .controles .play { background: var(--acento); color: var(--acento-tx); border-color: var(--acento); min-width: 120px; }
+  .barra { height: 6px; border-radius: 999px; background: var(--painel); overflow: hidden; margin-top: 16px; }
+  .barra i { display: block; height: 100%; width: 0; background: var(--acento); }
+
+  .grande { font-size: 4rem; line-height: 1; margin: 12px 0 2px; font-variant-numeric: tabular-nums; }
+  .grande-sub { color: var(--apagado); margin: 0 0 16px; font-weight: 500; }
+  .novo { color: var(--acento); margin: 0 0 10px; }
+  .linhas { display: grid; gap: 6px; margin: 0 0 8px; color: var(--apagado); font-weight: 500; }
+  .linhas b { color: var(--texto); }
+</style>
+</head>
+<body>
+
+<div class="tela" id="telaInicio">
+  <div class="cartao">
+    <a class="voltar" href="../">← apps1</a>
+    <h1>Leitura Rápida 📖</h1>
+    <p class="sub">Cole um texto. As palavras aparecem uma por vez, no mesmo lugar, e você só mantém o olho parado.</p>
+
+    <textarea id="texto" placeholder="Cole aqui um texto, uma notícia, um capítulo…"></textarea>
+    <div class="linha-texto">
+      <span class="info" id="info"></span>
+      <span class="links">
+        <button class="link" type="button" id="exemplo">Texto de exemplo</button>
+        <button class="link" type="button" id="limpar">Limpar</button>
+      </span>
+    </div>
+
+    <div class="bloco">
+      <div class="ajuste">
+        <button type="button" id="menos" aria-label="Mais devagar">−</button>
+        <span class="valor"><b id="ppm">300</b><small>palavras por minuto</small></span>
+        <button type="button" id="mais" aria-label="Mais rápido">+</button>
+      </div>
+      <label class="chave">
+        <input type="checkbox" id="acelera">
+        <span><b>Acelerar durante a leitura:</b> +25 a cada 50 palavras</span>
+      </label>
+    </div>
+
+    <button class="btn" id="comeca">Começar</button>
+    <div class="recorde" id="recorde"></div>
+
+    <p class="dica"><b>Como treinar:</b> comece a 300. Se chegar ao fim e souber contar o que leu, suba 50 na próxima. Se não souber, desça um degrau: essa é sua velocidade de hoje. Para pausar e ver a frase, toque na palavra.</p>
+  </div>
+</div>
+
+<div class="leitor" id="leitor" hidden>
+  <div class="hud">
+    <button id="sair" aria-label="Parar e voltar">✕</button>
+    <div class="vel">
+      <button id="lMenos" aria-label="Mais devagar">−</button>
+      <span id="lPpm">300 ppm</span>
+      <button id="lMais" aria-label="Mais rápido">+</button>
+    </div>
+  </div>
+  <div class="palco" id="palco">
+    <div class="palavra" id="palavra"><span class="a"></span><span class="p"></span><span class="d"></span></div>
+    <div class="pausa" id="pausa"></div>
+  </div>
+  <div class="controles">
+    <button id="voltaDez" aria-label="Voltar 10 palavras">« 10</button>
+    <button class="play" id="play">Pausar</button>
+  </div>
+  <div class="barra"><i id="barra"></i></div>
+</div>
+
+<div class="tela modal" id="telaFim" hidden>
+  <div class="cartao centro-txt">
+    <h1>Pronto! 🎉</h1>
+    <div class="grande" id="fimMedia">0</div>
+    <p class="grande-sub">palavras por minuto, em média</p>
+    <p class="novo" id="fimNovo" hidden>★ Nova velocidade máxima!</p>
+    <div class="linhas">
+      <div>Palavras: <b id="fimPalavras">0</b></div>
+      <div>Tempo: <b id="fimTempo">0:00</b></div>
+      <div id="fimFinalLinha">Terminou a <b id="fimFinal">0</b> ppm</div>
+    </div>
+    <button class="btn" id="fimMaisRapido"></button>
+    <button class="btn sec" id="fimDeNovo">Mesma velocidade</button>
+    <button class="btn sec" id="fimMenu">Outro texto</button>
+  </div>
+</div>
+
+<script>
+const EXEMPLO = `Quando você lê, seus olhos não deslizam pela linha como parece. Eles dão pulinhos, chamados sacadas, e param um instante em cada grupo de letras. Em cada parada o cérebro pega a palavra, e o olho já salta para a próxima. Boa parte do tempo de leitura vai nesses pulos, e às vezes o olho volta atrás para conferir algo que já leu.
+
+Este app tira os pulos do caminho. A palavra aparece sempre no mesmo lugar, com uma letra marcada em vermelho. Essa letra fica um pouco antes do meio da palavra, perto de onde o olho costuma reconhecer a palavra mais depressa. Você só precisa manter o olhar parado e deixar as palavras chegarem.
+
+Um adulto costuma ler em silêncio entre duzentas e trezentas palavras por minuto. Com treino, muita gente passa disso sem perder o sentido do texto. Mas existe um limite: em velocidades muito altas, você vê as palavras, porém entende cada vez menos.
+
+Por isso o treino é subir aos poucos. Leia um texto a trezentos, depois a trezentos e cinquenta, depois a quatrocentos. Quando perceber que chegou ao fim sem saber contar o que leu, volte um degrau. Essa é a sua velocidade de hoje. Daqui a algumas semanas, ela vai ser outra.`;
+
+const MIN = 100, MAX = 1000, PASSO = 25;
+const $ = id => document.getElementById(id);
+const le = (k, pad) => { try { const v = localStorage.getItem(k); return v === null ? pad : v; } catch { return pad; } };
+const grava = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const fmt = seg => { seg = Math.max(0, Math.round(seg)); return Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0'); };
+const limita = v => Math.min(MAX, Math.max(MIN, v));
+
+let ppm = limita(+le('leitura:ppm', 300));
+let r = null;      // leitura em andamento
+let timer = null;
+
+// ---------- texto ----------
+function palavras(txt) {
+  // guarda onde cada parágrafo começa, para dar uma pausa a mais
+  const lista = [];
+  txt.split(/\n\s*\n/).forEach(par => {
+    par.split(/\s+/).filter(Boolean).forEach((w, i) => lista.push({ w, par: i === 0 && lista.length > 0 }));
+  });
+  return lista;
+}
+
+function atualizaInfo() {
+  const n = palavras($('texto').value).length;
+  $('info').textContent = n ? `${n} palavras · ${fmt(n / ppm * 60)} a ${ppm} ppm` : 'Nenhum texto ainda';
+  $('comeca').disabled = n === 0;
+}
+
+function mostraPpm() {
+  $('ppm').textContent = ppm;
+  atualizaInfo();
+}
+
+// ---------- leitor ----------
+// letra de foco: um pouco antes do meio da palavra
+function pivo(w) {
+  const n = w.replace(/[^\p{L}\p{N}]/gu, '').length || w.length;
+  const inicio = w.search(/[\p{L}\p{N}]/u);
+  const base = n <= 1 ? 0 : n <= 5 ? 1 : n <= 9 ? 2 : n <= 13 ? 3 : 4;
+  return Math.min(w.length - 1, Math.max(0, inicio) + base);
+}
+
+function desenhaPalavra(w) {
+  const el = $('palavra');
+  const i = pivo(w);
+  const lado = Math.max(i, w.length - i - 1);
+  // palavra longa: diminui a letra para o lado maior caber na metade da tela
+  el.style.setProperty('--tam', `min(clamp(2.2rem, 10vw, 3.4rem), calc((50vw - 24px) / ${((lado + 0.5) * 0.52).toFixed(2)}))`);
+  el.children[0].textContent = w.slice(0, i);
+  el.children[1].textContent = w[i] || '';
+  el.children[2].textContent = w.slice(i + 1);
+}
+
+// pausa a mais em pontuação, palavra longa e começo de parágrafo
+function fator(item) {
+  const w = item.w;
+  let f = 1;
+  if (/[.!?…]["'”»)]*$/.test(w)) f = 2.2;
+  else if (/[,;:—–-]["'”»)]*$/.test(w)) f = 1.5;
+  if (w.length > 8) f += 0.3;
+  if (item.par) f += 1;
+  return f;
+}
+// as pausas são compensadas nas palavras comuns, para a média bater com a velocidade escolhida
+const duracao = item => 60000 / r.ppm * fator(item) / r.norm;
+
+function comeca(vel) {
+  const lista = palavras($('texto').value);
+  if (!lista.length) return;
+  grava('leitura:texto', $('texto').value);
+  const norm = lista.reduce((s, it) => s + fator(it), 0) / lista.length;
+  r = { lista, norm, i: 0, ppm: vel, ppmInicial: vel, acelera: $('acelera').checked, ativo: 0, rodando: false, desde: 0 };
+  $('telaInicio').hidden = true;
+  $('telaFim').hidden = true;
+  $('leitor').hidden = false;
+  mostraVel();
+  contagem(3);
+}
+
+function contagem(n) {
+  clearTimeout(timer);
+  $('pausa').innerHTML = '';
+  $('play').textContent = 'Pausar';
+  if (n === 0) { r.rodando = true; return proxima(); }
+  desenhaPalavra(String(n));
+  r.contando = true;
+  timer = setTimeout(() => contagem(n - 1), 600);
+}
+
+function proxima() {
+  r.contando = false;
+  if (r.i >= r.lista.length) return termina();
+  const item = r.lista[r.i];
+  desenhaPalavra(item.w);
+  $('barra').style.width = ((r.i + 1) / r.lista.length * 100) + '%';
+  const d = duracao(item);
+  r.ativo += d;
+  r.i++;
+  if (r.acelera && r.i % 50 === 0 && r.ppm < MAX) {
+    r.ppm = limita(r.ppm + PASSO);
+    mostraVel(true);
+  }
+  timer = setTimeout(proxima, d);
+}
+
+function mostraVel(subiu) {
+  const el = $('lPpm');
+  el.textContent = r.ppm + ' ppm';
+  if (subiu) { el.classList.add('subiu'); setTimeout(() => el.classList.remove('subiu'), 900); }
+}
+
+function pausa() {
+  if (!r || !(r.rodando || r.contando)) return;
+  clearTimeout(timer);
+  r.rodando = false;
+  r.contando = false;
+  $('play').textContent = 'Continuar';
+  mostraContexto();
+}
+
+function continua() {
+  if (!r || r.rodando || r.contando) return;
+  // volta um pouquinho para retomar o fio
+  r.i = Math.max(0, r.i - 1);
+  contagem(1);
+}
+
+function mostraContexto() {
+  // a frase em volta da palavra atual
+  const atual = Math.max(0, r.i - 1);
+  let ini = atual, fim = atual;
+  while (ini > 0 && !/[.!?…]["'”»)]*$/.test(r.lista[ini - 1].w) && atual - ini < 25) ini--;
+  while (fim < r.lista.length - 1 && !/[.!?…]["'”»)]*$/.test(r.lista[fim].w) && fim - atual < 25) fim++;
+  const div = document.createElement('div');
+  div.className = 'contexto';
+  r.lista.slice(ini, fim + 1).forEach((it, k) => {
+    if (ini + k === atual) { const m = document.createElement('mark'); m.textContent = it.w; div.append(m); }
+    else div.append(it.w);
+    div.append(' ');
+  });
+  $('pausa').innerHTML = 'Pausado · toque para continuar';
+  $('pausa').append(div);
+}
+
+function voltaDez() {
+  if (!r) return;
+  const estava = r.rodando;
+  clearTimeout(timer);
+  r.rodando = false;
+  r.i = Math.max(0, r.i - 11);
+  if (estava) return contagem(1);
+  r.i++;
+  desenhaPalavra(r.lista[r.i - 1].w);
+  $('barra').style.width = (r.i / r.lista.length * 100) + '%';
+  mostraContexto();
+}
+
+function mudaVel(d) {
+  if (!r) return;
+  r.ppm = limita(r.ppm + d);
+  mostraVel();
+}
+
+function termina() {
+  clearTimeout(timer);
+  const n = r.lista.length;
+  const media = Math.round(n / (r.ativo / 60000));
+  const recorde = +le('leitura:recorde', 0);
+  const novo = r.ppm > recorde;
+  if (novo) grava('leitura:recorde', r.ppm);
+  $('fimMedia').textContent = media;
+  $('fimPalavras').textContent = n;
+  $('fimTempo').textContent = fmt(r.ativo / 1000);
+  $('fimFinal').textContent = r.ppm;
+  $('fimFinalLinha').hidden = r.ppm === r.ppmInicial;
+  $('fimNovo').hidden = !novo;
+  const prox = limita(r.ppmInicial + 50);
+  $('fimMaisRapido').textContent = `Ler de novo a ${prox} ppm`;
+  $('fimMaisRapido').onclick = () => { ppm = prox; grava('leitura:ppm', ppm); comeca(ppm); };
+  const mesma = r.ppmInicial;
+  $('fimDeNovo').onclick = () => comeca(mesma);
+  r = null;
+  $('leitor').hidden = true;
+  $('telaFim').hidden = false;
+}
+
+function menu() {
+  clearTimeout(timer);
+  r = null;
+  $('leitor').hidden = true;
+  $('telaFim').hidden = true;
+  $('telaInicio').hidden = false;
+  const rec = +le('leitura:recorde', 0);
+  $('recorde').textContent = rec ? `Mais rápido que você já terminou um texto: ${rec} ppm` : '';
+  mostraPpm();
+}
+
+// ---------- eventos ----------
+$('texto').addEventListener('input', atualizaInfo);
+$('exemplo').onclick = () => { $('texto').value = EXEMPLO; atualizaInfo(); };
+$('limpar').onclick = () => { $('texto').value = ''; atualizaInfo(); $('texto').focus(); };
+$('menos').onclick = () => { ppm = limita(ppm - PASSO); grava('leitura:ppm', ppm); mostraPpm(); };
+$('mais').onclick = () => { ppm = limita(ppm + PASSO); grava('leitura:ppm', ppm); mostraPpm(); };
+$('acelera').onchange = () => grava('leitura:acelera', $('acelera').checked ? '1' : '0');
+$('comeca').onclick = () => comeca(ppm);
+$('sair').onclick = menu;
+$('fimMenu').onclick = menu;
+$('lMenos').onclick = () => mudaVel(-PASSO);
+$('lMais').onclick = () => mudaVel(PASSO);
+$('voltaDez').onclick = voltaDez;
+$('play').onclick = () => (r && (r.rodando || r.contando) ? pausa() : continua());
+$('palco').addEventListener('click', () => (r && (r.rodando || r.contando) ? pausa() : continua()));
+document.addEventListener('keydown', ev => {
+  if (!r) return;
+  if (ev.code === 'Space') { ev.preventDefault(); r.rodando || r.contando ? pausa() : continua(); }
+  else if (ev.code === 'ArrowLeft') voltaDez();
+  else if (ev.code === 'ArrowUp') mudaVel(PASSO);
+  else if (ev.code === 'ArrowDown') mudaVel(-PASSO);
+  else if (ev.code === 'Escape') menu();
+});
+// trocar de aba pausa a leitura
+document.addEventListener('visibilitychange', () => { if (document.hidden) pausa(); });
+
+$('texto').value = le('leitura:texto', '') || EXEMPLO;
+$('acelera').checked = le('leitura:acelera', '0') === '1';
+menu();
+</script>
+</body>
+</html>
