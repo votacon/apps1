@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1a1033" id="corTema">
+<title>Ouvido Fino</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #1a1033; --painel: #2a1d4d; --linha: #3d2d6b; --texto: #f5f0ff; --apagado: #b3a6d9;
+    --acento: #c084fc; --acento-tx: #2a0b4a; --ok: #4ade80; --erro: #fb7185;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f7f3ff; --painel: #ffffff; --linha: #e2d8fb; --texto: #22153f; --apagado: #6e5f99;
+      --acento: #9333ea; --acento-tx: #ffffff; --ok: #16a34a; --erro: #e11d48; color-scheme: light; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--texto);
+    font: 600 16px/1.4 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  }
+
+  .tela { min-height: 100%; display: grid; place-items: center;
+    padding: max(24px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom)); }
+  .tela.modal { position: fixed; inset: 0; z-index: 10; background: var(--bg); overflow-y: auto; }
+  .cartao { width: 100%; max-width: 400px; text-align: center; }
+  .voltar { display: inline-block; margin-bottom: 14px; color: var(--apagado); text-decoration: none; }
+  h1 { font-size: 2.6rem; line-height: 1.05; margin: 0 0 8px; }
+  .cartao > p { color: var(--apagado); margin: 0 0 14px; font-weight: 500; }
+  .notas-ilustra { font-size: 3rem; margin: 6px 0 12px; letter-spacing: 8px; }
+  .dicas { text-align: left; background: var(--painel); border: 1px solid var(--linha); border-radius: 16px;
+    padding: 12px 16px 12px 34px; margin: 0 0 6px; color: var(--apagado); font-weight: 500; }
+  .dicas li { margin-bottom: 6px; } .dicas li:last-child { margin-bottom: 0; }
+  .dicas b { color: var(--texto); }
+  .btn { display: block; width: 100%; padding: 15px; margin-top: 14px; font: inherit; font-size: 1.1rem; font-weight: 700;
+    background: var(--acento); color: var(--acento-tx); border: 0; border-radius: 14px; cursor: pointer;
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--acento) 55%, #000); }
+  .btn.sec { background: var(--painel); color: var(--texto); box-shadow: 0 4px 0 var(--linha); }
+  .btn:active { transform: translateY(3px); box-shadow: none; }
+  .recorde { color: var(--apagado); margin-top: 14px; min-height: 1.4em; font-weight: 500; }
+
+  /* ---------- jogo ---------- */
+  .jogo { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); text-align: center; }
+  .hud { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .hud button { background: var(--painel); border: 1px solid var(--linha); border-radius: 999px; color: var(--texto);
+    font: inherit; padding: 6px 12px; cursor: pointer; min-width: 42px; }
+  .vidas { font-size: 1.2rem; letter-spacing: 2px; }
+  .nivel { font-size: 1.5rem; }
+  .diferenca { color: var(--apagado); font-weight: 500; }
+  .pontinhos { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+  .pontinhos i { width: 12px; height: 12px; border-radius: 50%; background: var(--linha); }
+  .pontinhos i.feito { background: var(--acento); }
+
+  .pergunta { font-size: 1.35rem; min-height: 1.5em; }
+  .pares { display: flex; gap: 16px; justify-content: center; width: 100%; max-width: 420px; margin: 18px 0; }
+  .nota { flex: 1; aspect-ratio: 1; max-width: 170px; border-radius: 28px; cursor: pointer; font: inherit; color: var(--texto);
+    background: var(--painel); border: 3px solid var(--linha); display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 4px; transition: transform .12s, background-color .15s, border-color .15s; }
+  .nota .num { font-size: 3.2rem; line-height: 1; font-weight: 700; }
+  .nota .rot { font-size: .95rem; color: var(--apagado); font-weight: 500; }
+  .nota.tocando { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 25%, var(--painel)); transform: scale(1.05); }
+  .nota.certa { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 22%, var(--painel)); }
+  .nota.errada { border-color: var(--erro); background: color-mix(in srgb, var(--erro) 22%, var(--painel)); }
+  .nota:disabled { cursor: default; }
+  .nota:not(:disabled):active { transform: scale(.96); }
+  .retorno { min-height: 1.5em; font-size: 1.15rem; }
+  .retorno.ok { color: var(--ok); } .retorno.erro { color: var(--erro); }
+  .repetir { background: none; border: 1px solid var(--linha); color: var(--texto); font: inherit; padding: 10px 18px;
+    border-radius: 999px; cursor: pointer; }
+  .repetir:disabled { opacity: .4; cursor: default; }
+
+  .grande { font-size: 3.6rem; line-height: 1; margin: 10px 0 4px; }
+  .selo { display: inline-block; padding: 4px 14px; border-radius: 999px; background: var(--painel); border: 1px solid var(--linha); margin: 8px 0 14px; }
+  .novo { color: var(--acento); margin: 0 0 8px; }
+</style>
+</head>
+<body>
+
+<div class="tela" id="telaInicio">
+  <div class="cartao">
+    <a class="voltar" href="../">← apps1</a>
+    <h1>Ouvido Fino</h1>
+    <div class="notas-ilustra">🎵🎶</div>
+    <p>Tocam duas notas. Diga qual é a <b>mais aguda</b> (a mais fina). A cada nível elas ficam mais parecidas.</p>
+    <ul class="dicas">
+      <li><b>Use fone de ouvido</b> e um lugar quieto.</li>
+      <li><b>No iPhone,</b> tire do modo silencioso, senão não sai som.</li>
+      <li>São 3 acertos por nível e você tem 3 vidas.</li>
+      <li><b>1 semitom</b> é a distância entre duas teclas vizinhas do piano. Um ouvido treinado chega a menos de 10% disso.</li>
+    </ul>
+    <button class="btn" id="jogar">Jogar</button>
+    <div class="recorde" id="recordeInicio"></div>
+  </div>
+</div>
+
+<div class="jogo" id="jogo" hidden>
+  <div class="hud">
+    <button id="sair" aria-label="Voltar ao menu">✕</button>
+    <span class="vidas" id="vidas"></span>
+  </div>
+  <div>
+    <div class="nivel" id="nivel"></div>
+    <div class="diferenca" id="diferenca"></div>
+    <div class="pontinhos" id="pontinhos"></div>
+  </div>
+  <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
+    <div class="pergunta" id="pergunta"></div>
+    <div class="pares">
+      <button class="nota" id="n0" data-i="0" disabled><span class="num">1</span><span class="rot">primeira</span></button>
+      <button class="nota" id="n1" data-i="1" disabled><span class="num">2</span><span class="rot">segunda</span></button>
+    </div>
+    <div class="retorno" id="retorno"></div>
+  </div>
+  <button class="repetir" id="repetir">🔁 Ouvir de novo</button>
+</div>
+
+<div class="tela modal" id="telaFim" hidden>
+  <div class="cartao">
+    <h1>Fim de jogo</h1>
+    <p style="margin:0">Seu ouvido separou notas com diferença de</p>
+    <div class="grande" id="fimDif"></div>
+    <div class="selo" id="fimSelo"></div>
+    <p class="novo" id="fimNovo" hidden>★ Novo recorde!</p>
+    <p id="fimMsg"></p>
+    <button class="btn" id="denovo">Jogar de novo</button>
+    <button class="btn sec" id="menu">Menu</button>
+  </div>
+</div>
+
+<script>
+// diferença entre as notas em cada nível, em centésimos de semitom ("cents")
+const NIVEIS = [200, 150, 100, 70, 50, 35, 25, 18, 12, 8, 5, 3, 2, 1];
+const ACERTOS_POR_NIVEL = 3, VIDAS = 3;
+const DUR = 0.55, INTERVALO = 0.8; // duração de cada nota e distância entre o início das duas
+
+const $ = id => document.getElementById(id);
+const le = (k, pad) => { try { const v = localStorage.getItem(k); return v === null ? pad : v; } catch { return pad; } };
+const grava = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+
+// 200 -> "2 semitons", 150 -> "1,5 semitom", 25 -> "25% de semitom"
+function textoDif(c) {
+  if (c >= 100) { const s = c / 100; return `${String(s).replace('.', ',')} ${s >= 2 ? 'semitons' : 'semitom'}`; }
+  return `${c}% de semitom`;
+}
+function selo(c) {
+  if (c <= 5) return '🦇 Ouvido de morcego';
+  if (c <= 12) return '🎻 Ouvido de músico';
+  if (c <= 25) return '🎧 Ouvido fino';
+  if (c <= 70) return '🙂 Bom ouvido';
+  return '👂 Começando';
+}
+
+let e = null;
+let timers = [];
+
+// ---------- som ----------
+let audio = null;
+function preparaAudio() {
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } }
+  if (audio.state === 'suspended') audio.resume();
+}
+// nota com um harmônico leve, para soar mais como instrumento que como apito
+function toca(freq, inicio) {
+  const t = audio.currentTime + inicio;
+  const g = audio.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.28, t + 0.03);
+  g.gain.setValueAtTime(0.28, t + DUR - 0.12);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + DUR);
+  g.connect(audio.destination);
+  [[1, 1], [2, 0.25], [3, 0.08]].forEach(([mult, vol]) => {
+    const o = audio.createOscillator(), gh = audio.createGain();
+    o.frequency.setValueAtTime(freq * mult, t);
+    gh.gain.value = vol;
+    o.connect(gh).connect(g);
+    o.start(t); o.stop(t + DUR + 0.02);
+  });
+}
+function bip(certo) {
+  if (!audio) return;
+  const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(certo ? 880 : 220, t);
+  o.frequency.exponentialRampToValueAtTime(certo ? 1320 : 150, t + 0.15);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.1, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + 0.22);
+}
+
+// ---------- jogo ----------
+function limpaTimers() { timers.forEach(clearTimeout); timers = []; }
+const depois = (ms, fn) => timers.push(setTimeout(fn, ms));
+
+function comeca() {
+  preparaAudio();
+  e = { nivel: 0, acertos: 0, vidas: VIDAS, completou: -1 };
+  $('telaInicio').hidden = true;
+  $('telaFim').hidden = true;
+  $('jogo').hidden = false;
+  novaRodada();
+}
+
+function desenhaHud() {
+  $('vidas').textContent = '❤️'.repeat(e.vidas) + '🤍'.repeat(VIDAS - e.vidas);
+  $('nivel').textContent = `Nível ${e.nivel + 1}`;
+  $('diferenca').textContent = 'diferença: ' + textoDif(NIVEIS[e.nivel]);
+  $('pontinhos').innerHTML = Array.from({ length: ACERTOS_POR_NIVEL }, (_, i) => `<i class="${i < e.acertos ? 'feito' : ''}"></i>`).join('');
+}
+
+function novaRodada() {
+  const c = NIVEIS[e.nivel];
+  // nota base sorteada a cada rodada, para não dar para decorar a altura
+  const base = 260 * Math.pow(2, Math.random());
+  const agudo = Math.random() < 0.5 ? 0 : 1;
+  const outra = base * Math.pow(2, c / 1200);
+  e.freqs = agudo === 0 ? [outra, base] : [base, outra];
+  e.certa = agudo;
+  e.respondeu = false;
+  desenhaHud();
+  $('retorno').textContent = '';
+  $('retorno').className = 'retorno';
+  for (const n of [$('n0'), $('n1')]) n.className = 'nota';
+  tocaPar();
+}
+
+function tocaPar() {
+  if (!e || !audio) return;
+  limpaTimers();
+  preparaAudio();
+  $('pergunta').textContent = 'Ouça…';
+  $('n0').disabled = $('n1').disabled = true;
+  $('repetir').disabled = true;
+  e.freqs.forEach((f, i) => {
+    toca(f, 0.05 + i * INTERVALO);
+    depois((0.05 + i * INTERVALO) * 1000, () => $('n' + i).classList.add('tocando'));
+    depois((0.05 + i * INTERVALO + DUR) * 1000, () => $('n' + i).classList.remove('tocando'));
+  });
+  depois((0.05 + INTERVALO) * 1000, () => {
+    if (e.respondeu) return;
+    $('pergunta').textContent = 'Qual é a mais aguda?';
+    $('n0').disabled = $('n1').disabled = false;
+  });
+  depois((0.05 + INTERVALO + DUR) * 1000, () => { if (!e.respondeu) $('repetir').disabled = false; });
+}
+
+function responde(i) {
+  if (!e || e.respondeu || $('n0').disabled) return;
+  e.respondeu = true;
+  limpaTimers();
+  $('n0').disabled = $('n1').disabled = true;
+  $('repetir').disabled = true;
+  for (const n of [$('n0'), $('n1')]) n.classList.remove('tocando');
+  const certo = i === e.certa;
+  bip(certo);
+  $('n' + e.certa).classList.add('certa');
+  if (!certo) {
+    $('n' + i).classList.add('errada');
+    e.vidas--;
+    if (navigator.vibrate) navigator.vibrate(120);
+    $('retorno').textContent = `Era a ${e.certa === 0 ? 'primeira' : 'segunda'}`;
+    $('retorno').className = 'retorno erro';
+    desenhaHud();
+    if (e.vidas <= 0) return depois(1100, termina);
+    return depois(1100, novaRodada);
+  }
+  e.acertos++;
+  $('retorno').className = 'retorno ok';
+  if (e.acertos >= ACERTOS_POR_NIVEL) {
+    e.completou = e.nivel;
+    $('retorno').textContent = e.nivel < NIVEIS.length - 1 ? 'Nível completo! ⬆️' : 'No limite! Continue…';
+    desenhaHud();
+    e.nivel = Math.min(NIVEIS.length - 1, e.nivel + 1);
+    e.acertos = 0;
+    return depois(1100, novaRodada);
+  }
+  $('retorno').textContent = 'Isso!';
+  desenhaHud();
+  depois(800, novaRodada);
+}
+
+function termina() {
+  limpaTimers();
+  const melhor = e.completou; // índice do nível mais difícil completado (-1 = nenhum)
+  const rec = +le('ouvido:recorde', -1);
+  const novo = melhor > rec;
+  if (novo) grava('ouvido:recorde', melhor);
+  if (melhor >= 0) {
+    $('fimDif').textContent = textoDif(NIVEIS[melhor]);
+    $('fimSelo').textContent = `Nível ${melhor + 1} · ${selo(NIVEIS[melhor])}`;
+    $('fimSelo').hidden = false;
+  } else {
+    $('fimDif').textContent = '—';
+    $('fimSelo').hidden = true;
+  }
+  $('fimNovo').hidden = !novo;
+  $('fimMsg').textContent = melhor < 0
+    ? 'Nenhum nível completo desta vez. Confira se o som está ligado e tente com fone.'
+    : 'Quanto menor a diferença, mais fino o ouvido. Treinar um pouco todo dia ajuda.';
+  e = null;
+  $('jogo').hidden = true;
+  $('telaFim').hidden = false;
+}
+
+function menu() {
+  limpaTimers();
+  e = null;
+  $('jogo').hidden = true;
+  $('telaFim').hidden = true;
+  $('telaInicio').hidden = false;
+  const rec = +le('ouvido:recorde', -1);
+  $('recordeInicio').textContent = rec >= 0 ? `Seu recorde: ${textoDif(NIVEIS[rec])} (nível ${rec + 1})` : '';
+}
+
+$('jogar').onclick = comeca;
+$('denovo').onclick = comeca;
+$('menu').onclick = menu;
+$('sair').onclick = menu;
+$('repetir').onclick = tocaPar;
+$('n0').onclick = () => responde(0);
+$('n1').onclick = () => responde(1);
+document.addEventListener('keydown', ev => {
+  if (!e || ev.repeat) return;
+  if (ev.key === '1' || ev.code === 'ArrowLeft') responde(0);
+  else if (ev.key === '2' || ev.code === 'ArrowRight') responde(1);
+  else if (ev.key === 'r' || ev.code === 'Space') { ev.preventDefault(); if (!$('repetir').disabled) tocaPar(); }
+  else if (ev.code === 'Escape') menu();
+});
+document.addEventListener('pointerdown', preparaAudio, { passive: true });
+
+menu();
+</script>
+</body>
+</html>
