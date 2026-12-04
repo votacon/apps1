@@ -1,0 +1,1567 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a3a24">
+<title>Count · contagem de cartas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap">
+<style>
+  :root {
+    --ouro: #e3c477; --ouro-claro: #f3d98f; --ouro-esc: #c49436;
+    --creme: #f6ecd0; --texto: #efe9d8; --apagado: #bccab8;
+    --linha: rgba(227, 196, 119, .5); --linha-fraca: rgba(227, 196, 119, .2);
+    --ok: #7ee3a4; --erro: #ff9a8f; --aviso: #ffd27a;
+    --serif: "Playfair Display", Georgia, "Times New Roman", serif;
+    --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --abas: 66px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  /* Playfair usa números "antigos" por padrão; o atalho font: zeraria isto */
+  *, *::before, *::after { font-feature-settings: "lnum" 1 !important; }
+  .arco text { font-feature-settings: "lnum" 1 !important; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh; background: #062a19; color: var(--texto);
+    font: 400 15px/1.45 var(--sans); -webkit-tap-highlight-color: transparent;
+    font-variant-numeric: lining-nums;
+  }
+  a { color: inherit; }
+  button { font-family: inherit; }
+
+  /* ---------- feltro ---------- */
+  .fundo { position: fixed; inset: 0; z-index: -1;
+    background: radial-gradient(130% 80% at 50% -10%, #1f7a4e 0%, #0f5233 35%, #083822 65%, #041d11 100%); }
+  .fundo::before { content: ""; position: absolute; inset: 0;
+    background: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0,0,0,.45)); }
+  .fundo::after { content: ""; position: absolute; inset: 0; opacity: .22; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+  .app { max-width: 480px; margin: 0 auto;
+    padding: max(8px, env(safe-area-inset-top)) 16px calc(var(--abas) + 28px + env(safe-area-inset-bottom)); }
+
+  /* ---------- topo ---------- */
+  .topo { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; height: 54px; margin-bottom: 4px; }
+  .marca { text-align: center; font: 700 1.35rem/1 var(--serif); letter-spacing: .16em; color: var(--ouro);
+    text-shadow: 0 1px 0 rgba(0,0,0,.4); }
+  .marca span { font-size: .8em; margin: 0 .3em; position: relative; top: -.06em; letter-spacing: 0; }
+  .topo a { width: 44px; height: 44px; display: grid; place-items: center; color: var(--ouro); border-radius: 50%; text-decoration: none; }
+  .topo svg { width: 24px; height: 24px; }
+  .topo .avatar { width: 40px; height: 40px; border: 1.5px solid var(--ouro); background: rgba(0,0,0,.25); }
+
+  /* ---------- tipografia ---------- */
+  .titulo { font: 700 1.9rem/1.12 var(--serif); color: var(--creme); margin: 4px 0 4px; }
+  .titulo.grande { font-size: 2.05rem; margin: 6px 0 18px; }
+  .centro { text-align: center; }
+  .sub { color: var(--apagado); margin: 0 0 14px; }
+  h2.sec { font: 700 1.15rem var(--serif); color: var(--creme); margin: 22px 0 10px; }
+  .vazio { color: var(--apagado); text-align: center; padding: 18px 8px; margin: 0; }
+
+  /* ---------- painéis e botões ---------- */
+  .cartao { display: block; color: inherit; text-decoration: none; border-radius: 14px; padding: 14px 16px;
+    background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.14)); border: 1px solid var(--linha);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 8px 20px rgba(0,0,0,.25); }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 0 18px;
+    border-radius: 12px; font: 700 1.05rem var(--sans); text-decoration: none; cursor: pointer; border: 1px solid transparent;
+    transition: transform .08s, background .15s; user-select: none; -webkit-user-select: none; }
+  .btn svg { width: 20px; height: 20px; flex: none; }
+  .btn.ouro { color: #2b1d05; background: linear-gradient(180deg, #f8e3a3 0%, #e7c46e 42%, #c49436 100%); border-color: #9b7426;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.65), inset 0 -2px 0 rgba(120,80,20,.35), 0 3px 0 #6f4f17, 0 8px 18px rgba(0,0,0,.35); }
+  .btn.ouro:active:not(:disabled) { transform: translateY(2px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 1px 0 #6f4f17, 0 4px 10px rgba(0,0,0,.3); }
+  .btn.contorno { color: var(--creme); background: rgba(0,0,0,.18); border-color: var(--linha); }
+  .btn.contorno:active:not(:disabled) { transform: translateY(1px); background: rgba(0,0,0,.3); }
+  .btn:disabled { opacity: .38; cursor: not-allowed; }
+  .btn.largo { display: flex; width: 100%; margin: 14px 0; }
+  .btn.pequeno { min-height: 38px; font-size: .92rem; padding: 0 14px; border-radius: 10px; }
+  .btn.grande { min-height: 64px; font: 700 1.6rem var(--serif); }
+  .btn.certo { border-color: var(--ok) !important; background: rgba(126,227,164,.18) !important; color: var(--ok) !important; box-shadow: none !important; opacity: 1 !important; }
+  .btn.errado { border-color: var(--erro) !important; background: rgba(255,154,143,.16) !important; color: var(--erro) !important; box-shadow: none !important; opacity: 1 !important; animation: treme .35s; }
+  .link { background: none; border: 0; color: var(--ouro); font: 600 .9rem var(--sans); text-decoration: underline; cursor: pointer; padding: 4px; }
+
+  .barra { height: 8px; border-radius: 99px; background: rgba(0,0,0,.35); box-shadow: inset 0 1px 2px rgba(0,0,0,.4); overflow: hidden; }
+  .barra i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #c49436, #f3d98f); transition: width .4s ease; }
+  .prog-linha { display: flex; justify-content: space-between; gap: 10px; font-size: .9rem; margin: 6px 0; color: var(--creme); }
+
+  .lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; }
+  .item .txt { flex: 1; min-width: 0; }
+  .item .txt b { display: block; font-weight: 600; font-size: 1rem; color: var(--creme); }
+  .item .txt small { display: block; color: var(--apagado); font-size: .8rem; }
+  .item .chev { width: 18px; height: 18px; color: var(--ouro); flex: none; }
+  .item.atual { border-color: var(--ouro); background: linear-gradient(180deg, rgba(227,196,119,.16), rgba(0,0,0,.1));
+    box-shadow: 0 0 0 1px var(--ouro), 0 0 18px rgba(227,196,119,.22); }
+  .item.travada { opacity: .55; }
+  .bolinha { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+    border: 1.5px solid var(--ouro); color: var(--ouro); }
+  .bolinha svg { width: 18px; height: 18px; }
+  .item.feita .bolinha, .bolinha.cheia { background: linear-gradient(180deg, #f3d98f, #c49436); color: #2b1d05; border-color: #9b7426; }
+  .item.atual .bolinha { background: linear-gradient(180deg, #f3d98f, #c49436); color: #2b1d05; }
+  .bolinha.simb { font: 700 .9rem var(--serif); }
+  .nota { font-size: .82rem; color: var(--ouro); font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+
+  /* ---------- cartas ---------- */
+  .carta { --w: 64px; width: var(--w); height: calc(var(--w) * 1.4); flex: none; position: relative;
+    border-radius: calc(var(--w) * .1); background: linear-gradient(160deg, #fffdf7, #efe7d3); color: #16130f;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 calc(var(--w) * .05) calc(var(--w) * .14) rgba(0,0,0,.45);
+    font-family: var(--serif); user-select: none; -webkit-user-select: none; }
+  .carta.verm { color: #c8102e; }
+  .carta .canto { position: absolute; left: 8%; top: 5%; display: flex; flex-direction: column; align-items: center;
+    font-weight: 800; font-size: calc(var(--w) * .34); line-height: .95; letter-spacing: -.05em; }
+  .carta .canto i { font-style: normal; font-size: .72em; letter-spacing: 0; margin-top: 1px; }
+  .carta .meio { position: absolute; right: 9%; bottom: 6%; font-size: calc(var(--w) * .56); line-height: 1; }
+  .carta.verso { border: calc(var(--w) * .06) solid #f6efe0; background-color: #a3202a;
+    background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.15) 0 2px, transparent 2px 7px),
+                      repeating-linear-gradient(-45deg, rgba(255,255,255,.15) 0 2px, transparent 2px 7px); }
+  .entra { animation: entra .38s cubic-bezier(.2,.8,.3,1.15) both; }
+  .vira { animation: vira .42s ease both; }
+  @keyframes entra { from { opacity: 0; transform: translate(34px, -44px) rotate(12deg) scale(.9); } to { opacity: 1; transform: none; } }
+  @keyframes vira { from { transform: perspective(400px) rotateY(90deg); } to { transform: none; } }
+  @keyframes treme { 0%,100% { transform: none; } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  .fila { display: flex; justify-content: center; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+  .fila.junta { gap: 5px; }
+  .com-valor { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .com-valor b { font: 700 .85rem var(--sans); color: var(--ouro); }
+
+  /* ---------- início ---------- */
+  .curso { display: flex; align-items: center; gap: 14px; }
+  .curso > svg { width: 34px; height: 34px; color: var(--creme); flex: none; }
+  .curso .meio-c { flex: 1; min-width: 0; }
+  .curso b { font-weight: 600; font-size: 1.02rem; color: var(--creme); }
+  .curso small { display: block; color: var(--apagado); font-size: .82rem; }
+  .barra-linha { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: .85rem; font-weight: 600; }
+  .barra-linha .barra { flex: 1; }
+  .dois { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+  .tile svg { width: 30px; height: 30px; color: var(--ouro); flex: none; }
+  .tile small { display: block; color: var(--creme); font-size: .82rem; }
+  .tile b { font: 700 1.45rem/1.1 var(--serif); color: var(--creme); }
+  .destaque { position: relative; overflow: hidden; margin-top: 14px; display: flex; align-items: center; gap: 4px; min-height: 150px; padding: 16px; }
+  .destaque .d-txt { flex: 1; position: relative; z-index: 1; }
+  .destaque h2 { font: 700 1.45rem var(--serif); color: var(--creme); margin: 0 0 4px; }
+  .destaque p { margin: 0 0 12px; color: var(--apagado); font-size: .92rem; max-width: 22ch; }
+  .destaque::after { content: ""; position: absolute; left: -15%; right: -15%; bottom: -70px; height: 100px; border-radius: 50%;
+    border-top: 2px solid rgba(227,196,119,.45); box-shadow: 0 -6px 14px rgba(0,0,0,.25); pointer-events: none; }
+  .leque { position: relative; width: 118px; height: 112px; flex: none; }
+  .leque .carta { position: absolute; top: 8px; }
+  .leque .carta:first-child { left: 4px; transform: rotate(-14deg); }
+  .leque .carta:last-child { left: 46px; top: 14px; transform: rotate(10deg); }
+  .mais-ex { margin-top: 12px; }
+
+  /* ---------- aprender ---------- */
+  .ref { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; padding: 10px 14px; font-weight: 600; }
+  .ref .r-tit { color: var(--ouro); font-size: .82rem; line-height: 1.15; }
+  .ref span:not(.r-tit) { white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+  .ref .div { width: 1px; align-self: stretch; background: var(--linha-fraca); }
+
+  .kicker { color: var(--ouro); font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; margin: 6px 0 0; font-weight: 700; }
+  .texto p { margin: 0 0 12px; font-size: 1rem; line-height: 1.62; }
+  .texto h3 { font: 700 1.15rem var(--serif); color: var(--creme); margin: 22px 0 8px; }
+  .texto b { color: var(--creme); }
+  .texto .fila { margin: 12px 0 16px; }
+  .texto ul { padding-left: 20px; margin: 0 0 12px; }
+  .texto li { margin: 5px 0; line-height: 1.5; }
+  .caixa { border-left: 3px solid var(--ouro); background: rgba(0,0,0,.22); padding: 10px 14px; border-radius: 0 10px 10px 0; margin: 14px 0; }
+  .grupos { display: grid; gap: 10px; margin: 12px 0 16px; }
+  .grupo { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 4px 10px; padding: 10px 12px; }
+  .grupo .v { grid-row: span 2; font: 800 1.4rem var(--serif); text-align: center; color: var(--creme); }
+  .grupo .v.mais { color: var(--ok); } .grupo .v.menos { color: var(--erro); }
+  .grupo span { font-size: .85rem; color: var(--apagado); }
+  .grupo .fila { justify-content: flex-start; margin: 0; gap: 4px; }
+  .tabela-wrap { overflow-x: auto; margin: 10px 0 14px; -webkit-overflow-scrolling: touch; }
+  table.est { border-collapse: separate; border-spacing: 2px; font-size: .7rem; width: 100%; min-width: 350px; }
+  table.est th { font-weight: 700; color: var(--creme); padding: 4px 3px; white-space: nowrap; }
+  table.est tbody th { text-align: left; }
+  table.est td { text-align: center; padding: 5px 0; border-radius: 4px; font-weight: 700; }
+  table.est tr.secao th { text-align: left; color: var(--ouro); padding-top: 10px; font-size: .75rem; }
+  .a-H { background: #7f2a2a; color: #ffe1dc; } .a-S { background: #c9a548; color: #2b1d05; }
+  .a-D { background: #2f7d4f; color: #e6ffef; } .a-P { background: #2c5a9a; color: #e3eeff; }
+  .legenda { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .8rem; margin: 6px 0; }
+  .legenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .legenda i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+  table.desv { border-collapse: collapse; width: 100%; font-size: .85rem; min-width: 320px; }
+  table.desv th { text-align: left; color: var(--ouro); font-weight: 600; padding: 6px; border-bottom: 1px solid var(--linha); font-size: .78rem; }
+  table.desv td { padding: 7px 6px; border-bottom: 1px solid var(--linha-fraca); }
+  table.desv td:last-child { font-weight: 700; color: var(--creme); font-variant-numeric: lining-nums tabular-nums; }
+
+  .quiz .q { margin: 12px 0 16px; }
+  .quiz .q > p { font-weight: 600; margin: 0 0 8px; color: var(--creme); }
+  .opts { display: grid; gap: 8px; }
+  .opts .btn { justify-content: flex-start; text-align: left; min-height: 46px; font-weight: 500; font-size: .98rem; padding: 8px 14px; }
+  .exp { font-size: .9rem; color: var(--apagado); margin: 8px 0 0; }
+
+  /* ---------- exercícios ---------- */
+  .palco { min-height: 190px; display: grid; place-items: center; margin: 14px 0 6px; }
+  .pergunta { font: 700 1.4rem/1.2 var(--serif); text-align: center; color: var(--creme); margin: 6px 0; }
+  .dica { display: flex; align-items: center; justify-content: center; gap: 6px; width: fit-content; max-width: 100%; margin: 0 auto 4px;
+    padding: 4px 12px; border: 1px solid var(--linha); border-radius: 99px; font-size: .82rem; color: var(--apagado); text-align: center; }
+  .dica svg { width: 14px; height: 14px; color: var(--ouro); flex: none; }
+  .retorno { min-height: 1.5em; text-align: center; font-weight: 600; margin: 6px 0; }
+  .retorno.ok { color: var(--ok); } .retorno.erro { color: var(--erro); }
+  .controles { display: grid; gap: 10px; }
+  .controles .btn.largo { margin: 4px 0 0; }
+  .passo { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; gap: 10px; width: 100%; max-width: 260px; margin: 4px auto 0; }
+  .passo .pm { height: 48px; border-radius: 10px; border: 1px solid var(--linha); cursor: pointer;
+    background: linear-gradient(180deg, rgba(227,196,119,.16), rgba(0,0,0,.2)); color: var(--ouro); font: 500 1.8rem/1 var(--sans); }
+  .passo .pm:active { transform: translateY(1px); }
+  .passo output { text-align: center; font: 700 2rem/48px var(--serif); color: var(--creme); border-bottom: 1px solid var(--linha-fraca); font-variant-numeric: lining-nums tabular-nums; }
+  .passo.pequeno { grid-template-columns: 34px 50px 34px; gap: 6px; margin: 4px 0 0; }
+  .passo.pequeno .pm { height: 34px; font-size: 1.3rem; }
+  .passo.pequeno output { font-size: 1.3rem; line-height: 34px; }
+  .rodape-ex { display: flex; justify-content: space-around; align-items: center; padding: 12px 4px 0; margin-top: 14px;
+    border-top: 1px solid var(--linha-fraca); color: var(--creme); font-size: .95rem; }
+  .rodape-ex span { display: inline-flex; align-items: center; gap: 8px; }
+  .rodape-ex svg { width: 20px; height: 20px; color: var(--ouro); }
+  .rodape-ex b { font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+  .rodape-ex .sep { width: 1px; height: 24px; background: var(--linha-fraca); }
+  .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .quatro, .grade-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .chip { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 2px; border-radius: 12px; cursor: pointer;
+    border: 1px solid var(--linha); background: rgba(0,0,0,.18); color: var(--creme); font: 600 .9rem var(--sans); }
+  .chip small { color: var(--apagado); font-size: .75rem; font-weight: 500; }
+  .chip.on { border-color: var(--ouro); background: rgba(227,196,119,.16); box-shadow: 0 0 0 1px var(--ouro); }
+  .monte { position: relative; }
+  .cv-palco { display: flex; align-items: center; justify-content: center; gap: 28px; }
+  .cc { text-align: center; }
+  .cc small { display: block; color: var(--apagado); font-size: .85rem; }
+  .cc b { font: 800 3rem/1.1 var(--serif); color: var(--creme); }
+  .bandeja-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .bandeja-wrap small { color: var(--apagado); font-size: .75rem; text-align: center; line-height: 1.2; }
+  .bandeja { position: relative; width: 66px; height: 156px; border: 2px solid rgba(227,196,119,.6); border-top: 0;
+    border-radius: 0 0 8px 8px; background: rgba(0,0,0,.28); }
+  .bandeja .marca-b { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed rgba(227,196,119,.35); }
+  .bandeja .marca-b em { position: absolute; right: calc(100% + 6px); top: -.6em; font: 600 .7rem var(--sans); font-style: normal; color: var(--apagado); }
+  .bandeja .pilha { position: absolute; left: 5px; right: 5px; bottom: 4px; border-radius: 2px;
+    background: repeating-linear-gradient(0deg, #f4ecda 0 2px, #cfc4ab 2px 3px); box-shadow: 0 0 0 1px rgba(0,0,0,.2); }
+  .duelo { display: grid; gap: 14px; justify-items: center; }
+  .duelo > div { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .pilula { display: inline-block; border: 1px solid var(--linha); border-radius: 99px; padding: 3px 11px; font-size: .8rem;
+    background: rgba(0,0,0,.22); color: var(--creme); white-space: nowrap; }
+
+  /* ---------- resultado ---------- */
+  .louros { display: flex; align-items: center; justify-content: center; gap: 2px; margin: 0; }
+  .louros svg { width: 60px; height: 92px; color: var(--ouro); flex: none; }
+  .louros svg.dir { transform: scaleX(-1); }
+  .louros .num { text-align: center; min-width: 140px; }
+  .louros .num b { display: block; font: 800 3.4rem/1 var(--serif); color: var(--creme); }
+  .louros .num span { color: var(--creme); font-size: 1.05rem; }
+  .tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .tres .cartao { text-align: center; padding: 10px 6px; }
+  .tres svg { width: 20px; height: 20px; color: var(--ouro); }
+  .tres small { display: block; font-size: .8rem; color: var(--creme); }
+  .tres b { font: 700 1.35rem/1.2 var(--serif); color: var(--creme); }
+  .msg-final { display: flex; gap: 12px; align-items: center; }
+  .msg-final b { display: block; font: 700 1.25rem var(--serif); color: var(--creme); }
+  .msg-final small { color: var(--apagado); }
+  .grafico { width: 100%; height: auto; display: block; }
+  .grafico .gl { stroke: rgba(227,196,119,.18); stroke-width: 1; }
+  .grafico .gt { fill: #c9d3c4; font: 500 10px var(--sans); }
+  .botoes-fim { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; margin-top: 14px; }
+  .erros { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
+  .erros li { padding: 8px 12px; border-radius: 10px; background: rgba(0,0,0,.22); border-left: 3px solid var(--erro); font-size: .9rem; }
+
+  /* ---------- mesa ---------- */
+  .mesa { position: relative; margin: 10px -4px 12px; padding: 12px 8px 26px; min-height: 320px;
+    border-radius: 22px 22px 48% 48% / 22px 22px 24% 24%;
+    background: radial-gradient(100% 80% at 50% 25%, #23885a 0%, #146140 50%, #0c4a2f 100%);
+    border: 2px solid rgba(227,196,119,.35); border-bottom: 12px solid #6e4524;
+    box-shadow: inset 0 0 50px rgba(0,0,0,.45), 0 3px 0 #3b220f, 0 14px 26px rgba(0,0,0,.45);
+    display: flex; flex-direction: column; justify-content: space-between; }
+  .lm { display: grid; grid-template-columns: 62px 1fr 46px; align-items: center; gap: 4px; min-height: 104px; }
+  .lm .pilula { justify-self: start; }
+  .lm .cartas { display: flex; justify-content: center; align-items: center; gap: 6px; }
+  .lm .cartas.muitas .carta + .carta { margin-left: calc(var(--w) * -.42); }
+  .arco { display: block; width: 100%; height: auto; margin: -6px 0; }
+  .arco text { font: 700 10px var(--serif); letter-spacing: 2.2px; fill: rgba(243,217,143,.85); }
+  .total { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--linha);
+    background: rgba(0,0,0,.28); font: 700 1rem var(--sans); color: var(--creme); font-variant-numeric: lining-nums tabular-nums; }
+  .total.pq { font-size: .78rem; }
+  .total.estouro { border-color: var(--erro); color: var(--erro); }
+  .total:empty { visibility: hidden; }
+  .maos { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+  .mao { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px; border-radius: 10px; border: 1px solid transparent; }
+  .mao.ativa { border-color: var(--ouro); background: rgba(227,196,119,.12); }
+  .mini-total { font-size: .72rem; color: var(--creme); background: rgba(0,0,0,.3); border-radius: 99px; padding: 1px 8px; white-space: nowrap; }
+  .aguarda { text-align: center; color: rgba(243,217,143,.75); font: 600 1rem var(--serif); font-style: italic; }
+  .painel-mesa { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; }
+  .painel-mesa small { display: block; font-size: .75rem; color: var(--apagado); }
+  .fichas { display: flex; align-items: center; gap: 10px; }
+  .fichas svg { width: 34px; height: 34px; color: var(--ouro); flex: none; }
+  .fichas b { font: 700 1.25rem var(--serif); color: var(--creme); font-variant-numeric: lining-nums tabular-nums; }
+  .minha { text-align: center; border-left: 1px solid var(--linha-fraca); padding-left: 12px; }
+  .msg-mesa { min-height: 1.5em; text-align: center; margin: 8px 0; }
+  .msg-mesa .res { display: block; font: 700 1.12rem var(--serif); color: var(--creme); }
+  .msg-mesa .aviso { display: block; margin-top: 4px; font-size: .86rem; color: var(--aviso); }
+  .pergunta-mesa { text-align: center; margin: 0 0 10px; color: var(--creme); font-weight: 600; }
+  .aposta-linha { display: flex; align-items: baseline; justify-content: center; gap: 10px; margin-bottom: 10px; color: var(--apagado); }
+  .aposta-linha b { font: 700 1.5rem var(--serif); color: var(--creme); font-variant-numeric: lining-nums tabular-nums; }
+  .fichas-btn { display: flex; justify-content: center; gap: 12px; margin-bottom: 4px; }
+  .ficha { --cor: #222; width: 58px; height: 58px; border-radius: 50%; font: 800 1rem var(--sans); color: #fff; cursor: pointer;
+    border: 4px dashed rgba(255,255,255,.75); background: var(--cor); box-shadow: 0 0 0 3px var(--cor), 0 5px 10px rgba(0,0,0,.45); }
+  .ficha:active { transform: translateY(2px); }
+  .f10 { --cor: #2c5fa8; } .f25 { --cor: #1f8a4c; } .f50 { --cor: #b5342b; } .f100 { --cor: #1c1c1c; }
+  .linha-ajuda { display: flex; justify-content: flex-end; margin-top: 12px; }
+  .chave { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: .92rem; color: var(--creme); position: relative; }
+  .chave input { position: absolute; opacity: 0; pointer-events: none; }
+  .trilho { width: 44px; height: 26px; border-radius: 99px; background: rgba(0,0,0,.4); border: 1px solid var(--linha); position: relative; transition: background .2s; }
+  .trilho::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #d9d2bf; transition: transform .2s; }
+  .chave input:checked + .trilho { background: linear-gradient(180deg, #f3d98f, #c49436); }
+  .chave input:checked + .trilho::after { transform: translateX(18px); background: #fff; }
+  .chave input:focus-visible + .trilho { outline: 2px solid var(--ouro); outline-offset: 2px; }
+  .ajuda-box { margin-top: 10px; padding: 12px 14px; }
+  .ajuda-box .nums { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; gap: 6px; }
+  .ajuda-box small { display: block; color: var(--apagado); font-size: .75rem; }
+  .ajuda-box .nums b { font: 700 1.2rem var(--serif); color: var(--creme); }
+  .ajuda-box .jogada { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--linha-fraca); text-align: center; }
+  .ajuda-box .jogada b { color: var(--ouro-claro); }
+  .ajuda-box .desvio { display: block; font-size: .8rem; color: var(--aviso); margin-top: 2px; }
+  .overlay { position: fixed; inset: 0; z-index: 30; background: rgba(2,15,9,.72); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+    display: grid; place-items: center; padding: 16px; }
+  .modal { width: 100%; max-width: 360px; text-align: center; background: linear-gradient(180deg, #15583b, #0a3a24); padding: 20px 18px; }
+  .modal h2 { font: 700 1.5rem var(--serif); color: var(--creme); margin: 0 0 6px; }
+  .modal p { margin: 0 0 8px; }
+
+  /* ---------- perfil ---------- */
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--linha); border-radius: 10px; overflow: hidden; margin: 8px 0 14px; }
+  .seg button { background: transparent; border: 0; color: var(--creme); padding: 9px; font: 600 .95rem var(--sans); cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--linha-fraca); }
+  .seg button[aria-selected="true"] { background: linear-gradient(180deg, #f3d98f, #c49436); color: #2b1d05; }
+  .prec-linha { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+  .prec-linha span { font-weight: 600; color: var(--creme); }
+  .prec-linha b { font: 800 2.4rem/1 var(--serif); color: var(--creme); }
+  .delta { border: 1px solid var(--linha); border-radius: 99px; padding: 2px 10px; font-size: .8rem; color: var(--ouro); font-weight: 600; }
+  .delta.neg { color: var(--erro); border-color: rgba(255,154,143,.5); }
+  .hab { margin: 4px 0 12px; }
+  .hab:last-child { margin-bottom: 2px; }
+  .hab-top { display: flex; justify-content: space-between; font-size: .9rem; margin-bottom: 5px; color: var(--creme); }
+  .hab-top b { font-variant-numeric: lining-nums tabular-nums; }
+  .confirma { margin-top: -4px; text-align: center; }
+  .confirma p { margin: 0 0 10px; }
+
+  /* ---------- abas ---------- */
+  .abas { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding-bottom: env(safe-area-inset-bottom);
+    background: linear-gradient(180deg, #0b3f27, #052616); border-top: 1px solid var(--linha); }
+  .abas .in { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); height: var(--abas); }
+  .abas a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #c9d3c4;
+    text-decoration: none; font-size: .75rem; font-weight: 500; }
+  .abas a svg { width: 24px; height: 24px; }
+  .abas a.on { color: var(--ouro); font-weight: 700; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(var(--abas) + 18px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    z-index: 40; background: #f3e2b0; color: #2b1d05; padding: 10px 16px; border-radius: 12px; font-weight: 600;
+    box-shadow: 0 8px 20px rgba(0,0,0,.4); width: max-content; max-width: calc(100% - 32px); text-align: center; }
+
+  :focus-visible { outline: 2px solid var(--ouro); outline-offset: 2px; }
+  @media (max-width: 370px) {
+    .titulo { font-size: 1.65rem; }
+    .ficha { width: 52px; height: 52px; }
+    .lm { grid-template-columns: 54px 1fr 42px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="fundo" aria-hidden="true"></div>
+<div class="app">
+  <header class="topo">
+    <div id="topoEsq"></div>
+    <div class="marca"><span>♠&#xFE0E;</span>COUNT<span>♠&#xFE0E;</span></div>
+    <a href="#/perfil" aria-label="Sua evolução" id="topoDir"></a>
+  </header>
+  <main id="tela"></main>
+</div>
+<nav class="abas" aria-label="Seções">
+  <div class="in" id="abas"></div>
+</nav>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+'use strict';
+// =====================================================================
+// Utilidades
+// =====================================================================
+const $ = s => document.querySelector(s);
+const tela = $('#tela');
+const PFX = 'count:';
+const le = (k, pad) => { try { const v = localStorage.getItem(PFX + k); return v === null ? pad : JSON.parse(v); } catch { return pad; } };
+const grava = (k, v) => { try { localStorage.setItem(PFX + k, JSON.stringify(v)); } catch {} };
+const apagaTudo = () => { try { Object.keys(localStorage).filter(k => k.startsWith(PFX)).forEach(k => localStorage.removeItem(k)); } catch {} };
+
+const sinal = n => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0';
+const fmt = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+const fmtNum = (x, dec = 1) => (x < 0 ? '−' : '') + Math.abs(x).toFixed(dec).replace('.', ',');
+const decks = x => fmtNum(x, x % 1 ? 1 : 0);
+const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const embaralha = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+const mmss = ms => { const s = Math.floor(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+const dataKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const hoje = () => dataKey(new Date());
+const duracao = ms => { const m = Math.round(ms / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`; };
+
+// timers que morrem ao trocar de tela
+let timers = [], intervalos = [], geracao = 0;
+const depois = (fn, ms) => { const g = geracao; const t = setTimeout(() => { if (g === geracao) fn(); }, ms); timers.push(t); return t; };
+const cada = (fn, ms) => { const t = setInterval(fn, ms); intervalos.push(t); return t; };
+const espera = ms => new Promise(r => setTimeout(r, ms));
+function limparTimers() { timers.forEach(clearTimeout); intervalos.forEach(clearInterval); timers = []; intervalos = []; geracao++; M.tok++; }
+
+function toast(txt) {
+  const t = $('#toast'); t.textContent = txt; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2400);
+}
+
+// ícones
+const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I = {
+  casa: ic('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'),
+  livro: ic('<path d="M2 5c3-1 6-1 10 1 4-2 7-2 10-1v14c-3-1-6-1-10 1-4-2-7-2-10-1z"/><path d="M12 6v14"/>'),
+  espada: ic('<path d="M12 3c-2.5 3.5-7 6-7 10a3.5 3.5 0 0 0 6 2.4L10 20h4l-1-4.6A3.5 3.5 0 0 0 19 13c0-4-4.5-6.5-7-10z"/>'),
+  pessoa: ic('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'),
+  barras: ic('<path d="M5 20v-7M10 20V7M15 20v-9M20 20V4" stroke-width="2.4"/>'),
+  voltar: ic('<path d="M15 5l-7 7 7 7"/>'),
+  seta: ic('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+  chev: ic('<path d="M9 6l6 6-6 6"/>').replace('<svg ', '<svg class="chev" '),
+  check: ic('<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="2.4"/>'),
+  play: ic('<path d="M9 6v12l9-6z" fill="currentColor"/>'),
+  cadeado: ic('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+  relogio: ic('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>'),
+  chama: ic('<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 1-6 1-9z"/>'),
+  estrela: ic('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'),
+  alvo: ic('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'),
+  calendario: ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+  ficha: ic('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'),
+  info: ic('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
+};
+
+// =====================================================================
+// Cartas
+// =====================================================================
+const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const NAIPES = ['s', 'h', 'd', 'c'];
+const SIMB = { s: '♠︎', h: '♥︎', d: '♦︎', c: '♣︎' };
+let cid = 0;
+const nova = (r, n) => ({ r, n, id: ++cid });
+const cartaAleatoria = () => nova(pick(RANKS), pick(NAIPES));
+const baralhos = (q = 1) => { const out = []; for (let k = 0; k < q; k++) for (const n of NAIPES) for (const r of RANKS) out.push(nova(r, n)); return out; };
+const valorBJ = r => r === 'A' ? 11 : (r === '10' || r === 'J' || r === 'Q' || r === 'K') ? 10 : +r;
+const hilo = c => { const v = valorBJ(c.r); return v <= 6 ? 1 : v >= 10 ? -1 : 0; };
+const nomeCurto = c => c.r + SIMB[c.n];
+const nomeUp = r => r === 'A' ? 'Ás' : r;
+
+function total(cartas) {
+  let t = 0, ases = 0;
+  for (const c of cartas) { t += valorBJ(c.r); if (c.r === 'A') ases++; }
+  while (t > 21 && ases) { t -= 10; ases--; }
+  return { t, macia: ases > 0 };
+}
+const ehBJ = cartas => cartas.length === 2 && total(cartas).t === 21;
+const ehPar = cartas => cartas.length === 2 && valorBJ(cartas[0].r) === valorBJ(cartas[1].r);
+const txtTotal = cartas => { const { t, macia } = total(cartas); return macia && t < 21 ? `${t - 10}/${t}` : String(t); };
+
+function cartaHTML(c, o = {}) {
+  const w = o.w || 64, cls = o.cls || '';
+  const st = `--w:${w}px${o.atraso ? `;animation-delay:${o.atraso}ms` : ''}`;
+  if (o.verso || !c) return `<div class="carta verso ${cls}" style="${st}" aria-label="carta virada"></div>`;
+  const s = SIMB[c.n], verm = c.n === 'h' || c.n === 'd';
+  return `<div class="carta ${verm ? 'verm' : ''} ${cls}" style="${st}" aria-label="${c.r} de ${{ s: 'espadas', h: 'copas', d: 'ouros', c: 'paus' }[c.n]}"><span class="canto">${c.r}<i>${s}</i></span><span class="meio">${s}</span></div>`;
+}
+// "5h Ks 10d" -> fileira de cartas (para as lições)
+const parse = str => str.trim().split(/\s+/).map(t => nova(t.slice(0, -1), t.slice(-1)));
+const cs = (str, w = 44) => `<div class="fila junta">${parse(str).map(c => cartaHTML(c, { w })).join('')}</div>`;
+const csv = (str, w = 44) => `<div class="fila junta">${parse(str).map(c => `<div class="com-valor">${cartaHTML(c, { w })}<b>${sinal(hilo(c))}</b></div>`).join('')}</div>`;
+
+// =====================================================================
+// Estratégia básica (6 baralhos, dealer para no 17 macio, dobra após dividir)
+// =====================================================================
+const NOME = { H: 'Pedir', S: 'Parar', D: 'Dobrar', P: 'Dividir' };
+const ABREV = { H: 'Ped', S: 'Par', D: 'Dob', P: 'Div' };
+
+function basica(cartas, up, { podeDobrar = true, podeDividir = true } = {}) {
+  const d = valorBJ(up);
+  if (podeDividir && ehPar(cartas)) {
+    const v = valorBJ(cartas[0].r);
+    const p = { 11: 'P', 10: 'S', 9: [7, 10, 11].includes(d) ? 'S' : 'P', 8: 'P', 7: d <= 7 ? 'P' : 'H',
+      6: d <= 6 ? 'P' : 'H', 4: (d === 5 || d === 6) ? 'P' : 'H', 3: d <= 7 ? 'P' : 'H', 2: d <= 7 ? 'P' : 'H' }[v];
+    if (p) return p;
+  }
+  const { t, macia } = total(cartas);
+  let a;
+  if (macia) {
+    if (t >= 19) a = 'S';
+    else if (t === 18) a = (d >= 3 && d <= 6) ? 'Ds' : d <= 8 ? 'S' : 'H';
+    else if (t === 17) a = (d >= 3 && d <= 6) ? 'D' : 'H';
+    else if (t >= 15) a = (d >= 4 && d <= 6) ? 'D' : 'H';
+    else if (t >= 13) a = (d >= 5 && d <= 6) ? 'D' : 'H';
+    else a = 'H';
+  } else {
+    if (t >= 17) a = 'S';
+    else if (t >= 13) a = d <= 6 ? 'S' : 'H';
+    else if (t === 12) a = (d >= 4 && d <= 6) ? 'S' : 'H';
+    else if (t === 11) a = d <= 10 ? 'D' : 'H';
+    else if (t === 10) a = d <= 9 ? 'D' : 'H';
+    else if (t === 9) a = (d >= 3 && d <= 6) ? 'D' : 'H';
+    else a = 'H';
+  }
+  if (a === 'Ds') return podeDobrar ? 'D' : 'S';
+  if (a === 'D') return podeDobrar ? 'D' : 'H';
+  return a;
+}
+
+// desvios mais importantes ("Illustrious 18"): com verdadeira >= min faça "sim", abaixo faça "nao"
+const DESVIOS = [
+  { t: 16, d: 10, min: 0, sim: 'S', nao: 'H' },
+  { t: 15, d: 10, min: 4, sim: 'S', nao: 'H' },
+  { t: 10, d: 10, min: 4, sim: 'D', nao: 'H' },
+  { t: 12, d: 3, min: 2, sim: 'S', nao: 'H' },
+  { t: 12, d: 2, min: 3, sim: 'S', nao: 'H' },
+  { t: 11, d: 11, min: 1, sim: 'D', nao: 'H' },
+  { t: 9, d: 2, min: 1, sim: 'D', nao: 'H' },
+  { t: 10, d: 11, min: 4, sim: 'D', nao: 'H' },
+  { t: 9, d: 7, min: 3, sim: 'D', nao: 'H' },
+  { t: 16, d: 9, min: 5, sim: 'S', nao: 'H' },
+  { t: 13, d: 2, min: -1, sim: 'S', nao: 'H' },
+  { t: 12, d: 4, min: 0, sim: 'S', nao: 'H' },
+  { t: 12, d: 5, min: -2, sim: 'S', nao: 'H' },
+  { t: 12, d: 6, min: -1, sim: 'S', nao: 'H' },
+  { t: 13, d: 3, min: -2, sim: 'S', nao: 'H' },
+];
+
+function jogadaCerta(cartas, up, op, tc) {
+  const base = basica(cartas, up, op);
+  const d = valorBJ(up), { t, macia } = total(cartas);
+  if (op.podeDividir && ehPar(cartas) && valorBJ(cartas[0].r) === 10) {
+    const lim = d === 5 ? 5 : d === 6 ? 4 : null;
+    if (lim !== null && tc >= lim) return { a: 'P', desvio: `dividir 10 contra ${d} com verdadeira ≥ ${sinal(lim)}` };
+    return { a: base };
+  }
+  if (macia || base === 'P') return { a: base };
+  const dv = DESVIOS.find(x => x.t === t && x.d === d);
+  if (!dv) return { a: base };
+  let a = tc >= dv.min ? dv.sim : dv.nao;
+  if (a === 'D' && !op.podeDobrar) a = 'H';
+  if (a === base) return { a };
+  const quando = tc >= dv.min ? `verdadeira ≥ ${sinal(dv.min)}` : `verdadeira abaixo de ${sinal(dv.min)}`;
+  return { a, desvio: `${NOME[a].toLowerCase()} ${t} contra ${nomeUp(up)} com ${quando}` };
+}
+
+function descMao(cartas) {
+  if (ehPar(cartas)) return `Par de ${cartas[0].r === 'A' ? 'Ases' : valorBJ(cartas[0].r) === 10 ? '10' : cartas[0].r}`;
+  const { t, macia } = total(cartas);
+  return macia ? `${t} macio` : `${t} duro`;
+}
+
+// =====================================================================
+// Sessões e estatísticas
+// =====================================================================
+function novaSessao(tipo) {
+  return { id: Date.now() + Math.random(), t: Date.now(), tipo, acertos: 0, total: 0, seq: 0, melhorSeq: 0, erros: [], curva: [], ms: 0, inicio: performance.now() };
+}
+function marcar(s, ok, erro) {
+  s.total++;
+  if (ok) { s.acertos++; s.seq++; s.melhorSeq = Math.max(s.melhorSeq, s.seq); }
+  else { s.seq = 0; if (erro && s.erros.length < 60) s.erros.push(erro); }
+  s.curva.push(Math.round(100 * s.acertos / s.total));
+  if (s.curva.length > 200) s.curva.shift();
+}
+function salvarSessao(s) {
+  s.ms = performance.now() - s.inicio;
+  const lista = le('sessoes', []).filter(x => x.id !== s.id);
+  lista.push({ id: s.id, t: s.t, tipo: s.tipo, acertos: s.acertos, total: s.total, ms: Math.round(s.ms), melhorSeq: s.melhorSeq });
+  grava('sessoes', lista.slice(-500));
+  marcarDia();
+}
+function marcarDia() {
+  const d = le('dias', []), h = hoje();
+  if (d[d.length - 1] !== h) { d.push(h); grava('dias', d.slice(-400)); }
+}
+function diasSeguidos() {
+  const set = new Set(le('dias', []));
+  const dt = new Date(); let n = 0;
+  if (!set.has(dataKey(dt))) dt.setDate(dt.getDate() - 1);
+  while (set.has(dataKey(dt))) { n++; dt.setDate(dt.getDate() - 1); }
+  return n;
+}
+const precisao = lista => { const t = lista.reduce((a, s) => a + s.total, 0); return t ? Math.round(100 * lista.reduce((a, s) => a + s.acertos, 0) / t) : null; };
+const precTipo = tipo => precisao(le('sessoes', []).filter(s => s.tipo === tipo).slice(-5));
+
+// gráfico de linha em SVG
+function grafico(vals, labels, alt = 150) {
+  const nums = vals.filter(v => v != null);
+  if (!nums.length) return `<p class="vazio">Ainda sem dados neste período. Faça um exercício para ver sua evolução aqui.</p>`;
+  const W = 320, H = alt, pl = 36, pr = 12, pt = 10, pb = labels ? 24 : 8;
+  const ymin = Math.max(0, Math.min(70, Math.floor((Math.min(...nums) - 5) / 10) * 10)), ymax = 100;
+  const passoY = ymax - ymin <= 30 ? 5 : ymax - ymin <= 60 ? 10 : 20;
+  const n = vals.length;
+  const X = i => n === 1 ? (pl + W - pr) / 2 : pl + i * (W - pl - pr) / (n - 1);
+  const Y = v => pt + (ymax - v) * (H - pt - pb) / (ymax - ymin);
+  let g = '';
+  for (let y = ymin; y <= ymax; y += passoY)
+    g += `<line class="gl" x1="${pl}" x2="${W - pr}" y1="${Y(y).toFixed(1)}" y2="${Y(y).toFixed(1)}"/><text class="gt" x="${pl - 6}" y="${(Y(y) + 3.5).toFixed(1)}" text-anchor="end">${y}%</text>`;
+  const pts = vals.map((v, i) => v == null ? null : [X(i), Y(v)]).filter(Boolean);
+  const linha = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+  const area = pts.length > 1 ? `${linha} L${pts.at(-1)[0].toFixed(1)} ${H - pb} L${pts[0][0].toFixed(1)} ${H - pb} Z` : '';
+  let lb = '';
+  if (labels) labels.forEach((t, i) => { if (t !== '') lb += `<text class="gt" x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${t}</text>`; });
+  const bolas = pts.length <= 31 ? pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.4" fill="#f3d98f" stroke="#0a3a24" stroke-width="1.5"/>`).join('') : '';
+  return `<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de precisão">
+    <defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3c477" stop-opacity=".32"/><stop offset="1" stop-color="#e3c477" stop-opacity="0"/></linearGradient></defs>
+    ${g}${area ? `<path d="${area}" fill="url(#ga)"/>` : ''}<path d="${linha}" fill="none" stroke="#e3c477" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>${bolas}${lb}</svg>`;
+}
+
+// =====================================================================
+// Lições
+// =====================================================================
+function tabelaEstrategia() {
+  const ups = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'A'];
+  const C = s => s.split(' ').map(r => ({ r, n: 's' }));
+  const lin = (rot, cartas) => `<tr><th>${rot}</th>${ups.map(u => { const a = basica(C(cartas), u); return `<td class="a-${a}">${ABREV[a]}</td>`; }).join('')}</tr>`;
+  const duras = [['17+', '10 7'], ['16', '10 6'], ['15', '10 5'], ['14', '10 4'], ['13', '10 3'], ['12', '10 2'], ['11', '9 2'], ['10', '8 2'], ['9', '7 2'], ['≤8', '6 2']];
+  return `<div class="legenda">${['H', 'S', 'D', 'P'].map(a => `<span><i class="a-${a}"></i>${ABREV[a]} = ${NOME[a]}</span>`).join('')}</div>
+  <div class="tabela-wrap"><table class="est">
+    <thead><tr><th>Você ↓ · Dealer →</th>${ups.map(u => `<th>${u}</th>`).join('')}</tr></thead>
+    <tbody>
+      <tr class="secao"><th colspan="11">Mãos duras (sem Ás valendo 11)</th></tr>${duras.map(([r, c]) => lin(r, c)).join('')}
+      <tr class="secao"><th colspan="11">Mãos macias (Ás valendo 11)</th></tr>${['9', '8', '7', '6', '5', '4', '3', '2'].map(x => lin('A,' + x, 'A ' + x)).join('')}
+      <tr class="secao"><th colspan="11">Pares</th></tr>${['A', '10', '9', '8', '7', '6', '5', '4', '3', '2'].map(x => lin(x + ',' + x, x + ' ' + x)).join('')}
+    </tbody></table></div>`;
+}
+function tabelaDesvios() {
+  const rows = [['Seguro', 'Ás', 'Fazer seguro', '+3'],
+    ...DESVIOS.map(d => [`${d.t} duro`, d.d === 11 ? 'Ás' : String(d.d), NOME[d.sim], sinal(d.min)]),
+    ['Par de 10', '5', 'Dividir', '+5'], ['Par de 10', '6', 'Dividir', '+4']];
+  return `<div class="tabela-wrap"><table class="desv"><thead><tr><th>Sua mão</th><th>Dealer</th><th>Faça</th><th>Verdadeira ≥</th></tr></thead>
+    <tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+const L = [
+  {
+    titulo: 'Por que contar funciona', sub: 'A ideia por trás de tudo',
+    corpo: () => `
+      <p>O blackjack tem <b>memória</b>. As cartas que já saíram não voltam ao jogo até o sapato ser embaralhado. Então, a cada mão, o que sobra no sapato muda — às vezes a seu favor, às vezes contra.</p>
+      <p>Jogando perfeitamente, a casa tem uma vantagem pequena, perto de <b>0,5%</b>. Mas essa vantagem não é fixa: ela depende das cartas que ainda faltam sair.</p>
+      <h3>Quando sobram muitas cartas altas</h3>
+      ${cs('10s Kh As Qd Jc')}
+      <ul>
+        <li>Saem mais <b>blackjacks</b> — e o seu é pago 3 para 2.</li>
+        <li>Dobrar com 10 ou 11 dá certo com mais frequência.</li>
+        <li>O dealer é obrigado a pedir até 17, então <b>estoura mais</b>.</li>
+      </ul>
+      <h3>Quando sobram muitas cartas baixas</h3>
+      ${cs('2c 3d 4h 5s 6d')}
+      <p>O dealer quase não estoura, e a vantagem da casa aumenta.</p>
+      <div class="caixa">Contar cartas é só um jeito simples de saber se o que sobrou é <b>rico em cartas altas</b> (bom para você) ou <b>em cartas baixas</b> (ruim). Você não decora cartas: só mantém uma soma de cabeça.</div>`,
+    quiz: [
+      { p: 'Que tipo de sapato favorece o jogador?', o: ['Rico em cartas altas (10 a Ás)', 'Rico em cartas baixas (2 a 6)', 'Tanto faz'], c: 0, e: 'Com mais cartas altas, saem mais blackjacks e o dealer estoura mais.' },
+      { p: 'Por que muitas cartas altas ajudam você?', o: ['O cassino paga em dobro', 'Mais blackjacks para você e o dealer estoura mais', 'Cartas altas valem mais fichas'], c: 1, e: 'O dealer precisa pedir até 17; com o sapato cheio de 10, ele estoura mais.' },
+    ],
+  },
+  {
+    titulo: 'O valor das cartas', sub: 'Entenda como cada carta conta no Hi-Lo',
+    corpo: () => `
+      <p>No sistema <b>Hi-Lo</b> (alto-baixo), cada carta recebe um de três valores. É o sistema mais usado no mundo: simples e eficiente.</p>
+      <div class="grupos">
+        <div class="cartao grupo"><b class="v mais">+1</b><span>Cartas baixas: 2, 3, 4, 5, 6</span>${cs('2s 3h 4c 5d 6s', 34)}</div>
+        <div class="cartao grupo"><b class="v">0</b><span>Neutras: 7, 8, 9</span>${cs('7h 8c 9d', 34)}</div>
+        <div class="cartao grupo"><b class="v menos">−1</b><span>Altas: 10, J, Q, K, Ás</span>${cs('10s Jh Qc Kd As', 34)}</div>
+      </div>
+      <h3>Por que esse sinal?</h3>
+      <p>Quando sai uma carta <b>baixa</b>, o que sobrou no sapato ficou <b>melhor</b> para você — por isso +1. Quando sai uma <b>alta</b>, ficou pior: −1.</p>
+      <h3>Um sistema balanceado</h3>
+      <p>São 5 tipos de carta valendo +1 e 5 valendo −1, cada um com 4 naipes: +20 e −20. Por isso <b>um baralho inteiro soma 0</b>.</p>
+      <div class="caixa">Teste de ouro: conte um baralho inteiro. Se terminar em 0, você contou certo. O exercício "Baralho corrido" treina exatamente isso.</div>`,
+    quiz: [
+      { p: 'Quanto vale um 6?', o: ['+1', '0', '−1'], c: 0, e: '2 a 6 valem +1.' },
+      { p: 'E um Ás?', o: ['+1', '0', '−1'], c: 2, e: '10, J, Q, K e Ás valem −1.' },
+      { p: 'Quanto soma um baralho completo?', o: ['+4', '0', '−4'], c: 1, e: '+20 das baixas e −20 das altas: dá zero.' },
+    ],
+  },
+  {
+    titulo: 'Contagem corrente', sub: 'Mantenha a soma durante o jogo',
+    corpo: () => `
+      <p>A <b>contagem corrente</b> é a soma dos valores de todas as cartas que você viu desde o último embaralhamento. Ela começa em <b>0</b> quando o sapato é embaralhado.</p>
+      <h3>Carta por carta</h3>
+      ${csv('5h Ks 3d 9c 2s')}
+      <p>+1 −1 +1 0 +1 = <b>+2</b>. Conte <b>todas</b> as cartas visíveis: as suas, as dos outros jogadores e as do dealer.</p>
+      <h3>O truque dos pares</h3>
+      <p>Olhe a mesa como um todo. Uma carta alta e uma baixa se anulam, então você só conta o que sobra:</p>
+      ${csv('4s Qh 6d')}
+      <p>O 4 e a Q se cancelam; sobra o 6: <b>+1</b>. Fica muito mais rápido do que somar uma por uma.</p>
+      <div class="caixa">A carta fechada do dealer só entra na conta quando é virada. E quando o sapato é embaralhado, a contagem volta a 0.</div>
+      <p>Meta de treino: contar um baralho inteiro em menos de 30 segundos, sem errar.</p>`,
+    quiz: [
+      { p: 'Saíram K, 4, 5, Ás, 8. Qual é a contagem?', o: ['+1', '0', '−2'], c: 1, e: '−1 +1 +1 −1 0 = 0.' },
+      { p: 'Quando a contagem volta para 0?', o: ['A cada mão', 'Quando você perde', 'Quando o sapato é embaralhado'], c: 2, e: 'A contagem acompanha o sapato inteiro, de um embaralhamento ao próximo.' },
+    ],
+  },
+  {
+    titulo: 'Contagem verdadeira', sub: 'Ajuste a contagem pelo número de baralhos',
+    corpo: () => `
+      <p>Uma contagem de +6 com 1 baralho faltando é <b>ótima</b>. A mesma +6 com 5 baralhos faltando quase não muda nada: o "excesso" de cartas altas está diluído em muito mais cartas.</p>
+      <div class="caixa"><b>Verdadeira = corrente ÷ baralhos que faltam</b></div>
+      <ul>
+        <li>+6 com 3 baralhos faltando → +6 ÷ 3 = <b>+2</b></li>
+        <li>−4 com 2 baralhos faltando → −4 ÷ 2 = <b>−2</b></li>
+        <li>+9 com 2 baralhos faltando → 4,5 → <b>+4</b></li>
+      </ul>
+      <h3>Como saber quantos baralhos faltam?</h3>
+      <p>Olhe a <b>bandeja de descarte</b>. Num sapato de 6 baralhos, se o descarte tem uns 2 baralhos de altura, faltam 4. Arredonde para o meio baralho mais próximo.</p>
+      <p>Aqui no Count, depois de dividir, <b>corte a parte decimal</b>: +2,8 vira +2; −1,5 vira −1.</p>
+      <div class="caixa">É a contagem <b>verdadeira</b> — não a corrente — que decide quanto apostar e quando mudar a jogada.</div>`,
+    quiz: [
+      { p: 'Contagem corrente +8, faltam 4 baralhos. Qual é a verdadeira?', o: ['+8', '+4', '+2'], c: 2, e: '+8 ÷ 4 = +2.' },
+      { p: 'Por que dividir pelo número de baralhos?', o: ['Porque o efeito das cartas se dilui em mais baralhos', 'Para deixar a conta mais difícil', 'Porque o cassino exige'], c: 0, e: 'O mesmo excesso de cartas altas vale mais quando sobram poucas cartas.' },
+    ],
+  },
+  {
+    titulo: 'Vantagem e apostas', sub: 'Quando apostar mais',
+    corpo: () => `
+      <p>Regra prática: cada <b>+1 de contagem verdadeira</b> dá cerca de <b>+0,5%</b> para o jogador. Como você começa com uns −0,5%:</p>
+      <ul>
+        <li>Verdadeira +1 → mais ou menos empatado</li>
+        <li>Verdadeira +2 → cerca de +0,5% para você</li>
+        <li>Verdadeira +4 → cerca de +1,5% para você</li>
+      </ul>
+      <h3>Rampa de apostas</h3>
+      <p>A ideia é apostar o mínimo quando a casa leva vantagem e subir quando a vantagem é sua. A mesa de treino usa esta rampa (1 unidade = 25 fichas):</p>
+      <div class="tabela-wrap"><table class="desv"><thead><tr><th>Verdadeira</th><th>Aposta</th></tr></thead><tbody>
+        <tr><td>+1 ou menos</td><td>1 unidade</td></tr><tr><td>+2</td><td>2 unidades</td></tr><tr><td>+3</td><td>4 unidades</td></tr>
+        <tr><td>+4</td><td>6 unidades</td></tr><tr><td>+5 ou mais</td><td>8 unidades</td></tr></tbody></table></div>
+      <h3>Variância</h3>
+      <p>Mesmo com 1% de vantagem, você pode perder por dias seguidos: a sorte de curto prazo pesa muito mais que a vantagem. Por isso quem conta usa uma unidade <b>pequena</b> perto do dinheiro total que tem para jogar.</p>`,
+    quiz: [
+      { p: 'Verdadeira +3: qual a vantagem, mais ou menos?', o: ['Cerca de +1% para você', 'Cerca de +3% para você', 'Cerca de +10% para você'], c: 0, e: '−0,5% + 3 × 0,5% = +1%.' },
+      { p: 'Com verdadeira 0, você aposta…', o: ['O máximo', 'O mínimo', 'Metade do que tem'], c: 1, e: 'Sem vantagem, a aposta fica no mínimo.' },
+    ],
+  },
+  {
+    titulo: 'Estratégia básica', sub: 'A base de toda jogada',
+    corpo: () => `
+      <p>Antes de contar, é preciso <b>jogar certo</b>. A estratégia básica é a melhor jogada, calculada matematicamente, para cada mão sua contra a carta aberta do dealer. Sem ela, contar não adianta.</p>
+      <p>Regras usadas aqui: 6 baralhos, dealer para no 17 (inclusive macio), pode dobrar depois de dividir.</p>
+      <h3>As ideias principais</h3>
+      <ul>
+        <li>Dealer com <b>2 a 6</b> é fraco (estoura mais): pare com 13 a 16; com 12, pare só contra 4, 5 e 6.</li>
+        <li>Dealer com <b>7 a Ás</b> é forte: peça até chegar a 17.</li>
+        <li><b>Sempre</b> divida Ases e 8; <b>nunca</b> divida 10 e 5.</li>
+        <li>Dobre 11 contra quase tudo, e 10 contra 2 a 9.</li>
+      </ul>
+      <h3>A tabela completa</h3>
+      ${tabelaEstrategia()}
+      <p>Não precisa decorar tudo de uma vez: o exercício "Estratégia básica" e a mesa de treino corrigem você a cada jogada.</p>`,
+    quiz: [
+      { p: '16 duro contra um 7 do dealer?', o: ['Parar', 'Pedir', 'Dobrar'], c: 1, e: 'Contra 7 a Ás, peça até 17.' },
+      { p: 'Par de 8 contra um 10?', o: ['Dividir', 'Parar', 'Pedir'], c: 0, e: 'Sempre divida 8: 16 é a pior mão possível.' },
+      { p: '11 contra um 6?', o: ['Pedir', 'Parar', 'Dobrar'], c: 2, e: '11 contra 6 é uma das melhores mãos para dobrar.' },
+    ],
+  },
+  {
+    titulo: 'Desvios', sub: 'Quando a contagem muda a jogada',
+    corpo: () => `
+      <p>Algumas jogadas da estratégia básica são "por pouco". Quando a contagem verdadeira está alta, há mais 10 no sapato — e aí vale parar ou dobrar mais. Quando está baixa, vale pedir mais.</p>
+      <h3>O mais importante: o seguro</h3>
+      <p>Quando o dealer mostra Ás, ele oferece o seguro. Na estratégia básica, <b>nunca</b> faça. Contando, faça <b>só com verdadeira +3 ou mais</b>.</p>
+      <h3>Os desvios principais</h3>
+      ${tabelaDesvios()}
+      <p>Leia assim: "16 duro contra 10: <b>pare</b> se a verdadeira for 0 ou mais; abaixo disso, faça a jogada básica (pedir)".</p>
+      <div class="caixa">Com a ajuda ligada, a mesa de treino já mostra a jogada com esses desvios.</div>`,
+    quiz: [
+      { p: 'O dealer mostra Ás e a verdadeira é +1. Fazer seguro?', o: ['Sim', 'Não'], c: 1, e: 'Seguro só com verdadeira +3 ou mais.' },
+      { p: '16 duro contra 10, com verdadeira +2?', o: ['Pedir', 'Parar', 'Dobrar'], c: 1, e: 'Com verdadeira 0 ou mais, pare no 16 contra 10.' },
+      { p: '12 contra 3, com verdadeira +3?', o: ['Parar', 'Pedir'], c: 0, e: 'Com verdadeira +2 ou mais, pare no 12 contra 3.' },
+    ],
+  },
+  {
+    titulo: 'Na vida real', sub: 'O que esperar fora do treino',
+    corpo: () => `
+      <h3>É permitido?</h3>
+      <p>Contar de cabeça não é trapaça: você só presta atenção no jogo. Mas cassinos são empresas privadas e podem proibir você de jogar blackjack. Usar aparelhos para contar é proibido em muitos lugares. As leis sobre jogo mudam de país para país — informe-se onde você estiver.</p>
+      <h3>Onde contar não funciona</h3>
+      <ul>
+        <li><b>Embaralhadoras contínuas</b>: as cartas voltam ao sapato a cada mão, então não há o que contar.</li>
+        <li>Jogos online que embaralham a cada rodada.</li>
+        <li>Blackjack que paga <b>6:5</b> em vez de 3:2: piora tanto o jogo que a contagem não compensa.</li>
+      </ul>
+      <h3>Penetração</h3>
+      <p>É quanto do sapato é distribuído antes de embaralhar. Quanto mais fundo, melhor para quem conta. Aqui na mesa de treino são 75%.</p>
+      <h3>Expectativa realista</h3>
+      <p>A vantagem de quem conta é pequena (por volta de 1%) e a variância é enorme. Encare como um treino de atenção e cálculo mental. Se for jogar de verdade, jogue com responsabilidade e só com dinheiro que você pode perder.</p>`,
+    quiz: [
+      { p: 'Qual mesa é a pior para contar?', o: ['Sapato de 6 baralhos com 75% distribuído', 'Mesa com embaralhadora contínua'], c: 1, e: 'Com embaralhadora contínua, a composição do sapato não muda: não há o que contar.' },
+      { p: 'Blackjack pagando 6:5…', o: ['Melhora o jogo', 'Não muda nada', 'Piora muito o jogo'], c: 2, e: 'Pagar 6:5 em vez de 3:2 aumenta muito a vantagem da casa.' },
+    ],
+  },
+];
+
+const licoesFeitas = () => new Set(le('licoes', []));
+function proximaLicao() { const f = licoesFeitas(); const i = L.findIndex((_, k) => !f.has(k)); return i < 0 ? 0 : i; }
+
+// =====================================================================
+// Telas: Início, Aprender, Lição, Treinar
+// =====================================================================
+function telaInicio() {
+  const n = licoesFeitas().size, pct = Math.round(100 * n / L.length);
+  const prec = precisao(le('sessoes', [])), dias = diasSeguidos();
+  const cta = n < L.length ? [`#/licao/${proximaLicao() + 1}`, n ? 'Continuar aprendendo' : 'Começar a aprender'] : ['#/treinar', 'Treinar agora'];
+  tela.innerHTML = `
+    <h1 class="titulo grande centro">Vamos praticar?</h1>
+    <a class="cartao curso" href="#/aprender">${I.livro}
+      <div class="meio-c"><b>Hi-Lo · ${n} de ${L.length} lições</b>
+        <div class="barra-linha"><div class="barra"><i style="width:${pct}%"></i></div><span>${pct}%</span></div></div>${I.chev}</a>
+    <a class="btn ouro largo" href="${cta[0]}">${cta[1]} ${I.seta}</a>
+    <div class="dois">
+      <div class="cartao tile">${I.alvo}<div><small>Precisão</small><b>${prec === null ? '—' : prec + '%'}</b></div></div>
+      <div class="cartao tile">${I.calendario}<div><small>Sequência</small><b>${dias} ${dias === 1 ? 'dia' : 'dias'}</b></div></div>
+    </div>
+    <a class="cartao destaque" href="#/mesa">
+      <div class="d-txt"><h2>Mesa de treino</h2><p>Pratique a contagem em um blackjack realista.</p>
+        <span class="btn ouro pequeno">Mesa de treino ${I.seta}</span></div>
+      <div class="leque">${cartaHTML(nova('A', 's'), { w: 62 })}${cartaHTML(nova('K', 'h'), { w: 62 })}</div>
+    </a>
+    <a class="cartao curso mais-ex" href="#/treinar">${I.espada}
+      <div class="meio-c"><b>Exercícios rápidos</b><small>Valor das cartas, sequências, baralho corrido e mais</small></div>${I.chev}</a>`;
+}
+
+function telaAprender() {
+  const f = licoesFeitas(), n = f.size, pct = Math.round(100 * n / L.length), atual = n < L.length ? proximaLicao() : -1;
+  tela.innerHTML = `
+    <h1 class="titulo">Aprender</h1>
+    <p class="sub">Domine o sistema Hi-Lo.</p>
+    <div class="prog-linha"><span>Progresso do curso: ${n} de ${L.length} lições</span><span>${pct}%</span></div>
+    <div class="barra"><i style="width:${pct}%"></i></div>
+    <ul class="lista" style="margin-top:14px">${L.map((l, i) => {
+      const feita = f.has(i), livre = i === 0 || feita || f.has(i - 1);
+      const cls = feita ? 'feita' : i === atual ? 'atual' : livre ? '' : 'travada';
+      const icone = feita ? I.check : i === atual ? I.play : livre ? `<span class="bolinha simb" style="border:0">${i + 1}</span>` : I.cadeado;
+      return `<li><a class="cartao item ${cls}" href="#/licao/${i + 1}" ${livre ? '' : 'data-trava="1"'}>
+        <span class="bolinha">${icone}</span><span class="txt"><b>${l.titulo}</b><small>${l.sub}</small></span>${livre ? I.chev : ''}</a></li>`;
+    }).join('')}</ul>
+    <div class="cartao ref"><span class="r-tit">Referência<br>Hi-Lo</span><span>2–6: +1</span><span class="div"></span><span>7–9: 0</span><span class="div"></span><span>10–A: −1</span></div>
+    <a class="btn ouro largo" href="#/licao/${(atual < 0 ? 0 : atual) + 1}">${atual < 0 ? 'Revisar do início' : 'Começar lição'} ${I.seta}</a>`;
+  tela.onclick = e => { if (e.target.closest('[data-trava]')) { e.preventDefault(); toast('Conclua a lição anterior primeiro'); } };
+}
+
+function telaLicao(num) {
+  const i = num - 1, l = L[i];
+  if (!l) { location.replace('#/aprender'); return; }
+  const jaFeita = licoesFeitas().has(i);
+  tela.innerHTML = `
+    <article>
+      <p class="kicker">Lição ${num} de ${L.length}</p>
+      <h1 class="titulo">${l.titulo}</h1>
+      <p class="sub">${l.sub}</p>
+      <div class="texto">${l.corpo()}</div>
+      <h2 class="sec">Teste rápido</h2>
+      <div class="quiz">${l.quiz.map((q, qi) => `
+        <div class="q"><p>${qi + 1}. ${q.p}</p>
+          <div class="opts">${q.o.map((o, oi) => `<button class="btn contorno" data-q="${qi}" data-o="${oi}">${o}</button>`).join('')}</div>
+          <p class="exp" id="exp${qi}" hidden></p></div>`).join('')}</div>
+      <button class="btn ouro largo" id="concluir" ${jaFeita ? '' : 'disabled'}>${jaFeita ? (i < L.length - 1 ? 'Próxima lição' : 'Voltar às lições') : 'Concluir lição'} ${I.seta}</button>
+    </article>`;
+  const certas = new Set();
+  tela.onclick = e => {
+    const b = e.target.closest('[data-q]');
+    if (b && !b.disabled) {
+      const qi = +b.dataset.q, oi = +b.dataset.o, q = l.quiz[qi], exp = $('#exp' + qi);
+      if (oi === q.c) {
+        b.classList.add('certo');
+        tela.querySelectorAll(`[data-q="${qi}"]`).forEach(x => { x.disabled = true; });
+        exp.hidden = false; exp.textContent = '✓ ' + q.e;
+        certas.add(qi);
+        if (certas.size === l.quiz.length) $('#concluir').disabled = false;
+      } else {
+        b.classList.add('errado'); b.disabled = true;
+        exp.hidden = false; exp.textContent = 'Ainda não. Tente outra opção.';
+      }
+      return;
+    }
+    if (e.target.closest('#concluir')) {
+      if (!jaFeita) {
+        const f = licoesFeitas(); f.add(i); grava('licoes', [...f]); marcarDia();
+        toast(f.size === L.length ? 'Curso completo! Agora é treinar.' : 'Lição concluída!');
+      }
+      location.hash = i < L.length - 1 ? `#/licao/${num + 1}` : '#/aprender';
+    }
+  };
+}
+
+const EXS = {
+  valor: { nome: 'Valor das cartas', desc: 'Uma carta por vez: +1, 0 ou −1?', simb: '±1' },
+  sequencia: { nome: 'Contagem corrente', desc: 'Grupos de cartas; mantenha a soma', simb: 'Σ' },
+  baralho: { nome: 'Baralho corrido', desc: 'Um baralho passando; diga a contagem', simb: '52' },
+  verdadeira: { nome: 'Contagem verdadeira', desc: 'Divida pelos baralhos que faltam', simb: '÷' },
+  estrategia: { nome: 'Estratégia básica', desc: 'Pedir, parar, dobrar ou dividir?', simb: '♠︎' },
+};
+
+function telaTreinar() {
+  tela.innerHTML = `
+    <h1 class="titulo">Treinar</h1>
+    <p class="sub">Exercícios curtos e uma mesa de blackjack.</p>
+    <a class="cartao destaque" href="#/mesa" style="margin-top:0">
+      <div class="d-txt"><h2>Mesa de treino</h2><p>6 baralhos, fichas de mentira e você contando.</p>
+        <span class="btn ouro pequeno">Sentar à mesa ${I.seta}</span></div>
+      <div class="leque">${cartaHTML(nova('10', 's'), { w: 62 })}${cartaHTML(nova('7', 'h'), { w: 62 })}</div>
+    </a>
+    <h2 class="sec">Exercícios</h2>
+    <ul class="lista">${Object.entries(EXS).map(([k, e]) => {
+      const p = precTipo(k);
+      return `<li><a class="cartao item" href="#/exercicio/${k}"><span class="bolinha simb">${e.simb}</span>
+        <span class="txt"><b>${e.nome}</b><small>${e.desc}</small></span>${p === null ? '' : `<span class="nota">${p}%</span>`}${I.chev}</a></li>`;
+    }).join('')}</ul>`;
+}
+
+// =====================================================================
+// Exercícios
+// =====================================================================
+let ultimo = null;
+
+function passo(id, val = 0, pequeno = false) {
+  return `<div class="passo ${pequeno ? 'pequeno' : ''}" id="${id}" data-v="${val}"><button type="button" class="pm" data-d="-1" aria-label="Menos um">−</button><output>${sinal(val)}</output><button type="button" class="pm" data-d="1" aria-label="Mais um">+</button></div>`;
+}
+function setPasso(p, v) { if (!p) return; p.dataset.v = v; p.querySelector('output').textContent = sinal(v); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('.pm'); if (!b) return;
+  const p = b.closest('.passo'), v = (+p.dataset.v || 0) + (+b.dataset.d);
+  setPasso(p, v); p.dispatchEvent(new CustomEvent('muda', { detail: v }));
+});
+
+function quadro(s, o) {
+  tela.innerHTML = `
+    <section>
+      <h1 class="titulo">${o.titulo}</h1>
+      <p class="sub" style="margin-bottom:8px">${o.sub}</p>
+      <div class="prog-linha"><b id="pTxt"></b><b id="pPct"></b></div>
+      <div class="barra"><i id="pBar"></i></div>
+      <div class="palco" id="palco"></div>
+      <h2 class="pergunta" id="pergunta">${o.pergunta || ''}</h2>
+      <p class="dica" id="dica" hidden>${I.info}<span></span></p>
+      <p class="retorno" id="retorno" aria-live="polite"></p>
+      <div class="controles" id="controles"></div>
+      <div class="rodape-ex"><span>${I.relogio}<b id="relogio">00:00</b></span><span class="sep"></span><span>${I.chama}<b id="seqTxt">0 acertos seguidos</b></span></div>
+    </section>`;
+  const r = { palco: $('#palco'), pergunta: $('#pergunta'), dica: $('#dica'), retorno: $('#retorno'), controles: $('#controles') };
+  r.prog = (feitos, tot, rotulo) => {
+    const pct = Math.round(100 * feitos / tot);
+    $('#pTxt').textContent = rotulo || `${feitos} / ${tot}`; $('#pPct').textContent = pct + '%'; $('#pBar').style.width = pct + '%';
+  };
+  r.setDica = txt => { r.dica.hidden = !txt; r.dica.querySelector('span').textContent = txt || ''; };
+  r.ret = (txt, ok) => { r.retorno.textContent = txt; r.retorno.className = 'retorno ' + (ok === true ? 'ok' : ok === false ? 'erro' : ''); };
+  r.seq = () => { $('#seqTxt').textContent = s.seq === 1 ? '1 acerto seguido' : `${s.seq} acertos seguidos`; };
+  r.setDica(o.dica);
+  s.inicio = performance.now();
+  cada(() => { const el = $('#relogio'); if (el) el.textContent = mmss(performance.now() - s.inicio); }, 500);
+  return r;
+}
+
+function concluir(s) { salvarSessao(s); ultimo = s; location.hash = '#/resultado'; }
+
+function exValor() {
+  const s = novaSessao('valor'), N = 20; let i = 0, c, trava = false;
+  const r = quadro(s, { titulo: 'Valor das cartas', sub: 'Uma carta por vez · Hi-Lo', pergunta: 'Quanto vale no Hi-Lo?', dica: '2 a 6: +1 · 7 a 9: 0 · 10 a Ás: −1' });
+  r.controles.innerHTML = `<div class="trio">${[-1, 0, 1].map(v => `<button class="btn contorno grande" data-v="${v}">${sinal(v)}</button>`).join('')}</div>`;
+  const prox = () => {
+    if (i >= N) return concluir(s);
+    c = cartaAleatoria();
+    r.palco.innerHTML = cartaHTML(c, { w: 118, cls: 'entra' });
+    r.controles.querySelectorAll('button').forEach(b => { b.className = 'btn contorno grande'; });
+    r.ret(''); r.prog(i, N); trava = false;
+  };
+  r.controles.onclick = e => {
+    const b = e.target.closest('[data-v]'); if (!b || trava) return; trava = true;
+    const v = +b.dataset.v, certo = hilo(c), ok = v === certo;
+    marcar(s, ok, ok ? null : `${nomeCurto(c)}: você disse ${sinal(v)}, vale ${sinal(certo)}`); r.seq();
+    b.classList.add(ok ? 'certo' : 'errado');
+    if (!ok) r.controles.querySelector(`[data-v="${certo}"]`).classList.add('certo');
+    r.ret(ok ? 'Certo!' : `${nomeCurto(c)} vale ${sinal(certo)}`, ok);
+    i++; r.prog(i, N); depois(prox, ok ? 450 : 1300);
+  };
+  prox();
+}
+
+function exSequencia() {
+  const s = novaSessao('sequencia'), N = 20; let i = 0, rc = 0, grupo = [], trava = false;
+  const r = quadro(s, { titulo: 'Treino de contagem', sub: 'Exercício de sequências · Hi-Lo', pergunta: 'Qual é a contagem?' });
+  r.controles.innerHTML = `${passo('pAns', 0)}<button class="btn ouro largo" id="conf">Conferir</button>`;
+  const P = $('#pAns');
+  const prox = () => {
+    if (i >= N) return concluir(s);
+    grupo = Array.from({ length: rand(2, 4) }, cartaAleatoria);
+    rc += grupo.reduce((a, c) => a + hilo(c), 0);
+    r.palco.innerHTML = `<div class="fila">${grupo.map((c, k) => cartaHTML(c, { w: 80, cls: 'entra', atraso: k * 90 })).join('')}</div>`;
+    r.setDica(i === 0 ? 'Comece do zero' : 'Some com a contagem da rodada anterior');
+    r.ret(''); r.prog(i, N); trava = false;
+  };
+  $('#conf').onclick = () => {
+    if (trava) return; trava = true;
+    const v = +P.dataset.v, ok = v === rc;
+    marcar(s, ok, ok ? null : `${grupo.map(nomeCurto).join(' ')}: você disse ${sinal(v)}, era ${sinal(rc)}`); r.seq();
+    r.ret(ok ? `Certo! ${sinal(rc)}` : `A contagem era ${sinal(rc)}`, ok);
+    if (!ok) setPasso(P, rc);
+    i++; r.prog(i, N); depois(prox, ok ? 600 : 1600);
+  };
+  prox();
+}
+
+function exBaralho() {
+  const s = novaSessao('baralho'), TOT = 48;
+  const VEL = [['Devagar', 1500], ['Médio', 1000], ['Rápido', 600], ['Veloz', 400]];
+  let vel = le('vel', 1000), deck, idx = 0, rc = 0, ultimaResp = 0;
+  const r = quadro(s, { titulo: 'Baralho corrido', sub: 'Um baralho passando · Hi-Lo', pergunta: 'Escolha a velocidade',
+    dica: 'Tiramos 4 cartas em segredo. A cada 12 cartas, você diz a contagem.' });
+  r.prog(0, TOT, `0 / ${TOT} cartas`);
+  r.palco.innerHTML = cartaHTML(null, { w: 110, verso: true });
+  const desenhaVel = () => {
+    r.controles.innerHTML = `<div class="chips">${VEL.map(([n, ms]) => `<button class="chip ${ms === vel ? 'on' : ''}" data-ms="${ms}">${n}<small>${fmtNum(ms / 1000, ms % 1000 ? 1 : 0)} s</small></button>`).join('')}</div>
+      <button class="btn ouro largo" id="comecar">Começar ${I.seta}</button>`;
+  };
+  desenhaVel();
+  r.controles.onclick = e => {
+    const b = e.target.closest('[data-ms]');
+    if (b) { vel = +b.dataset.ms; grava('vel', vel); desenhaVel(); return; }
+    if (e.target.closest('#comecar')) { r.controles.onclick = null; iniciar(); }
+  };
+  function iniciar() {
+    deck = embaralha(baralhos(1)).slice(4);
+    s.inicio = performance.now();
+    r.setDica(''); r.controles.innerHTML = '';
+    mostra();
+  }
+  function mostra() {
+    r.pergunta.textContent = 'Conte de cabeça…';
+    const c = deck[idx++]; rc += hilo(c);
+    r.palco.innerHTML = cartaHTML(c, { w: 118, cls: 'entra' });
+    r.prog(idx, TOT, `${idx} / ${TOT} cartas`);
+    depois(idx % 12 === 0 ? pergunta : mostra, idx % 12 === 0 ? Math.min(vel, 700) : vel);
+  }
+  function pergunta() {
+    r.palco.innerHTML = cartaHTML(null, { w: 110, verso: true });
+    r.pergunta.textContent = `Qual é a contagem depois de ${idx} cartas?`;
+    r.controles.innerHTML = `${passo('pAns', ultimaResp)}<button class="btn ouro largo" id="conf">Conferir</button>`;
+    const P = $('#pAns');
+    $('#conf').onclick = () => {
+      const v = +P.dataset.v, ok = v === rc;
+      marcar(s, ok, ok ? null : `Depois de ${idx} cartas: você disse ${sinal(v)}, era ${sinal(rc)}`); r.seq();
+      r.ret(ok ? `Certo! ${sinal(rc)}` : `Era ${sinal(rc)}`, ok);
+      ultimaResp = rc;
+      if (idx >= TOT) { r.controles.innerHTML = ''; depois(() => concluir(s), 1300); return; }
+      r.controles.innerHTML = `<button class="btn ouro largo" id="seguir">Continuar ${I.seta}</button>`;
+      $('#seguir').onclick = () => { r.ret(''); r.controles.innerHTML = ''; mostra(); };
+    };
+  }
+}
+
+function bandeja(desc) {
+  return `<div class="bandeja-wrap"><div class="bandeja">${[1, 2, 3, 4, 5].map(k => `<span class="marca-b" style="bottom:${(k / 6 * 100).toFixed(2)}%"><em>${k}</em></span>`).join('')}
+    <div class="pilha" style="height:calc(${(desc / 6 * 100).toFixed(2)}% - 4px)"></div></div><small>Descarte<br>(sapato de 6)</small></div>`;
+}
+
+function exVerdadeira() {
+  const s = novaSessao('verdadeira'), N = 10; let i = 0, cur = null;
+  const r = quadro(s, { titulo: 'Contagem verdadeira', sub: 'Sapato de 6 baralhos · Hi-Lo', pergunta: 'Qual é a contagem verdadeira?',
+    dica: 'Olhe o descarte para saber quantos baralhos faltam' });
+  const prox = () => {
+    if (i >= N) return concluir(s);
+    const rem = pick([1, 1.5, 2, 2, 2.5, 3, 3, 3.5, 4, 4.5, 5]);
+    let rc; do { rc = rand(-12, 16); } while (rc === 0);
+    const tc = Math.trunc(rc / rem) || 0;
+    const ops = new Set([tc]);
+    for (const x of [rc, tc + 1, tc - 1, tc + 2, tc - 2, tc + 3]) { if (ops.size >= 4) break; ops.add(x || 0); }
+    cur = { rem, rc, tc };
+    r.palco.innerHTML = `<div class="cv-palco"><div class="cc"><small>Contagem corrente</small><b>${sinal(rc)}</b></div>${bandeja(6 - rem)}</div>`;
+    r.controles.innerHTML = `<div class="quatro">${embaralha([...ops]).map(v => `<button class="btn contorno grande" data-v="${v}">${sinal(v)}</button>`).join('')}</div>`;
+    r.ret(''); r.prog(i, N);
+  };
+  r.controles.onclick = e => {
+    if (e.target.closest('#prox')) return prox();
+    const b = e.target.closest('[data-v]'); if (!b || !cur) return;
+    const v = +b.dataset.v, ok = v === cur.tc;
+    const conta = `${sinal(cur.rc)} ÷ ${decks(cur.rem)} ${cur.rem === 1 ? 'baralho' : 'baralhos'} = ${fmtNum(cur.rc / cur.rem)} → ${sinal(cur.tc)}`;
+    marcar(s, ok, ok ? null : `${conta} (você disse ${sinal(v)})`); r.seq();
+    b.classList.add(ok ? 'certo' : 'errado');
+    if (!ok) r.controles.querySelector(`[data-v="${cur.tc}"]`).classList.add('certo');
+    r.controles.querySelectorAll('[data-v]').forEach(x => { x.disabled = true; });
+    r.ret((ok ? 'Certo! ' : '') + conta, ok);
+    cur = null; i++; r.prog(i, N);
+    r.controles.insertAdjacentHTML('beforeend', `<button class="btn ouro largo" id="prox">${i >= N ? 'Ver resultado' : 'Próxima'} ${I.seta}</button>`);
+  };
+  prox();
+}
+
+function maoAleatoria() {
+  const x = Math.random(), np = () => pick(NAIPES);
+  if (x < 0.25) { const r = pick(['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'A', '8', '9', '7', '6']); return [nova(r, np()), nova(r, np())]; }
+  if (x < 0.5) return [nova('A', np()), nova(pick(['2', '3', '4', '5', '6', '7', '8', '9']), np())];
+  const t = rand(8, 17); let a, b;
+  do { a = rand(2, Math.min(10, t - 2)); b = t - a; } while (b < 2 || b > 10 || a === b);
+  const rk = v => v === 10 ? pick(['10', 'J', 'Q', 'K']) : String(v);
+  return embaralha([nova(rk(a), np()), nova(rk(b), np())]);
+}
+
+function exEstrategia() {
+  const s = novaSessao('estrategia'), N = 20; let i = 0, cur = null;
+  const r = quadro(s, { titulo: 'Estratégia básica', sub: '6 baralhos · dealer para no 17', pergunta: 'Qual é a jogada certa?' });
+  const prox = () => {
+    if (i >= N) return concluir(s);
+    const mao = maoAleatoria(), up = cartaAleatoria();
+    cur = { mao, up, a: basica(mao, up.r) };
+    r.palco.innerHTML = `<div class="duelo">
+      <div><span class="pilula">Dealer</span><div class="fila">${cartaHTML(up, { w: 70, cls: 'entra' })}${cartaHTML(null, { w: 70, verso: true, cls: 'entra', atraso: 80 })}</div></div>
+      <div><span class="pilula">Você · ${descMao(mao)}</span><div class="fila">${mao.map((c, k) => cartaHTML(c, { w: 70, cls: 'entra', atraso: 160 + k * 90 })).join('')}</div></div></div>`;
+    r.controles.innerHTML = `<div class="grade-acoes">${['H', 'S', 'D', 'P'].map(a => `<button class="btn ${a === 'H' || a === 'S' ? 'ouro' : 'contorno'}" data-a="${a}" ${a === 'P' && !ehPar(mao) ? 'disabled' : ''}>${NOME[a]}</button>`).join('')}</div>`;
+    r.ret(''); r.prog(i, N);
+  };
+  r.controles.onclick = e => {
+    if (e.target.closest('#prox')) return prox();
+    const b = e.target.closest('[data-a]'); if (!b || !cur || b.disabled) return;
+    const ok = b.dataset.a === cur.a;
+    const txt = `${descMao(cur.mao)} contra ${nomeUp(cur.up.r)}: ${NOME[cur.a]}`;
+    marcar(s, ok, ok ? null : `${txt} (você escolheu ${NOME[b.dataset.a]})`); r.seq();
+    b.classList.add(ok ? 'certo' : 'errado');
+    if (!ok) r.controles.querySelector(`[data-a="${cur.a}"]`).classList.add('certo');
+    r.controles.querySelectorAll('[data-a]').forEach(x => { x.disabled = true; });
+    r.ret(ok ? `Certo! ${txt}` : txt, ok);
+    cur = null; i++; r.prog(i, N);
+    if (ok) depois(prox, 900);
+    else r.controles.insertAdjacentHTML('beforeend', `<button class="btn ouro largo" id="prox">${i >= N ? 'Ver resultado' : 'Próxima'} ${I.seta}</button>`);
+  };
+  prox();
+}
+
+function telaExercicio(tipo) {
+  const f = { valor: exValor, sequencia: exSequencia, baralho: exBaralho, verdadeira: exVerdadeira, estrategia: exEstrategia }[tipo];
+  if (!f) { location.replace('#/treinar'); return; }
+  f();
+}
+
+// =====================================================================
+// Resultado
+// =====================================================================
+function louro(dir) {
+  let s = '';
+  const a0 = 105, passoA = 19, R = 36, P = (deg, r) => [50 + r * Math.cos(deg * Math.PI / 180), 50 + r * Math.sin(deg * Math.PI / 180)];
+  const [x0, y0] = P(a0, R), [x1, y1] = P(a0 + passoA * 7, R);
+  s += `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke="currentColor" stroke-width="1.6"/>`;
+  for (let k = 0; k < 8; k++) {
+    const deg = a0 + k * passoA;
+    for (const [dr, rot] of [[-5, -28], [5, 28]]) {
+      const [x, y] = P(deg, R + dr);
+      s += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="3" ry="7.5" fill="currentColor" transform="rotate(${deg + rot} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+    }
+  }
+  return `<svg class="${dir ? 'dir' : ''}" viewBox="8 6 50 90" aria-hidden="true">${s}</svg>`;
+}
+
+function telaResultado() {
+  const s = ultimo;
+  if (!s) { location.replace('#/treinar'); return; }
+  const pct = s.total ? Math.round(100 * s.acertos / s.total) : 0;
+  const xp = s.acertos * 10 + (pct >= 90 ? 50 : pct >= 75 ? 20 : 0);
+  const ordem = Object.keys(EXS), seguinte = ordem[(ordem.indexOf(s.tipo) + 1) % ordem.length];
+  const [tit, txt] = pct >= 90 ? ['Excelente!', `Hora de subir o nível: experimente ${EXS[seguinte].nome.toLowerCase()}.`]
+    : pct >= 75 ? ['Bom trabalho!', 'Mais umas rodadas e isso fica automático.']
+    : pct >= 50 ? ['Quase lá', 'Revise os erros abaixo e tente de novo.']
+    : ['Continue treinando', 'Vá devagar: primeiro acertar, depois ficar rápido.'];
+  tela.innerHTML = `
+    <h1 class="titulo centro">Sessão concluída</h1>
+    <div class="louros">${louro(false)}<div class="num"><b>${pct}%</b><span>Precisão</span></div>${louro(true)}</div>
+    <p class="centro" style="margin:4px 0 0">${s.acertos} de ${s.total} respostas corretas</p>
+    <div class="tres">
+      <div class="cartao">${I.relogio}<small>Tempo</small><b>${mmss(s.ms)}</b></div>
+      <div class="cartao">${I.chama}<small>Sequência</small><b>${s.melhorSeq}</b></div>
+      <div class="cartao">${I.estrela}<small>XP</small><b>+${xp}</b></div>
+    </div>
+    <div class="cartao msg-final"><span class="bolinha cheia">${I.check}</span><div><b>${tit}</b><small>${txt}</small></div></div>
+    <h2 class="sec">Precisão da sessão</h2>
+    ${grafico(s.curva, null, 120)}
+    <div class="botoes-fim">
+      <a class="btn ouro" href="#/exercicio/${s.tipo}">Treinar de novo ${I.seta}</a>
+      <button class="btn contorno" id="verErros" ${s.erros.length ? '' : 'disabled'}>${s.erros.length ? 'Meus erros' : 'Sem erros!'}</button>
+    </div>
+    <ul class="erros" id="erros" hidden>${s.erros.map(e => `<li>${e}</li>`).join('')}</ul>`;
+  tela.onclick = e => { if (e.target.closest('#verErros')) { const l = $('#erros'); l.hidden = !l.hidden; } };
+}
+
+// =====================================================================
+// Mesa de treino
+// =====================================================================
+const UNID = 25;
+let fichas = +le('fichas', 1000);
+const M = {
+  shoe: [], pos: 0, corte: 0, rc: 0, minha: 0, fase: 'aposta', aposta: +le('aposta', 25), maos: [], ativa: 0, dealer: [],
+  escondida: true, msg: '', dica: '', seguro: 0, vistos: new Set(), abertas: new Set(), desdeConf: 0, proxConf: rand(4, 7),
+  sessao: null, ajuda: false, tok: 0, conf: null, ordem: 0,
+};
+function novoSapato() {
+  Object.assign(M, { shoe: embaralha(baralhos(6)), pos: 0, corte: Math.round(312 * 0.75), rc: 0, minha: 0, vistos: new Set(), abertas: new Set(), desdeConf: 0 });
+}
+function tirar(conta = true) { if (M.pos >= M.shoe.length) novoSapato(); const c = M.shoe[M.pos++]; if (conta) M.rc += hilo(c); return c; }
+const restantes = () => Math.max(0.5, Math.round((M.shoe.length - M.pos) / 52 * 2) / 2);
+const cvReal = () => Math.trunc(M.rc / restantes()) || 0;
+const apostaSugerida = () => { const tc = cvReal(); return UNID * (tc <= 1 ? 1 : tc === 2 ? 2 : tc === 3 ? 4 : tc === 4 ? 6 : 8); };
+const podeDobrar = m => !!m && m.cartas.length === 2 && fichas >= m.aposta && !(m.dividida && m.cartas[0].r === 'A');
+const podeDividir = m => !!m && ehPar(m.cartas) && M.maos.length < 4 && fichas >= m.aposta;
+const resumoNet = net => net > 0 ? `Você ganhou +${fmt(net)}` : net < 0 ? `Você perdeu ${fmt(-net)}` : 'Ficou no zero';
+
+function cartaMesa(c, verso, w) {
+  let cls = '', atraso = 0;
+  if (!M.vistos.has(c.id)) { cls = 'entra'; atraso = M.ordem++ * 130; M.vistos.add(c.id); }
+  else if (!verso && !M.abertas.has(c.id)) cls = 'vira';
+  if (!verso) M.abertas.add(c.id);
+  return cartaHTML(c, { w, verso, cls, atraso });
+}
+
+function telaMesa() {
+  if (!M.shoe.length) novoSapato();
+  M.sessao = novaSessao('mesa');
+  M.ajuda = !!le('ajuda', false);
+  tela.innerHTML = `
+    <h1 class="titulo centro">Mesa de treino</h1>
+    <p class="sub centro" id="mSub" style="margin-bottom:4px"></p>
+    <div class="mesa" id="mMesa"></div>
+    <div class="cartao painel-mesa">
+      <div class="fichas">${I.ficha}<div><small>Fichas de treino</small><b id="mFichas"></b></div></div>
+      <div class="minha"><small>Sua contagem</small>${passo('mMinha', M.minha, true)}</div>
+    </div>
+    <div class="msg-mesa" id="mMsg" aria-live="polite"></div>
+    <div id="mAcoes"></div>
+    <div class="linha-ajuda"><label class="chave"><span>Mostrar ajuda</span><input type="checkbox" id="mAjudaChk" ${M.ajuda ? 'checked' : ''}><span class="trilho"></span></label></div>
+    <div class="cartao ajuda-box" id="mAjuda" hidden></div>
+    <div class="overlay" id="mConf" hidden></div>`;
+  $('#mMinha').addEventListener('muda', e => { M.minha = e.detail; });
+  $('#mAjudaChk').onchange = e => { M.ajuda = e.target.checked; grava('ajuda', M.ajuda); desenhaMesa(); };
+  tela.onclick = acaoMesa;
+  desenhaMesa();
+  if (M.conf) abrirConf(M.conf.embaralhar);
+  else if (M.fase === 'dealer') jogaDealer();
+}
+
+const ARCO = `<svg class="arco" viewBox="0 0 320 56" aria-hidden="true">
+  <path d="M10 2 Q160 46 310 2" fill="none" stroke="rgba(227,196,119,.55)" stroke-width="1.2"/>
+  <path id="arcoTxt" d="M34 22 Q160 64 286 22" fill="none"/>
+  <text><textPath href="#arcoTxt" startOffset="50%" text-anchor="middle">BLACKJACK · TREINO DE CONTAGEM</textPath></text></svg>`;
+
+function desenhaMesa() {
+  const mesa = $('#mMesa'); if (!mesa) return;
+  M.ordem = 0;
+  const rest = restantes();
+  $('#mSub').textContent = `6 baralhos · Hi-Lo · faltam ~${decks(rest)}`;
+  $('#mFichas').textContent = fmt(fichas);
+  setPasso($('#mMinha'), M.minha);
+
+  const multi = M.maos.length > 1, wD = 60, wJ = multi ? (M.maos.length > 2 ? 38 : 46) : 60;
+  let dealerHTML = '', totalD = '', jogHTML = '', totalJ = '', estD = false, estJ = false;
+  if (M.dealer.length) {
+    dealerHTML = `<div class="cartas ${M.dealer.length > 3 ? 'muitas' : ''}">${M.dealer.map((c, k) => cartaMesa(c, k === 1 && M.escondida, wD)).join('')}</div>`;
+    const vis = M.escondida ? [M.dealer[0]] : M.dealer;
+    totalD = txtTotal(vis); estD = total(vis).t > 21;
+  }
+  if (M.maos.length) {
+    jogHTML = `<div class="maos">${M.maos.map((m, i) => `<div class="mao ${multi && i === M.ativa && M.fase === 'jogando' ? 'ativa' : ''}">
+      <div class="cartas ${m.cartas.length > 3 ? 'muitas' : ''}" style="display:flex;gap:4px">${m.cartas.map(c => cartaMesa(c, false, wJ)).join('')}</div>
+      ${multi ? `<span class="mini-total">${txtTotal(m.cartas)} · ${fmt(m.aposta)}${m.res ? ' · ' + m.res : ''}</span>` : ''}</div>`).join('')}</div>`;
+    if (!multi) { totalJ = txtTotal(M.maos[0].cartas); estJ = total(M.maos[0].cartas).t > 21; }
+  }
+  const tCls = (txt, est) => `total ${txt.length > 3 ? 'pq' : ''} ${est ? 'estouro' : ''}`;
+  mesa.innerHTML = `
+    <div class="lm"><span class="pilula">Dealer</span>${dealerHTML || '<span></span>'}<span class="${tCls(totalD, estD)}">${totalD}</span></div>
+    ${M.dealer.length ? ARCO : `<div class="aguarda">Faça sua aposta</div>${ARCO}`}
+    <div class="lm"><span class="pilula">Você</span>${jogHTML || '<span></span>'}<span class="${tCls(totalJ, estJ)}">${totalJ}</span></div>`;
+
+  // mensagem
+  $('#mMsg').innerHTML = (M.fase === 'fim' && M.msg ? `<span class="res">${M.msg}</span>` : '') + (M.dica ? `<span class="aviso">${M.dica}</span>` : '');
+
+  // ações
+  const a = $('#mAcoes'), m = M.maos[M.ativa];
+  const recarregar = fichas < 10 ? `<button class="btn contorno largo" data-m="recarregar">Recarregar 1.000 fichas</button>` : '';
+  if (M.fase === 'aposta') {
+    a.innerHTML = `<div class="aposta-linha"><span>Aposta</span><b>${fmt(M.aposta)}</b><button class="link" data-m="limpar">Limpar</button></div>
+      <div class="fichas-btn">${[10, 25, 50, 100].map(v => `<button class="ficha f${v}" data-m="mais" data-v="${v}" aria-label="Somar ${v}">${v}</button>`).join('')}</div>
+      ${recarregar}<button class="btn ouro largo" data-m="dar" ${M.aposta <= 0 || M.aposta > fichas ? 'disabled' : ''}>Dar cartas</button>`;
+  } else if (M.fase === 'seguro') {
+    a.innerHTML = `<p class="pergunta-mesa">O dealer mostra um Ás. Seguro por ${fmt(m.aposta / 2)}?</p>
+      <div class="grade-acoes"><button class="btn contorno" data-m="seguro" data-v="1" ${fichas < m.aposta / 2 ? 'disabled' : ''}>Fazer seguro</button><button class="btn ouro" data-m="seguro" data-v="0">Não</button></div>`;
+  } else if (M.fase === 'jogando') {
+    a.innerHTML = `<div class="grade-acoes">
+      <button class="btn ouro" data-m="H">Pedir</button><button class="btn ouro" data-m="S">Parar</button>
+      <button class="btn contorno" data-m="D" ${podeDobrar(m) ? '' : 'disabled'}>Dobrar</button>
+      <button class="btn contorno" data-m="P" ${podeDividir(m) ? '' : 'disabled'}>Dividir</button></div>`;
+  } else if (M.fase === 'dealer') {
+    a.innerHTML = `<p class="pergunta-mesa">Vez do dealer…</p>`;
+  } else {
+    a.innerHTML = `<div class="grade-acoes"><button class="btn ouro" data-m="repetir" ${M.aposta <= 0 || M.aposta > fichas ? 'disabled' : ''}>Nova mão · ${fmt(M.aposta)}</button>
+      <button class="btn contorno" data-m="mudar">Mudar aposta</button></div>${recarregar}`;
+  }
+
+  // ajuda
+  const box = $('#mAjuda');
+  box.hidden = !M.ajuda;
+  if (M.ajuda) {
+    const tc = cvReal();
+    let jog = '';
+    if (M.fase === 'aposta' || M.fase === 'fim') jog = `Aposta sugerida: <b>${fmt(apostaSugerida())}</b>${M.fase === 'aposta' ? ` <button class="link" data-m="sugerida">usar</button>` : ''}`;
+    else if (M.fase === 'seguro') jog = `Seguro só com verdadeira ≥ +3 → <b>${tc >= 3 ? 'Fazer seguro' : 'Não'}</b>`;
+    else if (M.fase === 'jogando' && m) {
+      const j = jogadaCerta(m.cartas, M.dealer[0].r, { podeDobrar: podeDobrar(m), podeDividir: podeDividir(m) }, tc);
+      jog = `Jogada: <b>${NOME[j.a]}</b>${j.desvio ? `<span class="desvio">Desvio: ${j.desvio}</span>` : ''}`;
+    }
+    box.innerHTML = `<div class="nums"><div><small>Contagem</small><b>${sinal(M.rc)}</b></div><div><small>Verdadeira</small><b>${sinal(tc)}</b></div><div><small>Baralhos</small><b>${decks(rest)}</b></div></div>
+      ${jog ? `<p class="jogada">${jog}</p>` : ''}`;
+  }
+}
+
+function acaoMesa(e) {
+  const b = e.target.closest('[data-m]'); if (!b || b.disabled) return;
+  const k = b.dataset.m;
+  if (k === 'mais') M.aposta = Math.min(fichas, M.aposta + +b.dataset.v);
+  else if (k === 'limpar') M.aposta = 0;
+  else if (k === 'sugerida') M.aposta = Math.min(fichas, apostaSugerida());
+  else if (k === 'recarregar') { fichas = 1000; grava('fichas', fichas); toast('Fichas recarregadas'); }
+  else if (k === 'dar' || k === 'repetir') return dar();
+  else if (k === 'mudar') Object.assign(M, { fase: 'aposta', maos: [], dealer: [], msg: '', dica: '' });
+  else if (k === 'seguro' && M.fase === 'seguro') return seguro(b.dataset.v === '1');
+  else if (['H', 'S', 'D', 'P'].includes(k) && M.fase === 'jogando') return jogar(k);
+  desenhaMesa();
+}
+
+function registraMesa(ok, erro) {
+  if (M.ajuda) return;
+  marcar(M.sessao, ok, ok ? null : erro);
+  salvarSessao(M.sessao);
+}
+
+function dar() {
+  if (M.aposta <= 0 || M.aposta > fichas) { toast('Escolha uma aposta'); return; }
+  fichas -= M.aposta; grava('fichas', fichas); grava('aposta', M.aposta);
+  Object.assign(M, { maos: [{ cartas: [], aposta: M.aposta }], dealer: [], escondida: true, ativa: 0, msg: '', dica: '', seguro: 0 });
+  const m = M.maos[0];
+  m.cartas.push(tirar()); M.dealer.push(tirar()); m.cartas.push(tirar()); M.dealer.push(tirar(false));
+  if (M.dealer[0].r === 'A') { M.fase = 'seguro'; desenhaMesa(); }
+  else checagem();
+}
+
+function seguro(sim) {
+  const tc = cvReal(), certo = tc >= 3;
+  registraMesa(sim === certo, `Seguro com verdadeira ${sinal(tc)}: o certo era ${certo ? 'fazer' : 'não fazer'}`);
+  M.dica = !M.ajuda && sim !== certo ? `Seguro só vale com verdadeira ≥ +3 (estava ${sinal(tc)})` : '';
+  if (sim) { const custo = M.maos[0].aposta / 2; fichas -= custo; M.seguro = custo; }
+  checagem();
+}
+
+function revelar() { if (M.escondida) { M.escondida = false; M.rc += hilo(M.dealer[1]); } }
+
+function checagem() {
+  const m = M.maos[0], up = M.dealer[0];
+  const pBJ = ehBJ(m.cartas), dBJ = ehBJ(M.dealer), espia = valorBJ(up.r) >= 10;
+  if (espia && dBJ) {
+    revelar();
+    let net = -m.aposta;
+    if (pBJ) { fichas += m.aposta; net = 0; m.res = 'Empate'; } else m.res = 'Perdeu';
+    if (M.seguro) { fichas += M.seguro * 3; net += M.seguro * 2; }
+    M.msg = `Dealer tem blackjack. ${resumoNet(net)}`;
+    return fimRodada();
+  }
+  if (pBJ) {
+    revelar();
+    const g = m.aposta * 1.5; fichas += m.aposta + g; m.res = 'Blackjack!';
+    M.msg = `Blackjack! ${resumoNet(g - M.seguro)}`;
+    return fimRodada();
+  }
+  M.fase = 'jogando';
+  desenhaMesa();
+}
+
+function jogar(k) {
+  const m = M.maos[M.ativa], up = M.dealer[0];
+  const op = { podeDobrar: podeDobrar(m), podeDividir: podeDividir(m) };
+  if ((k === 'D' && !op.podeDobrar) || (k === 'P' && !op.podeDividir)) return;
+  const j = jogadaCerta(m.cartas, up.r, op, cvReal()), ok = j.a === k;
+  const desc = `${descMao(m.cartas)} contra ${nomeUp(up.r)}`;
+  M.dica = '';
+  if (!M.ajuda) {
+    registraMesa(ok, `${desc}: você escolheu ${NOME[k]}, o certo era ${NOME[j.a]}`);
+    if (!ok) M.dica = `A estratégia diria: ${NOME[j.a]} (${desc}${j.desvio ? ' — ' + j.desvio : ''})`;
+  }
+  if (k === 'H') m.cartas.push(tirar());
+  else if (k === 'S') m.feita = true;
+  else if (k === 'D') { fichas -= m.aposta; m.aposta *= 2; m.cartas.push(tirar()); m.feita = true; }
+  else if (k === 'P') {
+    fichas -= m.aposta;
+    const nh = { cartas: [m.cartas.pop()], aposta: m.aposta, dividida: true };
+    m.dividida = true;
+    M.maos.splice(M.ativa + 1, 0, nh);
+    m.cartas.push(tirar()); nh.cartas.push(tirar());
+    if (m.cartas[0].r === 'A') { m.feita = true; nh.feita = true; }
+  }
+  grava('fichas', fichas);
+  proxima();
+}
+
+function proxima() {
+  for (let i = 0; i < M.maos.length; i++) {
+    const m = M.maos[i];
+    if (m.feita) continue;
+    if (total(m.cartas).t >= 21) { m.feita = true; continue; }
+    M.ativa = i; M.fase = 'jogando'; desenhaMesa(); return;
+  }
+  revelar(); M.fase = 'dealer'; desenhaMesa(); jogaDealer();
+}
+
+async function jogaDealer() {
+  const tok = M.tok;
+  const vivas = M.maos.some(m => total(m.cartas).t <= 21);
+  while (vivas && total(M.dealer).t < 17) {
+    await espera(650); if (tok !== M.tok) return;
+    M.dealer.push(tirar()); desenhaMesa();
+  }
+  await espera(450); if (tok !== M.tok) return;
+  liquidar();
+}
+
+function liquidar() {
+  const d = total(M.dealer).t; let net = -M.seguro;
+  for (const m of M.maos) {
+    const p = total(m.cartas).t; let volta = 0;
+    if (p > 21) m.res = 'Estourou';
+    else if (d > 21 || p > d) { volta = 2 * m.aposta; m.res = 'Ganhou'; }
+    else if (p === d) { volta = m.aposta; m.res = 'Empate'; }
+    else m.res = 'Perdeu';
+    fichas += volta; net += volta - m.aposta;
+  }
+  M.msg = (d > 21 ? 'Dealer estourou. ' : '') + resumoNet(net);
+  fimRodada();
+}
+
+function fimRodada() {
+  M.fase = 'fim'; grava('fichas', fichas); M.desdeConf++;
+  desenhaMesa();
+  if (M.pos >= M.corte) abrirConf(true);
+  else if (!M.ajuda && M.desdeConf >= M.proxConf) abrirConf(false);
+}
+
+function abrirConf(embaralhar) {
+  M.conf = { embaralhar };
+  const ov = $('#mConf'); if (!ov) return;
+  ov.innerHTML = `<div class="cartao modal" role="dialog" aria-modal="true" aria-labelledby="confTit">
+    <h2 id="confTit">${embaralhar ? 'Fim do sapato' : 'Conferência'}</h2>
+    <p>${embaralhar ? 'Antes de embaralhar: qual é a contagem corrente?' : 'Hora de conferir! Qual é a contagem corrente agora?'}</p>
+    ${passo('confPasso', M.minha)}
+    <p class="retorno" id="confRet"></p>
+    <button class="btn ouro largo" id="confOk" style="margin-bottom:0">Conferir</button></div>`;
+  ov.hidden = false;
+  const btn = $('#confOk');
+  btn.onclick = () => {
+    const v = +$('#confPasso').dataset.v, ok = v === M.rc;
+    registraMesa(ok, `Conferência: você disse ${sinal(v)}, a contagem era ${sinal(M.rc)}`);
+    const ret = $('#confRet');
+    ret.textContent = ok ? `Certo! A contagem é ${sinal(M.rc)}.` : `A contagem real é ${sinal(M.rc)} (você disse ${sinal(v)}).`;
+    ret.className = 'retorno ' + (ok ? 'ok' : 'erro');
+    M.minha = M.rc;
+    btn.textContent = embaralhar ? 'Embaralhar e continuar' : 'Continuar';
+    btn.onclick = () => {
+      ov.hidden = true; M.conf = null; M.desdeConf = 0; M.proxConf = rand(4, 7);
+      if (embaralhar) { novoSapato(); toast('Sapato novo: a contagem volta para 0'); }
+      desenhaMesa();
+    };
+  };
+}
+
+// =====================================================================
+// Perfil / estatísticas
+// =====================================================================
+let periodo = 'semana';
+const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const HAB = [['valor', 'Valor das cartas'], ['sequencia', 'Contagem corrente'], ['baralho', 'Baralho corrido'],
+  ['verdadeira', 'Contagem verdadeira'], ['estrategia', 'Estratégia básica'], ['mesa', 'Mesa de treino']];
+
+function dadosPeriodo(ss) {
+  const porDia = {};
+  for (const s of ss) { const k = dataKey(new Date(s.t)); (porDia[k] ||= { a: 0, t: 0 }); porDia[k].a += s.acertos; porDia[k].t += s.total; }
+  const pc = k => porDia[k] && porDia[k].t ? Math.round(100 * porDia[k].a / porDia[k].t) : null;
+  const soma = keys => { let a = 0, t = 0; keys.forEach(k => { if (porDia[k]) { a += porDia[k].a; t += porDia[k].t; } }); return t ? Math.round(100 * a / t) : null; };
+  const ult = (n, desde = 0) => Array.from({ length: n }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - desde - (n - 1 - i)); return d; });
+  if (periodo === 'tudo') {
+    const ks = Object.keys(porDia).sort().slice(-30);
+    const passoL = Math.ceil(ks.length / 6);
+    return { vals: ks.map(pc), labels: ks.map((k, i) => (i % passoL === 0 || i === ks.length - 1) ? `${k.slice(8)}/${k.slice(5, 7)}` : ''), prec: precisao(ss), ant: null };
+  }
+  const n = periodo === 'semana' ? 7 : 30, dias = ult(n), keys = dias.map(dataKey);
+  return {
+    vals: keys.map(pc),
+    labels: dias.map((d, i) => n === 7 ? DIAS[d.getDay()] : (i % 5 === 4 || i === 0) ? String(d.getDate()) : ''),
+    prec: soma(keys), ant: soma(ult(n, n).map(dataKey)),
+  };
+}
+
+function telaPerfil() {
+  const ss = le('sessoes', []);
+  const dp = dadosPeriodo(ss);
+  const delta = dp.prec !== null && dp.ant !== null ? dp.prec - dp.ant : null;
+  const tempo = ss.reduce((a, s) => a + (s.ms || 0), 0);
+  const melhor = ss.reduce((a, s) => Math.max(a, s.melhorSeq || 0), 0);
+  const n = licoesFeitas().size;
+  tela.innerHTML = `
+    <h1 class="titulo">Sua evolução</h1>
+    <div class="seg" role="tablist">${[['semana', 'Semana'], ['mes', 'Mês'], ['tudo', 'Tudo']].map(([k, t]) => `<button role="tab" data-p="${k}" aria-selected="${k === periodo}">${t}</button>`).join('')}</div>
+    <div class="prec-linha"><span>Precisão média</span><b>${dp.prec === null ? '—' : dp.prec + '%'}</b>
+      ${delta !== null ? `<span class="delta ${delta < 0 ? 'neg' : ''}">${delta >= 0 ? '↑' : '↓'} ${sinal(delta)} ${Math.abs(delta) === 1 ? 'ponto' : 'pontos'}</span>` : ''}</div>
+    ${grafico(dp.vals, dp.labels)}
+    <div class="tres">
+      <div class="cartao">${I.barras}<small>Sessões</small><b>${ss.length}</b></div>
+      <div class="cartao">${I.relogio}<small>Tempo</small><b>${duracao(tempo)}</b></div>
+      <div class="cartao">${I.chama}<small>Melhor sequência</small><b>${melhor}</b></div>
+    </div>
+    <h2 class="sec">Progresso das habilidades</h2>
+    <div class="cartao">${HAB.map(([k, nome]) => { const p = precTipo(k); return `
+      <div class="hab"><div class="hab-top"><span>${nome}</span><b>${p === null ? '—' : p + '%'}</b></div><div class="barra"><i style="width:${p || 0}%"></i></div></div>`; }).join('')}
+      <p class="sub" style="margin:4px 0 0;font-size:.8rem">Média das últimas 5 sessões de cada tipo.</p></div>
+    <a class="cartao curso" href="#/aprender" style="margin-top:12px">${I.livro}<div class="meio-c"><b>Lições: ${n} de ${L.length}</b><small>${diasSeguidos()} ${diasSeguidos() === 1 ? 'dia seguido' : 'dias seguidos'} de treino · ${fmt(fichas)} fichas</small></div>${I.chev}</a>
+    <button class="btn contorno largo" id="apagar" style="margin-top:22px">Apagar meus dados</button>
+    <div class="cartao confirma" id="confApagar" hidden><p>Isso apaga lições, estatísticas e fichas deste aparelho. Tem certeza?</p>
+      <div class="grade-acoes"><button class="btn contorno" id="naoApagar">Cancelar</button><button class="btn ouro" id="simApagar">Apagar</button></div></div>`;
+  tela.onclick = e => {
+    const p = e.target.closest('[data-p]');
+    if (p) { periodo = p.dataset.p; telaPerfil(); return; }
+    if (e.target.closest('#apagar')) { $('#confApagar').hidden = false; $('#apagar').hidden = true; }
+    if (e.target.closest('#naoApagar')) { $('#confApagar').hidden = true; $('#apagar').hidden = false; }
+    if (e.target.closest('#simApagar')) {
+      apagaTudo(); fichas = 1000; M.aposta = 25; M.shoe = []; M.fase = 'aposta'; M.maos = []; M.dealer = []; M.conf = null; ultimo = null;
+      toast('Dados apagados'); telaPerfil();
+    }
+  };
+}
+
+// =====================================================================
+// Navegação
+// =====================================================================
+const PAI = { licao: '#/aprender', exercicio: '#/treinar', resultado: '#/treinar', mesa: '#/treinar', perfil: '#/inicio', aprender: '#/inicio', treinar: '#/inicio' };
+const ABA = { inicio: 'inicio', aprender: 'aprender', licao: 'aprender', treinar: 'treinar', exercicio: 'treinar', resultado: 'treinar', mesa: 'treinar', perfil: 'perfil' };
+const ABAS = [['inicio', 'Início', I.casa], ['aprender', 'Aprender', I.livro], ['treinar', 'Treinar', I.espada], ['perfil', 'Perfil', I.pessoa]];
+$('#abas').innerHTML = ABAS.map(([k, t, svg]) => `<a href="#/${k}" data-aba="${k}">${svg}<span>${t}</span></a>`).join('');
+$('#topoDir').innerHTML = I.barras;
+
+function render() {
+  limparTimers();
+  tela.onclick = null;
+  const p = location.hash.replace(/^#\/?/, '').split('/');
+  const nome = ABA[p[0]] ? p[0] : 'inicio', arg = p[1];
+  document.querySelectorAll('.abas a').forEach(a => a.classList.toggle('on', a.dataset.aba === ABA[nome]));
+  $('#topoEsq').innerHTML = nome === 'inicio'
+    ? `<a class="avatar" href="#/perfil" aria-label="Perfil">${I.pessoa}</a>`
+    : `<a href="${PAI[nome]}" aria-label="Voltar">${I.voltar}</a>`;
+  ({ inicio: telaInicio, aprender: telaAprender, licao: () => telaLicao(+arg), treinar: telaTreinar, exercicio: () => telaExercicio(arg),
+    resultado: telaResultado, mesa: telaMesa, perfil: telaPerfil })[nome]();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', render);
+render();
+</script>
+</body>
+</html>
