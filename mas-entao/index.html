@@ -133,11 +133,16 @@
   .acoes button.perigo:hover:not(:disabled) { background: #fbebe9; color: var(--mas); }
   .acoes button:disabled { opacity: .28; cursor: default; }
   @media (pointer: coarse) { .acoes button { width: 40px; height: 40px; } }
-  .titulo { display: block; width: 100%; margin-top: 8px; border: 0; background: none; padding: 2px 0; font: 600 1.02rem/1.35 var(--sans); outline: none; }
+  .titulo { display: block; width: 100%; margin-top: 8px; border: 0; background: none; padding: 2px 0; font: 600 calc(1.02rem * var(--escala, 1))/1.35 var(--sans); outline: none; }
   .titulo::placeholder { color: #b6ad9f; font-weight: 500; }
   .texto { display: block; width: 100%; margin-top: 4px; border: 0; background: none; resize: none; overflow: hidden; padding: 2px 0;
-    font: 400 1.17rem/1.6 var(--serif); outline: none; min-height: 3.3em; }
+    font: 400 calc(1.17rem * var(--escala, 1))/1.6 var(--serif); outline: none; min-height: 3.3em; }
   .texto::placeholder { color: #988f81; font-style: italic; }
+
+  .item, .caixa { scroll-margin-top: 96px; scroll-margin-bottom: 24px; }
+  @media (max-width: 859px) { .item, .caixa { scroll-margin-top: 140px; } }
+  .link { border: 0; background: none; padding: 0; font: inherit; color: var(--suave); text-decoration: underline; text-underline-offset: 2px; }
+  .link:hover { color: var(--tinta); }
 
   /* junção entre cartões: botão + e conector */
   .juncao { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 8px 0 10px; }
@@ -193,8 +198,8 @@
   .caixa:focus-within { border-color: color-mix(in srgb, var(--cor) 40%, var(--linha)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--cor) 11%, transparent); }
   .caixa-topo { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
   .caixa .rotulo { width: 100%; margin-top: 6px; }
-  .caixa .titulo { font-size: .92rem; margin-top: 6px; }
-  .caixa .texto { font-size: 1.02rem; line-height: 1.5; min-height: 4.6em; }
+  .caixa .titulo { font-size: calc(.95rem * var(--escala, 1)); margin-top: 6px; }
+  .caixa .texto { font-size: calc(1.1rem * var(--escala, 1)); line-height: 1.5; min-height: 4.6em; }
   .caixa-nova { min-height: 140px; border: 2px dashed var(--linha-forte); border-radius: 14px; background: none; color: var(--suave);
     display: flex; align-items: center; justify-content: center; gap: 7px; font: 600 .92rem var(--sans); }
   .caixa-nova:hover, .caixa-nova[aria-expanded="true"] { border-color: var(--tinta); color: var(--tinta); background: var(--branco); }
@@ -217,8 +222,15 @@
   .conector.mini[data-c="MAS"], .conector.mini[data-c="ENTAO"] { font-size: .66rem; padding: 5px 19px 5px 10px; min-height: 28px; }
   .conector.mini[data-c="nenhum"] { font-size: .66rem; opacity: .75; }
   .conector.mini[data-c="nenhum"]:hover, .conector.mini[data-c="nenhum"]:focus-visible { opacity: 1; }
-  /* interruptor do modo limpo */
-  .trilha-barra { display: flex; justify-content: flex-end; margin: -6px 0 14px; }
+  /* barrinha acima das caixas: tamanho do texto e modo limpo */
+  .ferramentas { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin: -8px 0 16px; }
+  .tamanho { display: inline-flex; align-items: center; gap: 2px; background: #e9e4d9; border-radius: 11px; padding: 3px; }
+  .tamanho button { border: 0; background: none; min-width: 38px; height: 34px; border-radius: 9px; color: var(--suave); font-family: var(--serif); font-weight: 600; }
+  .tamanho button:first-child { font-size: .85rem; }
+  .tamanho button:last-child { font-size: 1.15rem; }
+  .tamanho button:hover:not(:disabled) { background: var(--branco); color: var(--tinta); }
+  .tamanho button:disabled { opacity: .35; cursor: default; }
+  .tamanho output { min-width: 46px; text-align: center; font: 600 .78rem var(--sans); color: var(--suave); font-variant-numeric: tabular-nums; }
   .chave { display: inline-flex; align-items: center; gap: 9px; border: 0; background: none; padding: 6px 4px; min-height: 40px;
     font: 500 .86rem var(--sans); color: var(--suave); }
   .chave-trilho { width: 34px; height: 20px; border-radius: 999px; background: var(--linha-forte); position: relative; transition: background .15s; flex: none; }
@@ -238,7 +250,7 @@
   .trilha.limpa .caixa:not(:hover):not(:focus-within) .rotulo { display: none; }
   .trilha.limpa .caixa:not(:hover):not(:focus-within) .titulo::placeholder { color: transparent; }
   .trilha.limpa .seta:not(:hover):not(:focus-within) .conector[data-c="nenhum"] { opacity: 0; }
-  .trilha.limpa ~ .trilha-dica { display: none; }
+  .trilha.limpa ~ .trilha-dica, .trilha.limpa ~ .trilha-teclado { display: none; }
   @media (hover: hover) {
     .trilha.limpa .caixa:hover .caixa-topo, .trilha.limpa .caixa-topo:focus-within { opacity: 1; }
     .trilha.limpa .caixa:hover .legenda, .trilha.limpa .caixa-cabeca:focus-within .legenda { opacity: 0; }
@@ -265,7 +277,7 @@
   .btn.perigo:hover { background: #923029; }
   .texto-info { margin: 0 0 12px; font-size: .8rem; color: var(--apagado); }
   .leitura { background: var(--branco); border: 1px solid var(--linha); border-radius: 16px; padding: clamp(22px, 5vw, 52px);
-    font: 400 1.2rem/1.75 var(--serif); box-shadow: 0 10px 26px -18px rgba(70, 55, 30, .22); }
+    font: 400 calc(1.2rem * var(--escala, 1))/1.75 var(--serif); box-shadow: 0 10px 26px -18px rgba(70, 55, 30, .22); }
   .leitura p { margin: 0 0 1.05em; white-space: pre-line; max-width: 64ch; }
   .leitura p:last-child { margin-bottom: 0; }
   .leitura h3 { margin: 1.7em 0 .35em; font: 600 .74rem var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--suave); }
@@ -363,6 +375,15 @@
     </div>
 
     <div class="folha">
+      <div class="ferramentas" id="ferramentas">
+        <div class="tamanho" role="group" aria-label="Tamanho do texto das caixas">
+          <button type="button" id="menorTexto" aria-label="Diminuir o texto das caixas" title="Diminuir o texto">A−</button>
+          <output id="valorTamanho" aria-live="polite">100%</output>
+          <button type="button" id="maiorTexto" aria-label="Aumentar o texto das caixas" title="Aumentar o texto">A+</button>
+        </div>
+        <button type="button" class="chave" id="chaveLimpo" role="switch" aria-checked="true"><span class="chave-trilho" aria-hidden="true"></span>Modo limpo</button>
+      </div>
+
       <section id="vEstrutura" aria-label="Estrutura do roteiro">
         <ol class="cartoes" id="cartoes"></ol>
         <div class="fim" id="fim">
@@ -382,16 +403,14 @@
             </div>
           </div>
           <button type="button" class="adicionar" id="adicionarFim" aria-haspopup="menu" aria-expanded="false"><span data-icone="mais"></span>Outro bloco</button>
-          <p class="dica-teclado"><kbd id="teclaCtrl">Ctrl</kbd> + <kbd>Enter</kbd> num bloco cria o próximo passo (MAS ou ENTÃO) · <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>↑</kbd>/<kbd>↓</kbd> move o bloco</p>
+          <p class="dica-teclado"><kbd>Enter</kbd> próxima caixa (na última, cria o próximo passo) · <kbd>Shift</kbd> + <kbd>Enter</kbd> nova linha · <button type="button" class="link" data-ver-atalhos>todos os atalhos</button></p>
         </div>
       </section>
 
       <section id="vTrilha" aria-label="Roteiro em trilha" hidden>
-        <div class="trilha-barra">
-          <button type="button" class="chave" id="chaveLimpo" role="switch" aria-checked="true"><span class="chave-trilho" aria-hidden="true"></span>Modo limpo</button>
-        </div>
         <div class="trilha" id="trilha"></div>
         <p class="trilha-dica">Para mover, duplicar ou excluir blocos, use o modo Estrutura.</p>
+        <p class="dica-teclado trilha-teclado"><kbd>Enter</kbd> próxima caixa · <kbd>Shift</kbd> + <kbd>Enter</kbd> nova linha · <button type="button" class="link" data-ver-atalhos>todos os atalhos</button></p>
       </section>
 
       <section id="vTexto" aria-label="Roteiro em texto corrido" hidden>
@@ -475,6 +494,8 @@ const TEMPLATES_INICIAIS = [
   { nome: 'Em branco', blocos: [['situacao', '', '']] },
 ];
 
+const TAMANHOS = [0.9, 1, 1.12, 1.25, 1.4, 1.6]; // escala do texto das caixas
+
 const EXEMPLO = {
   nome: 'Exemplo: o café da Lia',
   blocos: [
@@ -513,7 +534,7 @@ $('#abrirLateral').innerHTML = ICONE.menu;
 $('#fecharLateral').innerHTML = ICONE.fechar;
 $('#menuProjeto').innerHTML = ICONE.pontos;
 $('#exportarProjeto').innerHTML = ICONE.baixar;
-if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) $('#teclaCtrl').textContent = '⌘';
+const TECLA_MOD = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl';
 
 /* ================= utilidades ================= */
 function $(s) { return document.querySelector(s); }
@@ -565,7 +586,7 @@ function inicial() {
   const templates = TEMPLATES_INICIAIS.map(t => ({ id: uid(), nome: t.nome, blocos: t.blocos.map(([tipo, c, tit]) => blocoNovo(tipo, c, tit)) }));
   const exemplo = { id: uid(), nome: EXEMPLO.nome, criado: agora, atualizado: agora,
     blocos: EXEMPLO.blocos.map(([tipo, c, tit, texto]) => ({ ...blocoNovo(tipo, c, tit), texto })) };
-  return { versao: 1, projetos: [exemplo], templates, ativo: exemplo.id, visao: 'estrutura', opcoes: { paragrafos: true, titulos: false, limpo: true } };
+  return { versao: 1, projetos: [exemplo], templates, ativo: exemplo.id, visao: 'estrutura', opcoes: { paragrafos: true, titulos: false, limpo: true, tamanho: 1 } };
 }
 
 function normaliza(d) {
@@ -578,7 +599,8 @@ function normaliza(d) {
   }));
   const op = d.opcoes && typeof d.opcoes === 'object' ? d.opcoes : {};
   return { versao: 1, projetos, templates, ativo: str(d.ativo), visao: ['texto', 'trilha'].includes(d.visao) ? d.visao : 'estrutura',
-    opcoes: { paragrafos: op.paragrafos !== false, titulos: !!op.titulos, limpo: op.limpo !== false } };
+    opcoes: { paragrafos: op.paragrafos !== false, titulos: !!op.titulos, limpo: op.limpo !== false,
+      tamanho: Number.isInteger(op.tamanho) && op.tamanho >= 0 && op.tamanho < TAMANHOS.length ? op.tamanho : 1 } };
 }
 
 function carregar() {
@@ -678,8 +700,8 @@ function htmlCartao(b, i, n, anterior) {
         <button type="button" data-acao="excluir" class="perigo" aria-label="Excluir bloco ${num}" title="Excluir">${ICONE.lixo}</button>
       </div>
     </div>
-    <input class="titulo" data-campo="titulo" value="${esc(b.titulo)}" maxlength="200" placeholder="Título (opcional)" aria-label="Título do bloco ${num} (opcional)">
-    <textarea class="texto" data-campo="texto" rows="2" placeholder="${esc(dica(b, anterior))}" aria-label="Texto do bloco ${num}: ${esc(nomeTipo(b))}">${esc(b.texto)}</textarea>
+    <input class="titulo" data-campo="titulo" enterkeyhint="next" value="${esc(b.titulo)}" maxlength="200" placeholder="Título (opcional)" aria-label="Título do bloco ${num} (opcional)">
+    <textarea class="texto" data-campo="texto" rows="2" enterkeyhint="next" placeholder="${esc(dica(b, anterior))}" aria-label="Texto do bloco ${num}: ${esc(nomeTipo(b))}">${esc(b.texto)}</textarea>
   </article></li>`;
 }
 
@@ -736,8 +758,8 @@ function htmlCaixa(b, i, n, anterior, area) {
       </div>
     </div>
     ${b.tipo === 'personalizado' ? `<input class="rotulo" data-campo="rotulo" value="${esc(b.rotulo)}" maxlength="40" placeholder="Nome do tipo" aria-label="Nome do tipo personalizado do bloco ${num}">` : ''}
-    <input class="titulo" data-campo="titulo" value="${esc(b.titulo)}" maxlength="200" placeholder="Título (opcional)" aria-label="Título do bloco ${num} (opcional)">
-    <textarea class="texto" data-campo="texto" rows="3" placeholder="${limpo ? 'Escreva aqui…' : esc(dica(b, anterior))}" aria-label="Texto do bloco ${num}: ${esc(nomeTipo(b))}">${esc(b.texto)}</textarea>
+    <input class="titulo" data-campo="titulo" enterkeyhint="next" value="${esc(b.titulo)}" maxlength="200" placeholder="Título (opcional)" aria-label="Título do bloco ${num} (opcional)">
+    <textarea class="texto" data-campo="texto" rows="3" enterkeyhint="next" placeholder="${limpo ? 'Escreva aqui…' : esc(dica(b, anterior))}" aria-label="Texto do bloco ${num}: ${esc(nomeTipo(b))}">${esc(b.texto)}</textarea>
   </article>`;
 }
 function renderTrilha(foco) {
@@ -871,7 +893,7 @@ function renderPrincipal(foco) {
   $('#vazio').hidden = !!p;
   $('#nomeProjeto').hidden = $('#seg').hidden = $('#menuProjeto').hidden = $('#exportarProjeto').hidden = !p;
   if (!p) {
-    $('#vEstrutura').hidden = $('#vTrilha').hidden = $('#vTexto').hidden = true;
+    $('#vEstrutura').hidden = $('#vTrilha').hidden = $('#vTexto').hidden = $('#ferramentas').hidden = true;
     document.title = 'Mas, Então';
     return;
   }
@@ -881,6 +903,9 @@ function renderPrincipal(foco) {
   document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.visao === estado.visao)));
   const v = estado.visao;
   document.body.classList.toggle('visao-trilha', v === 'trilha');
+  $('#ferramentas').hidden = false;
+  $('#chaveLimpo').hidden = v !== 'trilha';
+  aplicaTamanho();
   $('#vEstrutura').hidden = v !== 'estrutura';
   $('#vTrilha').hidden = v !== 'trilha';
   $('#vTexto').hidden = v !== 'texto';
@@ -888,6 +913,22 @@ function renderPrincipal(foco) {
 }
 
 function render(foco) { renderLateral(); renderPrincipal(foco); }
+
+function aplicaTamanho() {
+  const k = estado.opcoes.tamanho;
+  document.documentElement.style.setProperty('--escala', TAMANHOS[k]);
+  $('#valorTamanho').textContent = Math.round(TAMANHOS[k] * 100) + '%';
+  $('#menorTexto').disabled = k === 0;
+  $('#maiorTexto').disabled = k === TAMANHOS.length - 1;
+}
+function mudaTamanho(d) {
+  const k = Math.min(TAMANHOS.length - 1, Math.max(0, estado.opcoes.tamanho + d));
+  if (k === estado.opcoes.tamanho) return;
+  estado.opcoes.tamanho = k;
+  aplicaTamanho(); ajustaTodos(); salvar();
+}
+$('#menorTexto').addEventListener('click', () => mudaTamanho(-1));
+$('#maiorTexto').addEventListener('click', () => mudaTamanho(1));
 
 /* ================= ações nos blocos ================= */
 const RECEITAS = {
@@ -940,13 +981,13 @@ function duplicar(id) {
   toast('Bloco duplicado.');
 }
 
-function excluirBloco(id) {
+function excluirBloco(id, irAnterior) {
   const p = atual();
   const i = indice(p, id);
   const [b] = p.blocos.splice(i, 1);
   tocar(p); salvar();
-  const vizinho = p.blocos[i] || p.blocos[i - 1];
-  render(vizinho ? { id: vizinho.id, campo: 'texto', rolar: false } : null);
+  const vizinho = irAnterior ? (p.blocos[i - 1] || p.blocos[i]) : (p.blocos[i] || p.blocos[i - 1]);
+  render(vizinho ? { id: vizinho.id, campo: 'texto', rolar: !!irAnterior, fim: !!irAnterior } : null);
   if (!vizinho) $('#comecar .atalho').focus();
   const projetoId = p.id;
   toast(`Bloco ${i + 1} (${nomeTipo(b)}) excluído.`, {
@@ -955,7 +996,8 @@ function excluirBloco(id) {
       const q = estado.projetos.find(x => x.id === projetoId);
       if (!q) return toast('O projeto desse bloco não existe mais.');
       q.blocos.splice(Math.min(i, q.blocos.length), 0, b);
-      estado.ativo = q.id; estado.visao = 'estrutura';
+      estado.ativo = q.id;
+      if (estado.visao === 'texto') estado.visao = 'estrutura';
       tocar(q); salvar();
       render({ id: b.id, campo: 'texto', centro: true, fim: true });
       toast('Bloco restaurado.');
@@ -1013,18 +1055,68 @@ cartoesEl.addEventListener('click', e => {
   else if (acao === 'excluir') excluirBloco(id);
 });
 
+// leva o cursor para o texto de outra caixa, no começo ou no fim
+function irPara(id, onde) {
+  const cont = estado.visao === 'trilha' ? trilhaEl : cartoesEl;
+  const ta = cont.querySelector(`[data-id="${id}"] [data-campo="texto"]`);
+  if (!ta) return;
+  ta.focus({ preventScroll: true });
+  const pos = onde === 'fim' ? ta.value.length : 0;
+  ta.setSelectionRange(pos, pos);
+  ta.closest('.item, .caixa').scrollIntoView({ block: 'nearest', behavior: movimentoReduzido() ? 'auto' : 'smooth' });
+}
+
 function aoTeclar(e) {
   const li = e.target.closest('[data-id]');
-  if (!li) return;
-  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && e.target.matches('.texto, .titulo')) {
+  if (!li || e.isComposing) return;
+  const id = li.dataset.id, t = e.target;
+  const p = atual(), i = indice(p, id), n = p.blocos.length;
+  const ehTexto = t.matches('.texto'), ehTitulo = t.matches('.titulo');
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key === 'Enter' && (ehTexto || ehTitulo)) { e.preventDefault(); return proximoPasso(id); }
+  if (e.altKey && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
     e.preventDefault();
-    proximoPasso(li.dataset.id);
-  } else if (e.altKey && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-    e.preventDefault();
-    const foco = e.target.dataset.campo ? { campo: e.target.dataset.campo } : { acao: e.target.dataset.acao };
-    mover(li.dataset.id, e.key === 'ArrowUp' ? -1 : 1, foco);
+    const foco = t.dataset.campo ? { campo: t.dataset.campo } : { acao: t.dataset.acao };
+    return mover(id, e.key === 'ArrowUp' ? -1 : 1, foco);
   }
+  if (mod || e.altKey) return;
+  if (ehTitulo && !e.shiftKey && (e.key === 'Enter' || e.key === 'ArrowDown')) { e.preventDefault(); return irPara(id, 'inicio'); }
+  if (!ehTexto) return;
+  if (e.key === 'Enter' && !e.shiftKey) {
+    // Enter: próxima caixa; na última (com texto), cria o próximo passo
+    e.preventDefault();
+    if (i < n - 1) irPara(p.blocos[i + 1].id, 'fim');
+    else if (t.value.trim()) proximoPasso(id);
+    return;
+  }
+  if (e.shiftKey) return;
+  const ini = t.selectionStart, fim = t.selectionEnd;
+  if (e.key === 'ArrowUp' && ini === 0 && fim === 0 && i > 0) { e.preventDefault(); irPara(p.blocos[i - 1].id, 'fim'); }
+  else if (e.key === 'ArrowDown' && ini === t.value.length && fim === ini && i < n - 1) { e.preventDefault(); irPara(p.blocos[i + 1].id, 'inicio'); }
+  else if (e.key === 'Backspace' && !t.value && !p.blocos[i].titulo.trim() && n > 1) { e.preventDefault(); excluirBloco(id, true); }
 }
+
+function mostrarAtalhos() {
+  const m = TECLA_MOD;
+  dialogo({
+    titulo: 'Atalhos de teclado',
+    texto: [
+      'Enter: vai para a próxima caixa. Na última, cria o próximo passo (MAS ou ENTÃO).',
+      'Shift + Enter: nova linha dentro da caixa.',
+      '↑ / ↓ no começo ou no fim do texto: caixa anterior / seguinte.',
+      'Backspace numa caixa vazia: apaga a caixa (dá para desfazer).',
+      'Enter no título: vai para o texto da caixa.',
+      `${m} + Enter: cria o próximo passo logo depois desta caixa.`,
+      'Alt + Shift + ↑ / ↓: move a caixa.',
+      `${m} + /: mostra esta lista.`,
+    ].join('\n'),
+    ok: 'Fechar', cancelar: false,
+  });
+}
+document.querySelectorAll('[data-ver-atalhos]').forEach(b => b.addEventListener('click', mostrarAtalhos));
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === '/' && !dlg.open) { e.preventDefault(); mostrarAtalhos(); }
+});
 for (const el of [cartoesEl, trilhaEl]) {
   el.addEventListener('input', aoDigitar);
   el.addEventListener('change', aoMudar);
@@ -1536,6 +1628,7 @@ function itensProjeto(id) {
     { rotulo: 'Duplicar', acao: () => duplicarProjeto(id) },
     { rotulo: 'Salvar estrutura como template', detalhe: 'Sem os textos', acao: () => salvarComoTemplate(id) },
     { rotulo: 'Exportar JSON', acao: () => { exportar([p], [], `projeto-${slug(p.nome)}.json`); toast('Projeto exportado.'); } },
+    { rotulo: 'Atalhos de teclado', detalhe: `${TECLA_MOD} + /`, acao: mostrarAtalhos },
     '-',
     { rotulo: 'Excluir projeto…', perigo: true, acao: () => excluirProjeto(id) },
   ];
