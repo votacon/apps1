@@ -357,6 +357,7 @@
           <button type="button" data-visao="texto" aria-pressed="false">Texto corrido</button>
         </div>
         <span class="salvo" id="salvo" data-estado="ok" title="Tudo fica salvo neste navegador"><i></i><span>Salvo</span></span>
+        <button type="button" class="icone-btn" id="exportarProjeto" aria-haspopup="menu" aria-expanded="false" aria-label="Exportar" title="Exportar"></button>
         <button type="button" class="icone-btn" id="menuProjeto" aria-haspopup="menu" aria-expanded="false" aria-label="Opções do projeto"></button>
       </div>
     </div>
@@ -511,6 +512,7 @@ document.querySelectorAll('[data-icone]').forEach(el => { el.outerHTML = ICONE[e
 $('#abrirLateral').innerHTML = ICONE.menu;
 $('#fecharLateral').innerHTML = ICONE.fechar;
 $('#menuProjeto').innerHTML = ICONE.pontos;
+$('#exportarProjeto').innerHTML = ICONE.baixar;
 if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) $('#teclaCtrl').textContent = '⌘';
 
 /* ================= utilidades ================= */
@@ -867,7 +869,7 @@ function renderLateral() {
 function renderPrincipal(foco) {
   const p = atual();
   $('#vazio').hidden = !!p;
-  $('#nomeProjeto').hidden = $('#seg').hidden = $('#menuProjeto').hidden = !p;
+  $('#nomeProjeto').hidden = $('#seg').hidden = $('#menuProjeto').hidden = $('#exportarProjeto').hidden = !p;
   if (!p) {
     $('#vEstrutura').hidden = $('#vTrilha').hidden = $('#vTexto').hidden = true;
     document.title = 'Mas, Então';
@@ -1083,19 +1085,20 @@ $('#copiarTexto').addEventListener('click', async () => {
   toast(await copiarParaArea(plano) ? 'Roteiro copiado.' : 'Não deu para copiar. Selecione o texto e copie manualmente.');
 });
 function baixar(nome, conteudo, tipo) {
-  const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
+  const url = URL.createObjectURL(conteudo instanceof Blob ? conteudo : new Blob([conteudo], { type: tipo }));
   const a = document.createElement('a');
   a.href = url; a.download = nome;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-$('#baixarTexto').addEventListener('click', () => {
+function exportarTxt() {
   const p = atual();
   const { plano } = montar(p, estado.opcoes);
   if (!plano.trim()) return toast('Ainda não há texto para baixar.');
   baixar(slug(p.nome) + '.txt', plano + '\n', 'text/plain;charset=utf-8');
   toast('Arquivo .txt baixado.');
-});
+}
+$('#baixarTexto').addEventListener('click', exportarTxt);
 
 /* ================= projetos e templates ================= */
 function abrirProjeto(id) {
@@ -1282,6 +1285,248 @@ $('#arquivo').addEventListener('change', async e => {
   salvar(); render();
   toast(`Importado: ${partes.join(' e ')}.`);
 });
+
+/* ---------- exportar como imagem e PDF ---------- */
+const F_SERIF = '"Newsreader", Georgia, serif', F_SANS = '"Instrument Sans", system-ui, -apple-system, sans-serif';
+async function carregarFontes() {
+  if (!document.fonts) return;
+  const usadas = ['400 20px Newsreader', 'italic 400 20px Newsreader', '600 20px Newsreader', '500 20px "Instrument Sans"', '600 20px "Instrument Sans"', '700 20px "Instrument Sans"'];
+  try { await Promise.all(usadas.map(f => document.fonts.load(f))); } catch {}
+}
+function quebraLinhas(ctx, texto, larg) {
+  const linhas = [];
+  for (const par of texto.split('\n')) {
+    const palavras = par.split(/\s+/).filter(Boolean);
+    if (!palavras.length) { linhas.push(''); continue; }
+    let linha = '';
+    for (let w of palavras) {
+      while (ctx.measureText(w).width > larg) { // palavra maior que a caixa: quebra no meio
+        let k = w.length;
+        while (k > 1 && ctx.measureText(w.slice(0, k)).width > larg) k--;
+        if (linha) { linhas.push(linha); linha = ''; }
+        linhas.push(w.slice(0, k)); w = w.slice(k);
+      }
+      if (!w) continue;
+      const t = linha ? linha + ' ' + w : w;
+      if (linha && ctx.measureText(t).width > larg) { linhas.push(linha); linha = w; } else linha = t;
+    }
+    if (linha) linhas.push(linha);
+  }
+  return linhas;
+}
+function retanguloRedondo(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function rotuloConector(b) {
+  if (b.conector === 'custom') return b.conectorTexto.trim().toUpperCase();
+  const c = CONECTORES.find(x => x.id === b.conector);
+  return c && c.prefixo ? c.rotulo : '';
+}
+
+// desenha o projeto como trilha em zigue-zague; devolve o canvas e onde cada linha de caixas começa e termina
+function desenhaTrilha(p) {
+  const bl = p.blocos, n = bl.length, limpo = estado.opcoes.limpo;
+  const M = 64, CX = 360, SL = 136, SA = 92, PAD = 22;
+  const cols = Math.max(1, Math.min(3, n));
+  const W = M * 2 + cols * CX + (cols - 1) * SL;
+  const med = document.createElement('canvas').getContext('2d');
+  const larg = CX - PAD * 2 - 6;
+  // mede cada caixa
+  const caixas = bl.map((b, i) => {
+    const t = TIPOS[b.tipo] || TIPOS.personalizado;
+    let h = PAD;
+    const rotulo = limpo ? '' : nomeTipo(b).toUpperCase();
+    if (rotulo) h += 28;
+    med.font = `600 19px ${F_SANS}`;
+    const titulo = b.titulo.trim() ? quebraLinhas(med, b.titulo.trim(), larg) : [];
+    if (titulo.length) h += titulo.length * 26 + 8;
+    const vazio = !b.texto.trim();
+    med.font = vazio ? `italic 400 18px ${F_SERIF}` : `400 20px ${F_SERIF}`;
+    const texto = quebraLinhas(med, vazio ? dica(b, bl[i - 1]) : b.texto.trim(), larg);
+    const lh = vazio ? 27 : 31;
+    h += texto.length * lh + PAD;
+    return { b, t, rotulo, titulo, texto, vazio, lh, h: Math.max(h, 110) };
+  });
+  const linhas = Math.ceil(n / cols);
+  const pos = i => { const r = Math.floor(i / cols), k = i % cols; return { r, c: r % 2 ? cols - 1 - k : k }; };
+  const altLinha = Array.from({ length: linhas }, (_, r) => Math.max(...caixas.filter((_, i) => pos(i).r === r).map(c => c.h)));
+  med.font = `600 40px ${F_SERIF}`;
+  const tituloProj = quebraLinhas(med, p.nome || 'Sem título', W - M * 2);
+  const topoGrade = M + tituloProj.length * 50 + 34 + 34;
+  const rows = []; let y = topoGrade;
+  for (let r = 0; r < linhas; r++) { rows.push({ top: y, bottom: y + altLinha[r] }); y += altLinha[r] + SA; }
+  const H = (rows.length ? rows[rows.length - 1].bottom : topoGrade) + M;
+
+  const s = Math.max(.5, Math.min(2, Math.sqrt(15e6 / (W * H)), 16000 / H));
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(W * s); cv.height = Math.round(H * s);
+  const ctx = cv.getContext('2d');
+  ctx.scale(s, s);
+  ctx.fillStyle = '#f6f3ed'; ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = 'alphabetic';
+  // cabeçalho
+  ctx.fillStyle = '#26231f'; ctx.font = `600 40px ${F_SERIF}`;
+  tituloProj.forEach((l, i) => ctx.fillText(l, M, M + 38 + i * 50));
+  ctx.fillStyle = '#8d8476'; ctx.font = `500 15px ${F_SANS}`;
+  ctx.fillText(pl(n, 'bloco', 'blocos'), M, M + tituloProj.length * 50 + 22);
+
+  const corSeta = b => b.conector === 'MAS' ? '#b0413a' : b.conector === 'ENTAO' ? '#24657f' : '#b9b0a0';
+  const caixaXY = i => { const { r, c } = pos(i); return { x: M + c * (CX + SL), y: rows[r].top, h: altLinha[r] }; };
+  function pilula(cx, cy, b) {
+    const txt = rotuloConector(b);
+    if (!txt) return;
+    ctx.font = `700 13px ${F_SANS}`;
+    const w = ctx.measureText(txt).width + 26, h = 28;
+    const forte = b.conector === 'MAS' || b.conector === 'ENTAO';
+    retanguloRedondo(ctx, cx - w / 2, cy - h / 2, w, h, h / 2);
+    ctx.fillStyle = forte ? corSeta(b) : '#fffdf9'; ctx.fill();
+    if (!forte) { ctx.strokeStyle = '#cfc7b7'; ctx.lineWidth = 1; ctx.stroke(); }
+    ctx.fillStyle = forte ? '#ffffff' : '#4f483f';
+    ctx.textAlign = 'center'; ctx.fillText(txt, cx, cy + 4.5); ctx.textAlign = 'left';
+  }
+  function seta(x1, y1, x2, y2, b) {
+    const cor = corSeta(b);
+    ctx.strokeStyle = cor; ctx.fillStyle = cor; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    const a = Math.atan2(y2 - y1, x2 - x1), L = 13;
+    ctx.beginPath(); ctx.moveTo(x2 + Math.cos(a) * 3, y2 + Math.sin(a) * 3);
+    ctx.lineTo(x2 - L * Math.cos(a - .45), y2 - L * Math.sin(a - .45));
+    ctx.lineTo(x2 - L * Math.cos(a + .45), y2 - L * Math.sin(a + .45)); ctx.closePath(); ctx.fill();
+    pilula((x1 + x2) / 2, (y1 + y2) / 2, b);
+  }
+  // setas primeiro, caixas por cima
+  for (let i = 1; i < n; i++) {
+    const a = caixaXY(i - 1), z = caixaXY(i), b = bl[i];
+    if (a.y === z.y) {
+      const cy = a.y + a.h / 2;
+      if (z.x > a.x) seta(a.x + CX + 10, cy, z.x - 12, cy, b); else seta(a.x - 10, cy, z.x + CX + 12, cy, b);
+    } else {
+      const cx = z.x + CX / 2;
+      seta(cx, a.y + a.h + 10, cx, z.y - 12, b);
+    }
+  }
+  caixas.forEach((c, i) => {
+    const { x, y, h } = caixaXY(i);
+    ctx.save();
+    ctx.shadowColor = 'rgba(70, 55, 30, .12)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+    retanguloRedondo(ctx, x, y, CX, h, 18); ctx.fillStyle = '#fffdf9'; ctx.fill();
+    ctx.restore();
+    retanguloRedondo(ctx, x + .5, y + .5, CX - 1, h - 1, 18); ctx.strokeStyle = '#e4ded2'; ctx.lineWidth = 1; ctx.stroke();
+    retanguloRedondo(ctx, x, y + 18, 5, h - 36, 2.5); ctx.fillStyle = c.t.cor; ctx.fill();
+    let ty = y + PAD;
+    const tx = x + PAD + 6;
+    if (c.rotulo) { ctx.fillStyle = c.t.cor; ctx.font = `700 12px ${F_SANS}`; ctx.fillText(c.rotulo, tx, ty + 12); ty += 28; }
+    if (c.titulo.length) {
+      ctx.fillStyle = '#26231f'; ctx.font = `600 19px ${F_SANS}`;
+      c.titulo.forEach(l => { ctx.fillText(l, tx, ty + 19); ty += 26; }); ty += 8;
+    }
+    ctx.fillStyle = c.vazio ? '#a0978a' : '#26231f';
+    ctx.font = c.vazio ? `italic 400 18px ${F_SERIF}` : `400 20px ${F_SERIF}`;
+    c.texto.forEach(l => { ctx.fillText(l, tx, ty + (c.vazio ? 19 : 21)); ty += c.lh; });
+  });
+  return { canvas: cv, rows, W, H, s };
+}
+
+async function exportarImagem() {
+  const p = atual();
+  if (!p.blocos.length) return toast('O projeto não tem blocos para exportar.');
+  await carregarFontes();
+  const { canvas } = desenhaTrilha(p);
+  canvas.toBlob(blob => {
+    if (!blob) return toast('Não foi possível gerar a imagem.');
+    baixar(slug(p.nome) + '.png', blob);
+    toast('Imagem baixada.');
+  }, 'image/png');
+}
+
+let promessaJsPDF = null;
+function carregarJsPDF() {
+  if (window.jspdf) return Promise.resolve(window.jspdf.jsPDF);
+  return promessaJsPDF || (promessaJsPDF = new Promise((ok, falha) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    sc.onload = () => window.jspdf ? ok(window.jspdf.jsPDF) : falha(new Error('jsPDF'));
+    sc.onerror = () => { promessaJsPDF = null; sc.remove(); falha(new Error('jsPDF')); };
+    document.head.append(sc);
+  }));
+}
+// as fontes padrão do PDF só conhecem os caracteres do português "comum"; troca o resto por equivalentes
+const textoPdf = t => t.replace(/[—–]/g, '-').replace(/…/g, '...').replace(/[“”«»]/g, '"').replace(/[‘’]/g, "'").replace(/→/g, '->').replace(/[^\n\x20-\x7e\xa0-\xff]/g, '');
+
+async function exportarPdf() {
+  const p = atual();
+  if (!p.blocos.length) return toast('O projeto não tem blocos para exportar.');
+  toast('Gerando o PDF…');
+  let jsPDF;
+  try { jsPDF = await carregarJsPDF(); }
+  catch { return toast('Não foi possível carregar o gerador de PDF. Confira a internet e tente de novo.'); }
+  await carregarFontes();
+  const { canvas, rows, W, H, s } = desenhaTrilha(p);
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const PW = 297, PH = 210, MG = 10;
+  const mmPorPx = Math.min((PW - MG * 2) / W, .2);
+  const altPag = (PH - MG * 2) / mmPorPx;
+  // fatia a trilha entre as linhas de caixas, para nenhuma caixa ser cortada
+  const cortes = rows.slice(0, -1).map(r => r.bottom + 26); // corta logo abaixo das caixas (e da sombra): a seta segue inteira na página seguinte
+  const fatias = []; let ini = 0;
+  while (H - ini > altPag) {
+    const cabem = cortes.filter(c => c > ini + 1 && c - ini <= altPag);
+    const fim = cabem.length ? cabem[cabem.length - 1] : ini + altPag;
+    fatias.push([ini, fim]); ini = fim;
+  }
+  fatias.push([ini, H]);
+  fatias.forEach(([a, z], k) => {
+    if (k) doc.addPage('a4', 'landscape');
+    const parte = document.createElement('canvas');
+    parte.width = canvas.width; parte.height = Math.max(1, Math.round((z - a) * s));
+    const pc = parte.getContext('2d');
+    pc.fillStyle = '#f6f3ed'; pc.fillRect(0, 0, parte.width, parte.height);
+    pc.drawImage(canvas, 0, Math.round(a * s), canvas.width, parte.height, 0, 0, parte.width, parte.height);
+    doc.setFillColor(246, 243, 237); doc.rect(0, 0, PW, PH, 'F');
+    const w = W * mmPorPx;
+    doc.addImage(parte.toDataURL('image/jpeg', .92), 'JPEG', (PW - w) / 2, MG, w, (z - a) * mmPorPx);
+  });
+  // depois, o texto corrido em páginas de leitura
+  const { partes, plano } = montar(p, estado.opcoes);
+  if (plano.trim()) {
+    doc.addPage('a4', 'portrait');
+    const X = 24, LG = 210 - X * 2, FIM = 297 - 22;
+    let y = 30;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.setTextColor(38, 35, 31);
+    for (const l of doc.splitTextToSize(textoPdf(p.nome || 'Sem título'), LG)) { doc.text(l, X, y); y += 9; }
+    y += 6;
+    const blocos = estado.opcoes.paragrafos ? partes.map(x => ({ titulo: estado.opcoes.titulos ? x.titulo : '', texto: x.texto })) : [{ titulo: '', texto: plano }];
+    for (const bloco of blocos) {
+      if (bloco.titulo) {
+        if (y > FIM - 14) { doc.addPage('a4', 'portrait'); y = 26; }
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(102, 94, 83);
+        doc.text(textoPdf(bloco.titulo.toUpperCase()), X, y); y += 5.5;
+      }
+      doc.setFont('times', 'normal'); doc.setFontSize(12.5); doc.setTextColor(38, 35, 31);
+      for (const l of doc.splitTextToSize(textoPdf(bloco.texto), LG)) {
+        if (y > FIM) { doc.addPage('a4', 'portrait'); y = 26; }
+        doc.text(l, X, y); y += 6.4;
+      }
+      y += 4.5;
+    }
+  }
+  baixar(slug(p.nome) + '.pdf', doc.output('blob'));
+  toast('PDF baixado.');
+}
+
+function itensExportar() {
+  const p = atual();
+  return [
+    { rotulo: 'Imagem (PNG)', detalhe: 'O roteiro inteiro como trilha', acao: exportarImagem },
+    { rotulo: 'PDF', detalhe: 'A trilha e depois o texto corrido', acao: exportarPdf },
+    { rotulo: 'Texto corrido (.txt)', detalhe: 'Usa as opções do modo Texto corrido', acao: exportarTxt },
+    { rotulo: 'JSON', detalhe: 'Para guardar ou importar depois', acao: () => { exportar([p], [], `projeto-${slug(p.nome)}.json`); toast('Projeto exportado.'); } },
+  ];
+}
+$('#exportarProjeto').addEventListener('click', e => { if (atual()) abrirMenu(e.currentTarget, itensExportar()); });
 
 /* ---------- menus de projeto e template ---------- */
 function itensProjeto(id) {
