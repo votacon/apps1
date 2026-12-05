@@ -217,6 +217,37 @@
   .conector.mini[data-c="MAS"], .conector.mini[data-c="ENTAO"] { font-size: .66rem; padding: 5px 19px 5px 10px; min-height: 28px; }
   .conector.mini[data-c="nenhum"] { font-size: .66rem; opacity: .75; }
   .conector.mini[data-c="nenhum"]:hover, .conector.mini[data-c="nenhum"]:focus-visible { opacity: 1; }
+  /* interruptor do modo limpo */
+  .trilha-barra { display: flex; justify-content: flex-end; margin: -6px 0 14px; }
+  .chave { display: inline-flex; align-items: center; gap: 9px; border: 0; background: none; padding: 6px 4px; min-height: 40px;
+    font: 500 .86rem var(--sans); color: var(--suave); }
+  .chave-trilho { width: 34px; height: 20px; border-radius: 999px; background: var(--linha-forte); position: relative; transition: background .15s; flex: none; }
+  .chave-trilho::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .15s; }
+  .chave[aria-checked="true"] { color: var(--tinta); }
+  .chave[aria-checked="true"] .chave-trilho { background: var(--tinta); }
+  .chave[aria-checked="true"] .chave-trilho::after { transform: translateX(14px); }
+
+  /* modo limpo: sem números nem tipo à vista; a pergunta-guia vira legenda e o tipo aparece ao passar o mouse */
+  .legenda { display: none; margin: 0; font: italic 400 .93rem/1.4 var(--serif); color: var(--suave); }
+  .trilha.limpa .caixa-cabeca { display: grid; }
+  .trilha.limpa .caixa-cabeca > * { grid-area: 1 / 1; }
+  .trilha.limpa .legenda { display: block; align-self: center; transition: opacity .15s; }
+  .trilha.limpa .caixa-topo { opacity: 0; transition: opacity .15s; }
+  .trilha.limpa .num { display: none; }
+  .trilha.limpa .caixa:not(:hover):not(:focus-within) .rotulo { display: none; }
+  .trilha.limpa .caixa:not(:hover):not(:focus-within) .titulo::placeholder { color: transparent; }
+  .trilha.limpa .seta:not(:hover):not(:focus-within) .conector[data-c="nenhum"] { opacity: 0; }
+  .trilha.limpa ~ .trilha-dica { display: none; }
+  @media (hover: hover) {
+    .trilha.limpa .caixa:hover .caixa-topo, .trilha.limpa .caixa-topo:focus-within { opacity: 1; }
+    .trilha.limpa .caixa:hover .legenda, .trilha.limpa .caixa-cabeca:focus-within .legenda { opacity: 0; }
+  }
+  @media (hover: none) {
+    /* no toque: a escolha do tipo fica invisível por cima da legenda; tocar na legenda abre a lista */
+    .trilha.limpa .caixa-topo { position: relative; }
+    .trilha.limpa .caixa-topo .tipo { position: absolute; inset: 0; width: 100%; height: 100%; field-sizing: fixed; }
+  }
   .trilha-dica { margin: 16px 0 0; font-size: .8rem; color: var(--apagado); text-align: center; }
 
   /* ---------- texto corrido ---------- */
@@ -355,6 +386,9 @@
       </section>
 
       <section id="vTrilha" aria-label="Roteiro em trilha" hidden>
+        <div class="trilha-barra">
+          <button type="button" class="chave" id="chaveLimpo" role="switch" aria-checked="true"><span class="chave-trilho" aria-hidden="true"></span>Modo limpo</button>
+        </div>
         <div class="trilha" id="trilha"></div>
         <p class="trilha-dica">Para mover, duplicar ou excluir blocos, use o modo Estrutura.</p>
       </section>
@@ -529,7 +563,7 @@ function inicial() {
   const templates = TEMPLATES_INICIAIS.map(t => ({ id: uid(), nome: t.nome, blocos: t.blocos.map(([tipo, c, tit]) => blocoNovo(tipo, c, tit)) }));
   const exemplo = { id: uid(), nome: EXEMPLO.nome, criado: agora, atualizado: agora,
     blocos: EXEMPLO.blocos.map(([tipo, c, tit, texto]) => ({ ...blocoNovo(tipo, c, tit), texto })) };
-  return { versao: 1, projetos: [exemplo], templates, ativo: exemplo.id, visao: 'estrutura', opcoes: { paragrafos: true, titulos: false } };
+  return { versao: 1, projetos: [exemplo], templates, ativo: exemplo.id, visao: 'estrutura', opcoes: { paragrafos: true, titulos: false, limpo: true } };
 }
 
 function normaliza(d) {
@@ -542,7 +576,7 @@ function normaliza(d) {
   }));
   const op = d.opcoes && typeof d.opcoes === 'object' ? d.opcoes : {};
   return { versao: 1, projetos, templates, ativo: str(d.ativo), visao: ['texto', 'trilha'].includes(d.visao) ? d.visao : 'estrutura',
-    opcoes: { paragrafos: op.paragrafos !== false, titulos: !!op.titulos } };
+    opcoes: { paragrafos: op.paragrafos !== false, titulos: !!op.titulos, limpo: op.limpo !== false } };
 }
 
 function carregar() {
@@ -689,19 +723,26 @@ function colunasTrilha() {
 function htmlCaixa(b, i, n, anterior, area) {
   const t = TIPOS[b.tipo] || TIPOS.personalizado;
   const num = i + 1;
+  const limpo = estado.opcoes.limpo;
+  const legenda = b.tipo === 'personalizado' ? (b.rotulo.trim() || 'Escreva este trecho') : dica(b, anterior);
   return `<article class="caixa" data-id="${b.id}" style="${area};--cor:${t.cor};--fundo:${t.fundo}" aria-label="Bloco ${num} de ${n}: ${esc(nomeTipo(b))}">
-    <div class="caixa-topo">
-      <span class="num" aria-hidden="true">${num}</span>
-      <select class="tipo" data-campo="tipo" aria-label="Tipo do bloco ${num}">${opcoesTipo(b)}</select>
+    <div class="caixa-cabeca">
+      <p class="legenda" aria-hidden="true">${esc(legenda)}</p>
+      <div class="caixa-topo">
+        <span class="num" aria-hidden="true">${num}</span>
+        <select class="tipo" data-campo="tipo" aria-label="Tipo do bloco ${num}">${opcoesTipo(b)}</select>
+      </div>
     </div>
     ${b.tipo === 'personalizado' ? `<input class="rotulo" data-campo="rotulo" value="${esc(b.rotulo)}" maxlength="40" placeholder="Nome do tipo" aria-label="Nome do tipo personalizado do bloco ${num}">` : ''}
     <input class="titulo" data-campo="titulo" value="${esc(b.titulo)}" maxlength="200" placeholder="Título (opcional)" aria-label="Título do bloco ${num} (opcional)">
-    <textarea class="texto" data-campo="texto" rows="3" placeholder="${esc(dica(b, anterior))}" aria-label="Texto do bloco ${num}: ${esc(nomeTipo(b))}">${esc(b.texto)}</textarea>
+    <textarea class="texto" data-campo="texto" rows="3" placeholder="${limpo ? 'Escreva aqui…' : esc(dica(b, anterior))}" aria-label="Texto do bloco ${num}: ${esc(nomeTipo(b))}">${esc(b.texto)}</textarea>
   </article>`;
 }
 function renderTrilha(foco) {
   const bl = atual().blocos;
   const cols = colunasAtuais = colunasTrilha();
+  trilhaEl.classList.toggle('limpa', estado.opcoes.limpo);
+  $('#chaveLimpo').setAttribute('aria-checked', String(estado.opcoes.limpo));
   trilhaEl.style.gridTemplateColumns = `repeat(${cols - 1}, minmax(0, 1fr) var(--seta-l)) minmax(0, 1fr)`;
   // posição na grade: linhas pares vão para a direita, ímpares voltam para a esquerda
   const pos = i => { const r = Math.floor(i / cols), k = i % cols; return { r, c: r % 2 ? cols - 1 - k : k }; };
@@ -726,6 +767,10 @@ function renderTrilha(foco) {
   ajustaTodos();
   focar(trilhaEl, foco);
 }
+$('#chaveLimpo').addEventListener('click', () => {
+  estado.opcoes.limpo = !estado.opcoes.limpo;
+  salvar(); renderTrilha();
+});
 trilhaEl.addEventListener('click', e => { const b = e.target.closest('#trilhaNova'); if (b) menuInserir(b, atual().blocos.length); });
 
 function prefixoDe(b) {
