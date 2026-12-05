@@ -102,7 +102,7 @@
   .seg button { border: 0; background: none; padding: 7px 14px; border-radius: 9px; font: 500 .87rem var(--sans); color: var(--suave); min-height: 34px; white-space: nowrap; }
   .seg button[aria-pressed="true"] { background: var(--branco); color: var(--tinta); font-weight: 600; box-shadow: 0 1px 2px rgba(60, 45, 20, .12); }
   @media (max-width: 859px) {
-    .seg { order: 10; flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr; }
+    .seg { order: 10; flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
     .seg button { min-height: 38px; }
   }
   @media (max-width: 420px) { .salvo span { display: none; } }
@@ -182,6 +182,42 @@
   .dica-teclado { margin: 4px 0 0; font-size: .78rem; color: var(--apagado); text-align: center; }
   .dica-teclado kbd { font: 600 .72rem var(--sans); border: 1px solid var(--linha-forte); border-bottom-width: 2px; border-radius: 5px; padding: 1px 5px; background: var(--branco); }
   @media (hover: none) { .dica-teclado { display: none; } }
+
+  /* ---------- trilha (zigue-zague) ---------- */
+  body.visao-trilha .folha, body.visao-trilha .barra-dentro { max-width: 1240px; }
+  .trilha { display: grid; align-items: stretch; --seta-l: 92px; }
+  @media (max-width: 600px) { .trilha { --seta-l: 62px; } }
+  .caixa { position: relative; min-width: 0; background: var(--branco); border: 1px solid var(--linha); border-radius: 14px; padding: 10px 12px 12px 16px;
+    box-shadow: 0 1px 2px rgba(70, 55, 30, .04), 0 10px 24px -18px rgba(70, 55, 30, .22); transition: border-color .15s, box-shadow .15s; }
+  .caixa::before { content: ""; position: absolute; left: -1px; top: 12px; bottom: 12px; width: 4px; border-radius: 0 4px 4px 0; background: var(--cor); }
+  .caixa:focus-within { border-color: color-mix(in srgb, var(--cor) 40%, var(--linha)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--cor) 11%, transparent); }
+  .caixa-topo { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .caixa .rotulo { width: 100%; margin-top: 6px; }
+  .caixa .titulo { font-size: .92rem; margin-top: 6px; }
+  .caixa .texto { font-size: 1.02rem; line-height: 1.5; min-height: 4.6em; }
+  .caixa-nova { min-height: 140px; border: 2px dashed var(--linha-forte); border-radius: 14px; background: none; color: var(--suave);
+    display: flex; align-items: center; justify-content: center; gap: 7px; font: 600 .92rem var(--sans); }
+  .caixa-nova:hover, .caixa-nova[aria-expanded="true"] { border-color: var(--tinta); color: var(--tinta); background: var(--branco); }
+  .seta { --seta-cor: var(--linha-forte); position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; }
+  .seta[data-c="MAS"] { --seta-cor: var(--mas); }
+  .seta[data-c="ENTAO"] { --seta-cor: var(--entao); }
+  .seta::before { content: ""; position: absolute; background: var(--seta-cor); }
+  .seta::after { content: ""; position: absolute; width: 0; height: 0; border: 6px solid transparent; }
+  .seta.dir::before, .seta.esq::before { left: 7px; right: 7px; top: 50%; height: 2px; margin-top: -1px; }
+  .seta.dir::after { right: 1px; top: 50%; margin-top: -6px; border-right: 0; border-left: 9px solid var(--seta-cor); }
+  .seta.esq::after { left: 1px; top: 50%; margin-top: -6px; border-left: 0; border-right: 9px solid var(--seta-cor); }
+  .seta.baixo { min-height: 66px; }
+  .seta.baixo::before { left: 50%; width: 2px; margin-left: -1px; top: 6px; bottom: 7px; }
+  .seta.baixo::after { left: 50%; margin-left: -6px; bottom: 0; border-bottom: 0; border-top: 9px solid var(--seta-cor); }
+  .seta.fantasma::before { background: none; border-color: var(--linha-forte); border-style: dashed; border-width: 0; }
+  .seta.fantasma.dir::before, .seta.fantasma.esq::before { border-top-width: 2px; }
+  .seta.fantasma.baixo::before { border-left-width: 2px; }
+  .seta > select { position: relative; z-index: 1; }
+  .conector.mini { font-size: .64rem; letter-spacing: .07em; padding: 4px 18px 4px 9px; min-height: 26px; background-position: right 7px center; background-size: 8px 5px; }
+  .conector.mini[data-c="MAS"], .conector.mini[data-c="ENTAO"] { font-size: .66rem; padding: 5px 19px 5px 10px; min-height: 28px; }
+  .conector.mini[data-c="nenhum"] { font-size: .66rem; opacity: .75; }
+  .conector.mini[data-c="nenhum"]:hover, .conector.mini[data-c="nenhum"]:focus-visible { opacity: 1; }
+  .trilha-dica { margin: 16px 0 0; font-size: .8rem; color: var(--apagado); text-align: center; }
 
   /* ---------- texto corrido ---------- */
   .texto-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 12px; }
@@ -286,6 +322,7 @@
         <input class="nome-projeto" id="nomeProjeto" maxlength="120" autocomplete="off" spellcheck="false" aria-label="Nome do projeto">
         <div class="seg" role="group" aria-label="Modo de visualização" id="seg">
           <button type="button" data-visao="estrutura" aria-pressed="true">Estrutura</button>
+          <button type="button" data-visao="trilha" aria-pressed="false">Trilha</button>
           <button type="button" data-visao="texto" aria-pressed="false">Texto corrido</button>
         </div>
         <span class="salvo" id="salvo" data-estado="ok" title="Tudo fica salvo neste navegador"><i></i><span>Salvo</span></span>
@@ -315,6 +352,11 @@
           <button type="button" class="adicionar" id="adicionarFim" aria-haspopup="menu" aria-expanded="false"><span data-icone="mais"></span>Outro bloco</button>
           <p class="dica-teclado"><kbd id="teclaCtrl">Ctrl</kbd> + <kbd>Enter</kbd> num bloco cria o próximo passo (MAS ou ENTÃO) · <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>↑</kbd>/<kbd>↓</kbd> move o bloco</p>
         </div>
+      </section>
+
+      <section id="vTrilha" aria-label="Roteiro em trilha" hidden>
+        <div class="trilha" id="trilha"></div>
+        <p class="trilha-dica">Para mover, duplicar ou excluir blocos, use o modo Estrutura.</p>
       </section>
 
       <section id="vTexto" aria-label="Roteiro em texto corrido" hidden>
@@ -414,7 +456,7 @@ const MINUSCULAS = new Set(('o a os as um uma uns umas ele ela eles elas eu nós
   'aquele aquela aqueles aquelas no na nos nas num numa do da dos das de em ao aos à às com sem para pra por pelo pela pelos pelas quando depois antes ' +
   'agora ainda hoje amanhã ontem nada ninguém alguém algo todos todas tudo todo toda cada seu sua seus suas meu minha meus minhas nosso nossa nossos ' +
   'nossas lá ali aqui só sempre nunca também assim como se que logo enfim finalmente porém outro outra outros outras muito muita muitos muitas pouco ' +
-  'pouca poucos poucas já até nesse nessa nisso naquele naquela foi era é está estava tem tinha há houve não sim mais menos bem mal tal uma').split(' '));
+  'pouca poucos poucas novo nova novos novas já até nesse nessa nisso naquele naquela foi era é está estava tem tinha há houve não sim mais menos bem mal tal uma').split(' '));
 
 /* ================= ícones ================= */
 const svg = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${d}</svg>`;
@@ -499,7 +541,7 @@ function normaliza(d) {
     id: str(t.id) || uid(), nome: str(t.nome) || 'Template', blocos: t.blocos.map(b => limparBloco(b, false, true)).filter(Boolean),
   }));
   const op = d.opcoes && typeof d.opcoes === 'object' ? d.opcoes : {};
-  return { versao: 1, projetos, templates, ativo: str(d.ativo), visao: d.visao === 'texto' ? 'texto' : 'estrutura',
+  return { versao: 1, projetos, templates, ativo: str(d.ativo), visao: ['texto', 'trilha'].includes(d.visao) ? d.visao : 'estrutura',
     opcoes: { paragrafos: op.paragrafos !== false, titulos: !!op.titulos } };
 }
 
@@ -562,21 +604,31 @@ function dica(b, anterior) {
   }
 }
 
+// na trilha (mini) o texto personalizado aparece na própria pílula, com a opção de editá-lo
+function seletorConector(b, num, mini) {
+  const custom = mini && b.conector === 'custom' && b.conectorTexto.trim();
+  const opcoes = CONECTORES.map(c => {
+    const r = c.id === 'custom' && custom ? b.conectorTexto.trim().toUpperCase() : c.rotulo;
+    return `<option value="${c.id}"${c.id === b.conector ? ' selected' : ''}>${esc(r)}</option>`;
+  }).join('') + (custom ? '<option value="__editar">Editar texto…</option>' : '');
+  return `<select class="conector${mini ? ' mini' : ''}" data-campo="conector" data-c="${b.conector || 'nenhum'}" aria-label="Conector que introduz o bloco ${num}">${opcoes}</select>`;
+}
+const opcoesTipo = b => Object.entries(TIPOS).map(([id, x]) => `<option value="${id}"${id === b.tipo ? ' selected' : ''}>${x.nome}</option>`).join('');
+
 function htmlCartao(b, i, n, anterior) {
   const t = TIPOS[b.tipo] || TIPOS.personalizado;
   const num = i + 1;
   let juncao = '';
   if (i > 0) {
-    const opcoes = CONECTORES.map(c => `<option value="${c.id}"${c.id === b.conector ? ' selected' : ''}>${c.rotulo}</option>`).join('');
     juncao = `<div class="juncao">
       <button type="button" class="inserir" data-acao="inserir" aria-haspopup="menu" aria-expanded="false" aria-label="Inserir bloco entre o ${i} e o ${num}" title="Inserir bloco aqui">${ICONE.mais}</button>
       <div class="conector-grupo">
-        <select class="conector" data-campo="conector" data-c="${b.conector || 'nenhum'}" aria-label="Conector que introduz o bloco ${num}">${opcoes}</select>
+        ${seletorConector(b, num, false)}
         ${b.conector === 'custom' ? `<input class="conector-texto" data-campo="conectorTexto" value="${esc(b.conectorTexto)}" maxlength="40" placeholder="Ex.: De repente" aria-label="Texto do conector do bloco ${num}">` : ''}
       </div>
     </div>`;
   }
-  const tipos = Object.entries(TIPOS).map(([id, x]) => `<option value="${id}"${id === b.tipo ? ' selected' : ''}>${x.nome}</option>`).join('');
+  const tipos = opcoesTipo(b);
   return `<li class="item" data-id="${b.id}" style="--cor:${t.cor};--fundo:${t.fundo}">${juncao}
   <article class="cartao" aria-label="Bloco ${num} de ${n}: ${esc(nomeTipo(b))}">
     <div class="cartao-topo">
@@ -596,7 +648,7 @@ function htmlCartao(b, i, n, anterior) {
 }
 
 function ajusta(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
-function ajustaTodos() { cartoesEl.querySelectorAll('.texto').forEach(ajusta); }
+function ajustaTodos() { document.querySelectorAll('#cartoes .texto, #trilha .texto').forEach(ajusta); }
 
 function renderCartoes(foco) {
   const p = atual();
@@ -608,15 +660,73 @@ function renderCartoes(foco) {
   const ultimo = bl[bl.length - 1];
   const sugerida = ultimo && ultimo.tipo === 'problema' ? 'resposta' : 'obstaculo';
   document.querySelectorAll('#continuar .atalho').forEach(a => a.classList.toggle('sugerido', a.dataset.receita === sugerida));
+  focar(cartoesEl, foco);
+}
+
+// devolve o foco ao campo certo depois de redesenhar (na trilha, o conector fica na seta, fora da caixa)
+function focar(container, foco) {
   if (!foco) return;
-  const li = cartoesEl.querySelector(`[data-id="${foco.id}"]`);
-  if (!li) return;
-  let el = foco.campo ? li.querySelector(`[data-campo="${foco.campo}"]`) : li.querySelector(`[data-acao="${foco.acao}"]`);
-  if (el && el.disabled) el = li.querySelector(foco.acao === 'subir' ? '[data-acao="descer"]' : '[data-acao="subir"]');
+  const alvos = [...container.querySelectorAll(`[data-id="${foco.id}"]`)];
+  if (!alvos.length) return;
+  const caixa = alvos[alvos.length - 1];
+  const sel = foco.campo ? `[data-campo="${foco.campo}"]` : `[data-acao="${foco.acao}"]`;
+  let el = null;
+  for (const a of alvos) { el = a.querySelector(sel); if (el) break; }
+  if (!el && foco.campo) el = caixa.querySelector('[data-campo="texto"]');
+  if (el && el.disabled) el = caixa.querySelector(foco.acao === 'subir' ? '[data-acao="descer"]' : '[data-acao="subir"]');
   if (el && !el.disabled) el.focus({ preventScroll: true });
   if (el && el.matches('textarea') && foco.fim) el.setSelectionRange(el.value.length, el.value.length);
-  if (foco.rolar !== false) li.scrollIntoView({ block: foco.centro ? 'center' : 'nearest', behavior: movimentoReduzido() ? 'auto' : 'smooth' });
+  if (foco.rolar !== false) caixa.scrollIntoView({ block: foco.centro ? 'center' : 'nearest', behavior: movimentoReduzido() ? 'auto' : 'smooth' });
 }
+
+/* ---------- trilha: os blocos andam em zigue-zague ---------- */
+const trilhaEl = $('#trilha');
+let colunasAtuais = 0;
+function colunasTrilha() {
+  const w = trilhaEl.clientWidth || $('.folha').clientWidth;
+  return w >= 1040 ? 4 : w >= 700 ? 3 : 2;
+}
+function htmlCaixa(b, i, n, anterior, area) {
+  const t = TIPOS[b.tipo] || TIPOS.personalizado;
+  const num = i + 1;
+  return `<article class="caixa" data-id="${b.id}" style="${area};--cor:${t.cor};--fundo:${t.fundo}" aria-label="Bloco ${num} de ${n}: ${esc(nomeTipo(b))}">
+    <div class="caixa-topo">
+      <span class="num" aria-hidden="true">${num}</span>
+      <select class="tipo" data-campo="tipo" aria-label="Tipo do bloco ${num}">${opcoesTipo(b)}</select>
+    </div>
+    ${b.tipo === 'personalizado' ? `<input class="rotulo" data-campo="rotulo" value="${esc(b.rotulo)}" maxlength="40" placeholder="Nome do tipo" aria-label="Nome do tipo personalizado do bloco ${num}">` : ''}
+    <input class="titulo" data-campo="titulo" value="${esc(b.titulo)}" maxlength="200" placeholder="Título (opcional)" aria-label="Título do bloco ${num} (opcional)">
+    <textarea class="texto" data-campo="texto" rows="3" placeholder="${esc(dica(b, anterior))}" aria-label="Texto do bloco ${num}: ${esc(nomeTipo(b))}">${esc(b.texto)}</textarea>
+  </article>`;
+}
+function renderTrilha(foco) {
+  const bl = atual().blocos;
+  const cols = colunasAtuais = colunasTrilha();
+  trilhaEl.style.gridTemplateColumns = `repeat(${cols - 1}, minmax(0, 1fr) var(--seta-l)) minmax(0, 1fr)`;
+  // posição na grade: linhas pares vão para a direita, ímpares voltam para a esquerda
+  const pos = i => { const r = Math.floor(i / cols), k = i % cols; return { r, c: r % 2 ? cols - 1 - k : k }; };
+  let html = '';
+  for (let i = 0; i <= bl.length; i++) {
+    const { r, c } = pos(i);
+    const b = bl[i];
+    if (i > 0) {
+      const a = pos(i - 1);
+      const lugar = a.r === r
+        ? { dir: c > a.c ? 'dir' : 'esq', area: `grid-row:${r * 2 + 1};grid-column:${Math.min(a.c, c) * 2 + 2}` }
+        : { dir: 'baixo', area: `grid-row:${r * 2};grid-column:${c * 2 + 1}` };
+      html += b
+        ? `<div class="seta ${lugar.dir}" style="${lugar.area}" data-id="${b.id}" data-c="${b.conector || 'nenhum'}">${seletorConector(b, i + 1, true)}</div>`
+        : `<div class="seta ${lugar.dir} fantasma" style="${lugar.area}" aria-hidden="true"></div>`;
+    }
+    const area = `grid-row:${r * 2 + 1};grid-column:${c * 2 + 1}`;
+    html += b ? htmlCaixa(b, i, bl.length, bl[i - 1], area)
+      : `<button type="button" class="caixa-nova" id="trilhaNova" style="${area}" aria-haspopup="menu" aria-expanded="false">${ICONE.mais}${bl.length ? 'Continuar' : 'Começar'}</button>`;
+  }
+  trilhaEl.innerHTML = html;
+  ajustaTodos();
+  focar(trilhaEl, foco);
+}
+trilhaEl.addEventListener('click', e => { const b = e.target.closest('#trilhaNova'); if (b) menuInserir(b, atual().blocos.length); });
 
 function prefixoDe(b) {
   if (b.conector === 'custom') {
@@ -714,7 +824,7 @@ function renderPrincipal(foco) {
   $('#vazio').hidden = !!p;
   $('#nomeProjeto').hidden = $('#seg').hidden = $('#menuProjeto').hidden = !p;
   if (!p) {
-    $('#vEstrutura').hidden = $('#vTexto').hidden = true;
+    $('#vEstrutura').hidden = $('#vTrilha').hidden = $('#vTexto').hidden = true;
     document.title = 'Mas, Então';
     return;
   }
@@ -722,10 +832,12 @@ function renderPrincipal(foco) {
   if (document.activeElement !== nome) nome.value = p.nome;
   document.title = `${p.nome || 'Sem título'} · Mas, Então`;
   document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.visao === estado.visao)));
-  const texto = estado.visao === 'texto';
-  $('#vEstrutura').hidden = texto;
-  $('#vTexto').hidden = !texto;
-  if (texto) renderTexto(); else renderCartoes(foco);
+  const v = estado.visao;
+  document.body.classList.toggle('visao-trilha', v === 'trilha');
+  $('#vEstrutura').hidden = v !== 'estrutura';
+  $('#vTrilha').hidden = v !== 'trilha';
+  $('#vTexto').hidden = v !== 'texto';
+  if (v === 'texto') renderTexto(); else if (v === 'trilha') renderTrilha(foco); else renderCartoes(foco);
 }
 
 function render(foco) { renderLateral(); renderPrincipal(foco); }
@@ -810,30 +922,37 @@ function proximoPasso(id) {
   inserir(i + 1, p.blocos[i].tipo === 'problema' ? 'resposta' : 'obstaculo');
 }
 
-cartoesEl.addEventListener('input', e => {
+function aoDigitar(e) {
   const campo = e.target.dataset.campo;
   if (!campo || e.target.tagName === 'SELECT') return;
   const p = atual();
-  const b = p.blocos[indice(p, e.target.closest('.item').dataset.id)];
+  const b = p.blocos[indice(p, e.target.closest('[data-id]').dataset.id)];
   if (!b) return;
   b[campo] = e.target.value;
   if (campo === 'texto') ajusta(e.target);
   tocar(p); salvar();
-});
+}
 
-cartoesEl.addEventListener('change', e => {
+async function aoMudar(e) {
   const campo = e.target.dataset.campo;
   if (e.target.tagName !== 'SELECT' || !campo) return;
   const p = atual();
-  const id = e.target.closest('.item').dataset.id;
+  const id = e.target.closest('[data-id]').dataset.id;
   const b = p.blocos[indice(p, id)];
+  // na trilha não há espaço para o campo do conector personalizado: o texto é pedido numa janela
+  if (campo === 'conector' && e.target.closest('#trilha') && (e.target.value === 'custom' || e.target.value === '__editar')) {
+    const txt = await dialogo({ titulo: 'Conector personalizado', texto: 'Ele aparece na seta e no texto corrido.',
+      campo: { rotulo: 'Texto do conector', valor: b.conectorTexto }, ok: 'Usar' });
+    if (txt) { b.conector = 'custom'; b.conectorTexto = txt.slice(0, 40); tocar(p); salvar(); }
+    return render({ id, campo: 'conector', rolar: false });
+  }
   b[campo] = e.target.value;
   tocar(p); salvar();
   let foco = campo;
   if (campo === 'tipo' && b.tipo === 'personalizado' && !b.rotulo) foco = 'rotulo';
   if (campo === 'conector' && b.conector === 'custom' && !b.conectorTexto) foco = 'conectorTexto';
   render({ id, campo: foco, rolar: false });
-});
+}
 
 cartoesEl.addEventListener('click', e => {
   const btn = e.target.closest('button[data-acao]');
@@ -847,8 +966,8 @@ cartoesEl.addEventListener('click', e => {
   else if (acao === 'excluir') excluirBloco(id);
 });
 
-cartoesEl.addEventListener('keydown', e => {
-  const li = e.target.closest('.item');
+function aoTeclar(e) {
+  const li = e.target.closest('[data-id]');
   if (!li) return;
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && e.target.matches('.texto, .titulo')) {
     e.preventDefault();
@@ -858,13 +977,24 @@ cartoesEl.addEventListener('keydown', e => {
     const foco = e.target.dataset.campo ? { campo: e.target.dataset.campo } : { acao: e.target.dataset.acao };
     mover(li.dataset.id, e.key === 'ArrowUp' ? -1 : 1, foco);
   }
-});
+}
+for (const el of [cartoesEl, trilhaEl]) {
+  el.addEventListener('input', aoDigitar);
+  el.addEventListener('change', aoMudar);
+  el.addEventListener('keydown', aoTeclar);
+}
 
 document.querySelectorAll('#fim [data-receita]').forEach(b => b.addEventListener('click', () => inserir(atual().blocos.length, b.dataset.receita)));
 $('#adicionarFim').addEventListener('click', e => menuInserir(e.currentTarget, atual().blocos.length));
 
 let tAjuste;
-addEventListener('resize', () => { clearTimeout(tAjuste); tAjuste = setTimeout(ajustaTodos, 120); });
+addEventListener('resize', () => {
+  clearTimeout(tAjuste);
+  tAjuste = setTimeout(() => {
+    if (estado.visao === 'trilha' && atual() && colunasTrilha() !== colunasAtuais) renderTrilha();
+    ajustaTodos();
+  }, 120);
+});
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustaTodos);
 
 /* ================= cabeçalho e visualização ================= */
