@@ -1,0 +1,12 @@
+# Lixo do macOS
+.DS_Store
+
+# Anotações locais (nunca vão para o repositório público)
+*.local.md
+
+# Configurações locais do Claude Code
+.claude/settings.local.json
+
+# Variáveis de ambiente / segredos
+.env
+.env.*
