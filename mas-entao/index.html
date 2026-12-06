@@ -517,6 +517,7 @@ const CONECTORES = [
   { id: 'MAS',         rotulo: 'MAS',         prefixo: 'Mas' },
   { id: 'ENTAO',       rotulo: 'ENTÃO',       prefixo: 'Então' },
   { id: 'POR_ISSO',    rotulo: 'POR ISSO',    prefixo: 'Por isso,' },
+  { id: 'PORTANTO',    rotulo: 'PORTANTO',    prefixo: 'Portanto,' },
   { id: 'SO_QUE',      rotulo: 'SÓ QUE',      prefixo: 'Só que' },
   { id: 'ATE_QUE',     rotulo: 'ATÉ QUE',     prefixo: 'Até que' },
   { id: 'PORQUE',      rotulo: 'PORQUE',      prefixo: 'Porque' },
@@ -1156,8 +1157,8 @@ function aoDigitar(e) {
 }
 
 // começar a caixa com "mas ", "então ", "por isso "… troca o conector e tira a palavra do texto
-const GATILHO = /^\s*(mesmo assim|por isso|s[óo] que|at[ée] que|porque|ent[ãa]o|mas|e)\s*,?\s$/i;
-const CONECTOR_DA_PALAVRA = { 'e': 'E', 'mas': 'MAS', 'entao': 'ENTAO', 'por isso': 'POR_ISSO', 'so que': 'SO_QUE', 'ate que': 'ATE_QUE', 'porque': 'PORQUE', 'mesmo assim': 'MESMO_ASSIM' };
+const GATILHO = /^\s*(mesmo assim|por isso|portanto|s[óo] que|at[ée] que|porque|ent[ãa]o|mas|e)\s*,?\s$/i;
+const CONECTOR_DA_PALAVRA = { 'e': 'E', 'mas': 'MAS', 'entao': 'ENTAO', 'por isso': 'POR_ISSO', 'portanto': 'PORTANTO', 'so que': 'SO_QUE', 'ate que': 'ATE_QUE', 'porque': 'PORQUE', 'mesmo assim': 'MESMO_ASSIM' };
 function conectorPeloTexto(p, b, ta) {
   const pos = ta.selectionStart;
   if (pos !== ta.selectionEnd || pos > 16) return;
@@ -1294,7 +1295,7 @@ function mostrarAtalhos() {
       '↑ / ↓ no começo ou no fim do texto: caixa anterior / seguinte.',
       'Backspace numa caixa vazia: apaga a caixa.',
       'Enter no título: vai para o texto da caixa.',
-      'Começar a caixa com “mas ”, “então ”, “e ”, “por isso ”, “só que ”, “até que ”, “porque ” ou “mesmo assim ”: troca o conector.',
+      'Começar a caixa com “mas ”, “então ”, “e ”, “por isso ”, “portanto ”, “só que ”, “até que ”, “porque ” ou “mesmo assim ”: troca o conector.',
       `${a} + 1…9: muda o tipo (${tipos}).`,
       `${m} + Z: desfaz · ${m} + Shift + Z: refaz.`,
       `${m} + Enter: cria o próximo passo logo depois desta caixa.`,
