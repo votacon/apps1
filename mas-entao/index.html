@@ -239,6 +239,33 @@
   .chave[aria-checked="true"] { color: var(--tinta); }
   .chave[aria-checked="true"] .chave-trilho { background: var(--tinta); }
   .chave[aria-checked="true"] .chave-trilho::after { transform: translateX(14px); }
+  .ferr-grupo { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+  .hist { display: inline-flex; align-items: center; gap: 2px; background: #e9e4d9; border-radius: 11px; padding: 3px; }
+  .hist button { border: 0; background: none; width: 38px; height: 34px; border-radius: 9px; color: var(--suave); display: grid; place-items: center; }
+  .hist button:hover:not(:disabled) { background: var(--branco); color: var(--tinta); }
+  .hist button:disabled { opacity: .35; cursor: default; }
+  .btn-foco { display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; padding: 6px 9px; min-height: 40px; border-radius: 10px;
+    font: 500 .86rem var(--sans); color: var(--suave); }
+  .btn-foco:hover { background: rgba(0, 0, 0, .05); color: var(--tinta); }
+  .conector.pulsa { animation: pulsa .4s ease-out; }
+  @keyframes pulsa { 0% { transform: scale(1.25); } 100% { transform: scale(1); } }
+
+  /* modo foco: só a caixa atual e as vizinhas ficam à vista */
+  .sair-foco { position: fixed; z-index: 20; top: calc(env(safe-area-inset-top, 0px) + 12px); right: 16px; display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid var(--linha); background: rgba(255, 253, 249, .92); border-radius: 999px; padding: 6px 8px 6px 14px; min-height: 40px;
+    font: 600 .82rem var(--sans); color: var(--suave); box-shadow: 0 6px 18px -10px rgba(50, 38, 20, .35); }
+  .sair-foco:hover { color: var(--tinta); border-color: var(--linha-forte); }
+  .sair-foco kbd { font: 600 .7rem var(--sans); border: 1px solid var(--linha-forte); border-bottom-width: 2px; border-radius: 5px; padding: 1px 5px; background: var(--branco); }
+  @media (hover: none) { .sair-foco kbd { display: none; } .sair-foco { padding-right: 14px; } }
+  body.foco .lateral, body.foco .veu, body.foco .barra-topo, body.foco #ferramentas, body.foco .fim,
+  body.foco .trilha-dica, body.foco .trilha-teclado { display: none !important; }
+  @media (min-width: 860px) { body.foco .app { grid-template-columns: minmax(0, 1fr); } }
+  body.foco .folha { padding-top: 28vh; padding-bottom: 55vh; }
+  body.foco .item, body.foco .caixa, body.foco .seta, body.foco .caixa-nova, body.foco .item > .juncao { transition: opacity .25s; }
+  body.foco .item:not(.perto), body.foco .caixa:not(.perto), body.foco .seta:not(.perto), body.foco .caixa-nova, body.foco .item.antes > .juncao { opacity: .09; }
+  body.foco .item:not(.perto):hover, body.foco .caixa:not(.perto):hover { opacity: .4; }
+  body.foco .acoes, body.foco .inserir { opacity: 0; transition: opacity .15s; }
+  body.foco .cartao:hover .acoes, body.foco .acoes:focus-within, body.foco .juncao:hover .inserir, body.foco .inserir:focus-visible { opacity: 1; }
 
   /* modo limpo: sem números nem tipo à vista; a pergunta-guia vira legenda e o tipo aparece ao passar o mouse */
   .legenda { display: none; margin: 0; font: italic 400 .93rem/1.4 var(--serif); color: var(--suave); }
@@ -376,12 +403,21 @@
 
     <div class="folha">
       <div class="ferramentas" id="ferramentas">
-        <div class="tamanho" role="group" aria-label="Tamanho do texto das caixas">
-          <button type="button" id="menorTexto" aria-label="Diminuir o texto das caixas" title="Diminuir o texto">A−</button>
-          <output id="valorTamanho" aria-live="polite">100%</output>
-          <button type="button" id="maiorTexto" aria-label="Aumentar o texto das caixas" title="Aumentar o texto">A+</button>
+        <div class="ferr-grupo">
+          <div class="tamanho" role="group" aria-label="Tamanho do texto das caixas">
+            <button type="button" id="menorTexto" aria-label="Diminuir o texto das caixas" title="Diminuir o texto">A−</button>
+            <output id="valorTamanho" aria-live="polite">100%</output>
+            <button type="button" id="maiorTexto" aria-label="Aumentar o texto das caixas" title="Aumentar o texto">A+</button>
+          </div>
+          <div class="hist" role="group" aria-label="Histórico">
+            <button type="button" id="botaoDesfazer" aria-label="Desfazer" disabled></button>
+            <button type="button" id="botaoRefazer" aria-label="Refazer" disabled></button>
+          </div>
         </div>
-        <button type="button" class="chave" id="chaveLimpo" role="switch" aria-checked="true"><span class="chave-trilho" aria-hidden="true"></span>Modo limpo</button>
+        <div class="ferr-grupo">
+          <button type="button" class="btn-foco" id="botaoFoco"><span data-icone="foco"></span>Modo foco</button>
+          <button type="button" class="chave" id="chaveLimpo" role="switch" aria-checked="true"><span class="chave-trilho" aria-hidden="true"></span>Modo limpo</button>
+        </div>
       </div>
 
       <section id="vEstrutura" aria-label="Estrutura do roteiro">
@@ -438,6 +474,7 @@
   </main>
 </div>
 
+<button type="button" class="sair-foco" id="sairFoco" hidden>Sair do foco <kbd>Esc</kbd></button>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="sr" id="anuncio" aria-live="polite"></div>
 
@@ -528,13 +565,23 @@ const ICONE = {
   baixar: svg('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
   subir: svg('<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>'),
   voltar: svg('<path d="M15 6l-6 6 6 6"/>'),
+  desfazer: svg('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
+  refazer: svg('<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>'),
+  foco: svg('<circle cx="12" cy="12" r="3"/><path d="M3 9V5a2 2 0 0 1 2-2h4M15 3h4a2 2 0 0 1 2 2v4M21 15v4a2 2 0 0 1-2 2h-4M9 21H5a2 2 0 0 1-2-2v-4"/>'),
 };
 document.querySelectorAll('[data-icone]').forEach(el => { el.outerHTML = ICONE[el.dataset.icone]; });
 $('#abrirLateral').innerHTML = ICONE.menu;
 $('#fecharLateral').innerHTML = ICONE.fechar;
 $('#menuProjeto').innerHTML = ICONE.pontos;
 $('#exportarProjeto').innerHTML = ICONE.baixar;
-const TECLA_MOD = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl';
+const EH_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const TECLA_MOD = EH_MAC ? '⌘' : 'Ctrl';
+const TECLA_ALT = EH_MAC ? '⌥' : 'Alt';
+$('#botaoDesfazer').innerHTML = ICONE.desfazer;
+$('#botaoRefazer').innerHTML = ICONE.refazer;
+$('#botaoDesfazer').title = `Desfazer (${TECLA_MOD}+Z)`;
+$('#botaoRefazer').title = `Refazer (${TECLA_MOD}+Shift+Z)`;
+$('#botaoFoco').title = `Mostra só a caixa em que você está escrevendo (${TECLA_ALT}+F)`;
 
 /* ================= utilidades ================= */
 function $(s) { return document.querySelector(s); }
@@ -645,6 +692,71 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 const atual = () => estado.projetos.find(p => p.id === estado.ativo) || null;
 const tocar = p => { if (p) p.atualizado = Date.now(); };
 
+/* ================= desfazer / refazer ================= */
+// cada projeto tem sua pilha, só na memória: guarda "fotos" dos blocos e onde estava o cursor
+const historico = new Map();
+const LIMITE_HIST = 300;
+let grupoDigitacao = { chave: '', t: 0 };
+function pilhas(p) {
+  let h = historico.get(p.id);
+  if (!h) historico.set(p.id, h = { antes: [], depois: [] });
+  return h;
+}
+function focoAtual() {
+  const el = document.activeElement;
+  const dono = el && el.closest && el.closest('#cartoes [data-id], #trilha [data-id]');
+  if (!dono) return null;
+  if (el.dataset.acao) return { id: dono.dataset.id, acao: el.dataset.acao };
+  if (!el.dataset.campo) return null;
+  const f = { id: dono.dataset.id, campo: el.dataset.campo };
+  if (el.matches('textarea, input')) f.pos = el.selectionStart;
+  return f;
+}
+// chamar ANTES de mudar os blocos
+function marcar(p = atual(), foco = focoAtual()) {
+  if (!p) return;
+  const h = pilhas(p);
+  h.antes.push({ blocos: structuredClone(p.blocos), foco });
+  if (h.antes.length > LIMITE_HIST) h.antes.shift();
+  h.depois.length = 0;
+  grupoDigitacao.chave = '';
+  atualizaHist();
+}
+// digitação seguida no mesmo campo vira um passo só; uma pausa ou outro campo abre um passo novo
+function marcarDigitacao(id, campo, apagando) {
+  const agora = Date.now(), chave = `${estado.ativo}|${id}|${campo}|${apagando ? 'a' : 'e'}`;
+  if (chave !== grupoDigitacao.chave || agora - grupoDigitacao.t > 1000) {
+    marcar();
+    grupoDigitacao.chave = chave;
+  }
+  grupoDigitacao.t = agora;
+}
+function atualizaHist() {
+  const p = atual(), h = p && historico.get(p.id);
+  $('#botaoDesfazer').disabled = !h || !h.antes.length;
+  $('#botaoRefazer').disabled = !h || !h.depois.length;
+}
+function andarHist(de, para) {
+  const p = atual();
+  if (!p) return;
+  const h = pilhas(p);
+  const passo = h[de].pop();
+  if (!passo) return anunciar(de === 'antes' ? 'Nada para desfazer.' : 'Nada para refazer.');
+  h[para].push({ blocos: structuredClone(p.blocos), foco: focoAtual() || passo.foco });
+  p.blocos = passo.blocos;
+  grupoDigitacao.chave = '';
+  tocar(p); salvar();
+  renderLateral();
+  renderPrincipal(passo.foco);
+  atualizaHist();
+  anunciar(de === 'antes' ? 'Desfeito.' : 'Refeito.');
+}
+const desfazer = () => andarHist('antes', 'depois');
+const refazer = () => andarHist('depois', 'antes');
+
+/* ================= modo foco ================= */
+let modoFoco = false, idAtual = null;
+
 /* ================= renderização ================= */
 const cartoesEl = $('#cartoes');
 
@@ -719,6 +831,8 @@ function renderCartoes(foco) {
   const sugerida = ultimo && ultimo.tipo === 'problema' ? 'resposta' : 'obstaculo';
   document.querySelectorAll('#continuar .atalho').forEach(a => a.classList.toggle('sugerido', a.dataset.receita === sugerida));
   focar(cartoesEl, foco);
+  marcaVizinhos();
+  atualizaHist();
 }
 
 // devolve o foco ao campo certo depois de redesenhar (na trilha, o conector fica na seta, fora da caixa)
@@ -732,9 +846,17 @@ function focar(container, foco) {
   for (const a of alvos) { el = a.querySelector(sel); if (el) break; }
   if (!el && foco.campo) el = caixa.querySelector('[data-campo="texto"]');
   if (el && el.disabled) el = caixa.querySelector(foco.acao === 'subir' ? '[data-acao="descer"]' : '[data-acao="subir"]');
-  if (el && !el.disabled) el.focus({ preventScroll: true });
+  if (el && !el.disabled) {
+    el.focus({ preventScroll: true });
+    // no modo limpo, alguns campos só aparecem quando a caixa já tem o cursor
+    if (document.activeElement !== el) {
+      const ta = caixa.querySelector('[data-campo="texto"]');
+      if (ta) { ta.focus({ preventScroll: true }); el.focus({ preventScroll: true }); }
+    }
+  }
   if (el && el.matches('textarea') && foco.fim) el.setSelectionRange(el.value.length, el.value.length);
-  if (foco.rolar !== false) caixa.scrollIntoView({ block: foco.centro ? 'center' : 'nearest', behavior: movimentoReduzido() ? 'auto' : 'smooth' });
+  else if (el && el.matches('textarea, input') && Number.isInteger(foco.pos)) el.setSelectionRange(foco.pos, foco.pos);
+  if (foco.rolar !== false) caixa.scrollIntoView({ block: foco.centro || modoFoco ? 'center' : 'nearest', behavior: movimentoReduzido() ? 'auto' : 'smooth' });
 }
 
 /* ---------- trilha: os blocos andam em zigue-zague ---------- */
@@ -790,6 +912,8 @@ function renderTrilha(foco) {
   trilhaEl.innerHTML = html;
   ajustaTodos();
   focar(trilhaEl, foco);
+  marcaVizinhos();
+  atualizaHist();
 }
 $('#chaveLimpo').addEventListener('click', () => {
   estado.opcoes.limpo = !estado.opcoes.limpo;
@@ -892,6 +1016,7 @@ function renderPrincipal(foco) {
   const p = atual();
   $('#vazio').hidden = !!p;
   $('#nomeProjeto').hidden = $('#seg').hidden = $('#menuProjeto').hidden = $('#exportarProjeto').hidden = !p;
+  if (modoFoco && (!p || estado.visao === 'texto')) alternaFoco(false);
   if (!p) {
     $('#vEstrutura').hidden = $('#vTrilha').hidden = $('#vTexto').hidden = $('#ferramentas').hidden = true;
     document.title = 'Mas, Então';
@@ -905,6 +1030,7 @@ function renderPrincipal(foco) {
   document.body.classList.toggle('visao-trilha', v === 'trilha');
   $('#ferramentas').hidden = false;
   $('#chaveLimpo').hidden = v !== 'trilha';
+  $('#botaoFoco').hidden = $('.hist').hidden = v === 'texto';
   aplicaTamanho();
   $('#vEstrutura').hidden = v !== 'estrutura';
   $('#vTrilha').hidden = v !== 'trilha';
@@ -943,6 +1069,7 @@ const RECEITAS = {
 function inserir(pos, receita) {
   const p = atual();
   if (!p) return;
+  marcar(p);
   const novos = RECEITAS[receita]();
   p.blocos.splice(pos, 0, ...novos);
   tocar(p); salvar();
@@ -965,6 +1092,7 @@ function mover(id, d, foco) {
   const p = atual();
   const i = indice(p, id), j = i + d;
   if (i < 0 || j < 0 || j >= p.blocos.length) return;
+  marcar(p, { id, ...foco });
   [p.blocos[i], p.blocos[j]] = [p.blocos[j], p.blocos[i]];
   tocar(p); salvar();
   render({ id, ...foco });
@@ -974,6 +1102,7 @@ function mover(id, d, foco) {
 function duplicar(id) {
   const p = atual();
   const i = indice(p, id);
+  marcar(p, { id, campo: 'texto', fim: true });
   const copia = { ...p.blocos[i], id: uid() };
   p.blocos.splice(i + 1, 0, copia);
   tocar(p); salvar();
@@ -984,6 +1113,7 @@ function duplicar(id) {
 function excluirBloco(id, irAnterior) {
   const p = atual();
   const i = indice(p, id);
+  marcar(p, { id, campo: 'texto', fim: true });
   const [b] = p.blocos.splice(i, 1);
   tocar(p); salvar();
   const vizinho = irAnterior ? (p.blocos[i - 1] || p.blocos[i]) : (p.blocos[i] || p.blocos[i - 1]);
@@ -995,6 +1125,8 @@ function excluirBloco(id, irAnterior) {
     fn: () => {
       const q = estado.projetos.find(x => x.id === projetoId);
       if (!q) return toast('O projeto desse bloco não existe mais.');
+      if (q.blocos.some(x => x.id === b.id)) return toast('Esse bloco já voltou.');
+      marcar(q, null);
       q.blocos.splice(Math.min(i, q.blocos.length), 0, b);
       estado.ativo = q.id;
       if (estado.visao === 'texto') estado.visao = 'estrutura';
@@ -1020,6 +1152,55 @@ function aoDigitar(e) {
   b[campo] = e.target.value;
   if (campo === 'texto') ajusta(e.target);
   tocar(p); salvar();
+  if (campo === 'texto' && !e.isComposing) conectorPeloTexto(p, b, e.target);
+}
+
+// começar a caixa com "mas ", "então ", "por isso "… troca o conector e tira a palavra do texto
+const GATILHO = /^\s*(mesmo assim|por isso|s[óo] que|at[ée] que|porque|ent[ãa]o|mas|e)\s*,?\s$/i;
+const CONECTOR_DA_PALAVRA = { 'e': 'E', 'mas': 'MAS', 'entao': 'ENTAO', 'por isso': 'POR_ISSO', 'so que': 'SO_QUE', 'ate que': 'ATE_QUE', 'porque': 'PORQUE', 'mesmo assim': 'MESMO_ASSIM' };
+function conectorPeloTexto(p, b, ta) {
+  const pos = ta.selectionStart;
+  if (pos !== ta.selectionEnd || pos > 16) return;
+  const m = ta.value.slice(0, pos).match(GATILHO);
+  if (!m) return;
+  const i = indice(p, b.id);
+  if (i < 1) return; // o primeiro bloco não tem conector
+  const palavra = m[1].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+  const id = CONECTOR_DA_PALAVRA[palavra];
+  if (!id) return;
+  marcar(p, { id: b.id, campo: 'texto', pos });
+  b.conector = id;
+  b.texto = ta.value.slice(pos);
+  tocar(p); salvar();
+  renderPrincipal({ id: b.id, campo: 'texto', pos: 0, rolar: false });
+  const sel = document.querySelector(`#${estado.visao === 'trilha' ? 'trilha' : 'cartoes'} [data-id="${b.id}"] [data-campo="conector"]`);
+  if (sel) { sel.classList.remove('pulsa'); void sel.offsetWidth; sel.classList.add('pulsa'); }
+  anunciar(`Conector ${CONECTORES.find(c => c.id === id).rotulo}.`);
+}
+
+function antesDeDigitar(e) {
+  if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') {
+    e.preventDefault();
+    return e.inputType === 'historyUndo' ? desfazer() : refazer();
+  }
+  const campo = e.target.dataset.campo;
+  if (!campo || e.target.tagName === 'SELECT') return;
+  const dono = e.target.closest('[data-id]');
+  if (dono) marcarDigitacao(dono.dataset.id, campo, e.inputType.startsWith('delete'));
+}
+
+function mudarTipo(id, tipo, el) {
+  const p = atual(), b = p.blocos[indice(p, id)];
+  if (!b || b.tipo === tipo) return;
+  marcar(p);
+  b.tipo = tipo;
+  tocar(p); salvar();
+  let foco = el.dataset.campo ? { id, campo: el.dataset.campo, rolar: false } : { id, campo: 'texto', rolar: false };
+  if (el.matches('textarea, input')) foco.pos = el.selectionStart;
+  if (tipo === 'personalizado' && !b.rotulo) foco = { id, campo: 'rotulo', rolar: false };
+  renderPrincipal(foco);
+  anunciar(`Tipo: ${nomeTipo(b)}.`);
+  if (estado.visao === 'trilha' && estado.opcoes.limpo) toast(`Tipo: ${nomeTipo(b)}`);
 }
 
 async function aoMudar(e) {
@@ -1032,9 +1213,10 @@ async function aoMudar(e) {
   if (campo === 'conector' && e.target.closest('#trilha') && (e.target.value === 'custom' || e.target.value === '__editar')) {
     const txt = await dialogo({ titulo: 'Conector personalizado', texto: 'Ele aparece na seta e no texto corrido.',
       campo: { rotulo: 'Texto do conector', valor: b.conectorTexto }, ok: 'Usar' });
-    if (txt) { b.conector = 'custom'; b.conectorTexto = txt.slice(0, 40); tocar(p); salvar(); }
+    if (txt) { marcar(p, { id, campo: 'conector' }); b.conector = 'custom'; b.conectorTexto = txt.slice(0, 40); tocar(p); salvar(); }
     return render({ id, campo: 'conector', rolar: false });
   }
+  marcar(p, { id, campo });
   b[campo] = e.target.value;
   tocar(p); salvar();
   let foco = campo;
@@ -1063,7 +1245,7 @@ function irPara(id, onde) {
   ta.focus({ preventScroll: true });
   const pos = onde === 'fim' ? ta.value.length : 0;
   ta.setSelectionRange(pos, pos);
-  ta.closest('.item, .caixa').scrollIntoView({ block: 'nearest', behavior: movimentoReduzido() ? 'auto' : 'smooth' });
+  ta.closest('.item, .caixa').scrollIntoView({ block: modoFoco ? 'center' : 'nearest', behavior: movimentoReduzido() ? 'auto' : 'smooth' });
 }
 
 function aoTeclar(e) {
@@ -1078,6 +1260,11 @@ function aoTeclar(e) {
     e.preventDefault();
     const foco = t.dataset.campo ? { campo: t.dataset.campo } : { acao: t.dataset.acao };
     return mover(id, e.key === 'ArrowUp' ? -1 : 1, foco);
+  }
+  // Alt + 1…9: troca o tipo (pela tecla física, porque no Mac o Option muda o caractere)
+  if (e.altKey && !mod && !e.shiftKey && /^(Digit|Numpad)[1-9]$/.test(e.code)) {
+    e.preventDefault();
+    return mudarTipo(id, Object.keys(TIPOS)[Number(e.code.slice(-1)) - 1], t);
   }
   if (mod || e.altKey) return;
   if (ehTitulo && !e.shiftKey && (e.key === 'Enter' || e.key === 'ArrowDown')) { e.preventDefault(); return irPara(id, 'inicio'); }
@@ -1097,17 +1284,22 @@ function aoTeclar(e) {
 }
 
 function mostrarAtalhos() {
-  const m = TECLA_MOD;
+  const m = TECLA_MOD, a = TECLA_ALT;
+  const tipos = Object.values(TIPOS).map((x, k) => `${k + 1} ${x.nome}`).join(', ');
   dialogo({
     titulo: 'Atalhos de teclado',
     texto: [
       'Enter: vai para a próxima caixa. Na última, cria o próximo passo (MAS ou ENTÃO).',
       'Shift + Enter: nova linha dentro da caixa.',
       '↑ / ↓ no começo ou no fim do texto: caixa anterior / seguinte.',
-      'Backspace numa caixa vazia: apaga a caixa (dá para desfazer).',
+      'Backspace numa caixa vazia: apaga a caixa.',
       'Enter no título: vai para o texto da caixa.',
+      'Começar a caixa com “mas ”, “então ”, “e ”, “por isso ”, “só que ”, “até que ”, “porque ” ou “mesmo assim ”: troca o conector.',
+      `${a} + 1…9: muda o tipo (${tipos}).`,
+      `${m} + Z: desfaz · ${m} + Shift + Z: refaz.`,
       `${m} + Enter: cria o próximo passo logo depois desta caixa.`,
-      'Alt + Shift + ↑ / ↓: move a caixa.',
+      `${a} + Shift + ↑ / ↓: move a caixa.`,
+      `${a} + F: modo foco (Esc sai).`,
       `${m} + /: mostra esta lista.`,
     ].join('\n'),
     ok: 'Fechar', cancelar: false,
@@ -1115,9 +1307,77 @@ function mostrarAtalhos() {
 }
 document.querySelectorAll('[data-ver-atalhos]').forEach(b => b.addEventListener('click', mostrarAtalhos));
 document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key === '/' && !dlg.open) { e.preventDefault(); mostrarAtalhos(); }
+  if (dlg.open || e.isComposing) return;
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key === '/') { e.preventDefault(); return mostrarAtalhos(); }
+  // desfazer/refazer: nos blocos ou fora de qualquer campo; o nome do projeto continua com o desfazer do navegador
+  const k = e.key.toLowerCase();
+  if (mod && !e.altKey && (k === 'z' || (k === 'y' && !EH_MAC))) {
+    const el = e.target;
+    if (el.matches('input, textarea, [contenteditable]') && !el.closest('#cartoes, #trilha')) return;
+    if (!atual() || menuAberto) return;
+    e.preventDefault();
+    return (k === 'y' || e.shiftKey) ? refazer() : desfazer();
+  }
+  if (e.altKey && !mod && !e.shiftKey && e.code === 'KeyF' && atual() && estado.visao !== 'texto' && !menuAberto) {
+    e.preventDefault();
+    return alternaFoco();
+  }
+  if (e.key === 'Escape' && modoFoco && !menuAberto) { e.preventDefault(); alternaFoco(false); }
 });
+$('#botaoDesfazer').addEventListener('click', desfazer);
+$('#botaoRefazer').addEventListener('click', refazer);
+
+// modo foco: esconde tudo menos a caixa atual e as vizinhas, e mantém a caixa no meio da tela
+function marcaVizinhos() {
+  if (!modoFoco) return;
+  const p = atual();
+  if (!p) return;
+  const pos = new Map(p.blocos.map((b, k) => [b.id, k]));
+  const i = pos.has(idAtual) ? pos.get(idAtual) : 0;
+  const cont = estado.visao === 'trilha' ? trilhaEl : cartoesEl;
+  cont.querySelectorAll('[data-id]').forEach(el => {
+    const k = pos.get(el.dataset.id);
+    // a seta de uma caixa é a que chega nela: ficam à vista a que entra na atual e a que sai dela
+    const perto = el.classList.contains('seta') ? (k === i || k === i + 1) : Math.abs(k - i) <= 1;
+    el.classList.toggle('perto', perto);
+    el.classList.toggle('antes', k === i - 1);
+  });
+}
+function alternaFoco(ligar = !modoFoco) {
+  if (ligar && (!atual() || estado.visao === 'texto')) return;
+  if (ligar === modoFoco) return;
+  modoFoco = ligar;
+  document.body.classList.toggle('foco', ligar);
+  $('#sairFoco').hidden = !ligar;
+  if (ligar && ehCelular()) fecharLateral();
+  const p = atual();
+  if (!p) return;
+  if (!p.blocos.some(b => b.id === idAtual)) {
+    const alvo = p.blocos.find(b => !b.texto.trim()) || p.blocos[p.blocos.length - 1];
+    idAtual = alvo ? alvo.id : null;
+  }
+  marcaVizinhos();
+  anunciar(ligar ? 'Modo foco ligado. Esc para sair.' : 'Modo foco desligado.');
+  if (!idAtual) return;
+  const ativo = document.activeElement;
+  const jaDentro = ativo && ativo.closest && ativo.closest(`[data-id="${idAtual}"]`);
+  if (ligar && !jaDentro) irPara(idAtual, 'fim');
+  else {
+    const cont = estado.visao === 'trilha' ? trilhaEl : cartoesEl;
+    const caixa = cont.querySelector(`.item[data-id="${idAtual}"], .caixa[data-id="${idAtual}"]`);
+    if (caixa) caixa.scrollIntoView({ block: 'center' });
+  }
+}
+$('#botaoFoco').addEventListener('click', () => alternaFoco(true));
+$('#sairFoco').addEventListener('click', () => alternaFoco(false));
+
 for (const el of [cartoesEl, trilhaEl]) {
+  el.addEventListener('focusin', e => {
+    const d = e.target.closest('[data-id]');
+    if (d && d.dataset.id !== idAtual) { idAtual = d.dataset.id; marcaVizinhos(); }
+  });
+  el.addEventListener('beforeinput', antesDeDigitar);
   el.addEventListener('input', aoDigitar);
   el.addEventListener('change', aoMudar);
   el.addEventListener('keydown', aoTeclar);
