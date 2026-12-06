@@ -217,7 +217,25 @@
   .seta.fantasma::before { background: none; border-color: var(--linha-forte); border-style: dashed; border-width: 0; }
   .seta.fantasma.dir::before, .seta.fantasma.esq::before { border-top-width: 2px; }
   .seta.fantasma.baixo::before { border-left-width: 2px; }
-  .seta > select { position: relative; z-index: 1; }
+  .conector-par { position: relative; z-index: 1; display: inline-flex; }
+  /* × que tira o conector: aparece ao passar o mouse ou quando o conector tem o foco */
+  .tirar { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 1px solid var(--linha-forte); background: var(--branco); color: var(--apagado);
+    display: grid; place-items: center; padding: 0; opacity: 0; pointer-events: none; transition: opacity .12s; }
+  .tirar svg.i { width: 12px; height: 12px; stroke-width: 2.4; }
+  .tirar:hover { color: var(--mas); border-color: var(--mas); }
+  .juncao:hover .tirar, .juncao:focus-within .tirar, .seta:hover .tirar, .seta:focus-within .tirar { opacity: 1; pointer-events: auto; }
+  .seta .tirar { position: absolute; top: -10px; right: -10px; width: 19px; height: 19px; }
+  .seta .tirar svg.i { width: 10px; height: 10px; }
+  @media (pointer: coarse) { .tirar { width: 32px; height: 32px; } .seta .tirar { width: 26px; height: 26px; top: -14px; right: -14px; } }
+  /* ações da caixa na trilha: duplicar e excluir, num botãozinho flutuante no canto */
+  .caixa-acoes { position: absolute; top: -15px; right: 10px; z-index: 2; display: flex; gap: 1px; background: var(--branco); border: 1px solid var(--linha);
+    border-radius: 10px; padding: 2px; box-shadow: 0 6px 14px -8px rgba(50, 38, 20, .35); opacity: 0; pointer-events: none; transition: opacity .12s; }
+  .caixa:hover .caixa-acoes, .caixa:focus-within .caixa-acoes { opacity: 1; pointer-events: auto; }
+  .caixa-acoes button { width: 30px; height: 28px; border: 0; background: none; border-radius: 7px; color: var(--apagado); display: grid; place-items: center; }
+  .caixa-acoes svg.i { width: 16px; height: 16px; }
+  .caixa-acoes button:hover { background: #f2ede4; color: var(--tinta); }
+  .caixa-acoes button.perigo:hover { background: #fbebe9; color: var(--mas); }
+  @media (pointer: coarse) { .caixa-acoes { top: -20px; } .caixa-acoes button { width: 40px; height: 36px; } }
   .conector.mini { font-size: .64rem; letter-spacing: .07em; padding: 4px 18px 4px 9px; min-height: 26px; background-position: right 7px center; background-size: 8px 5px; }
   .conector.mini[data-c="MAS"], .conector.mini[data-c="ENTAO"] { font-size: .66rem; padding: 5px 19px 5px 10px; min-height: 28px; }
   .conector.mini[data-c="nenhum"] { font-size: .66rem; opacity: .75; }
@@ -445,7 +463,7 @@
 
       <section id="vTrilha" aria-label="Roteiro em trilha" hidden>
         <div class="trilha" id="trilha"></div>
-        <p class="trilha-dica">Para mover, duplicar ou excluir blocos, use o modo Estrutura.</p>
+        <p class="trilha-dica">Toque ou passe o mouse numa caixa para duplicar ou excluir. Para mover, use o modo Estrutura.</p>
         <p class="dica-teclado trilha-teclado"><kbd>Enter</kbd> próxima caixa · <kbd>Shift</kbd> + <kbd>Enter</kbd> nova linha · <button type="button" class="link" data-ver-atalhos>todos os atalhos</button></p>
       </section>
 
@@ -784,6 +802,8 @@ function seletorConector(b, num, mini) {
   }).join('') + (custom ? '<option value="__editar">Editar texto…</option>' : '');
   return `<select class="conector${mini ? ' mini' : ''}" data-campo="conector" data-c="${b.conector || 'nenhum'}" aria-label="Conector que introduz o bloco ${num}">${opcoes}</select>`;
 }
+const botaoTirar = (b, num) => b.conector
+  ? `<button type="button" class="tirar" data-acao="tirarConector" aria-label="Tirar o conector do bloco ${num}" title="Tirar o conector">${ICONE.fechar}</button>` : '';
 const opcoesTipo = b => Object.entries(TIPOS).map(([id, x]) => `<option value="${id}"${id === b.tipo ? ' selected' : ''}>${x.nome}</option>`).join('');
 
 function htmlCartao(b, i, n, anterior) {
@@ -796,6 +816,7 @@ function htmlCartao(b, i, n, anterior) {
       <div class="conector-grupo">
         ${seletorConector(b, num, false)}
         ${b.conector === 'custom' ? `<input class="conector-texto" data-campo="conectorTexto" value="${esc(b.conectorTexto)}" maxlength="40" placeholder="Ex.: De repente" aria-label="Texto do conector do bloco ${num}">` : ''}
+        ${botaoTirar(b, num)}
       </div>
     </div>`;
   }
@@ -873,6 +894,10 @@ function htmlCaixa(b, i, n, anterior, area) {
   const limpo = estado.opcoes.limpo;
   const legenda = b.tipo === 'personalizado' ? (b.rotulo.trim() || 'Escreva este trecho') : dica(b, anterior);
   return `<article class="caixa" data-id="${b.id}" style="${area};--cor:${t.cor};--fundo:${t.fundo}" aria-label="Bloco ${num} de ${n}: ${esc(nomeTipo(b))}">
+    <div class="caixa-acoes">
+      <button type="button" data-acao="duplicar" aria-label="Duplicar bloco ${num}" title="Duplicar">${ICONE.copiar}</button>
+      <button type="button" data-acao="excluir" class="perigo" aria-label="Excluir bloco ${num}" title="Excluir (${TECLA_MOD}+Shift+⌫)">${ICONE.lixo}</button>
+    </div>
     <div class="caixa-cabeca">
       <p class="legenda" aria-hidden="true">${esc(legenda)}</p>
       <div class="caixa-topo">
@@ -903,7 +928,7 @@ function renderTrilha(foco) {
         ? { dir: c > a.c ? 'dir' : 'esq', area: `grid-row:${r * 2 + 1};grid-column:${Math.min(a.c, c) * 2 + 2}` }
         : { dir: 'baixo', area: `grid-row:${r * 2};grid-column:${c * 2 + 1}` };
       html += b
-        ? `<div class="seta ${lugar.dir}" style="${lugar.area}" data-id="${b.id}" data-c="${b.conector || 'nenhum'}">${seletorConector(b, i + 1, true)}</div>`
+        ? `<div class="seta ${lugar.dir}" style="${lugar.area}" data-id="${b.id}" data-c="${b.conector || 'nenhum'}"><span class="conector-par">${seletorConector(b, i + 1, true)}${botaoTirar(b, i + 1)}</span></div>`
         : `<div class="seta ${lugar.dir} fantasma" style="${lugar.area}" aria-hidden="true"></div>`;
     }
     const area = `grid-row:${r * 2 + 1};grid-column:${c * 2 + 1}`;
@@ -920,7 +945,16 @@ $('#chaveLimpo').addEventListener('click', () => {
   estado.opcoes.limpo = !estado.opcoes.limpo;
   salvar(); renderTrilha();
 });
-trilhaEl.addEventListener('click', e => { const b = e.target.closest('#trilhaNova'); if (b) menuInserir(b, atual().blocos.length); });
+trilhaEl.addEventListener('click', e => {
+  const nova = e.target.closest('#trilhaNova');
+  if (nova) return menuInserir(nova, atual().blocos.length);
+  const btn = e.target.closest('button[data-acao]');
+  if (!btn) return;
+  const id = btn.closest('[data-id]').dataset.id;
+  if (btn.dataset.acao === 'excluir') excluirBloco(id);
+  else if (btn.dataset.acao === 'duplicar') duplicar(id);
+  else if (btn.dataset.acao === 'tirarConector') tirarConector(id);
+});
 
 function prefixoDe(b) {
   if (b.conector === 'custom') {
@@ -1236,7 +1270,18 @@ cartoesEl.addEventListener('click', e => {
   else if (acao === 'descer') mover(id, 1, { acao });
   else if (acao === 'duplicar') duplicar(id);
   else if (acao === 'excluir') excluirBloco(id);
+  else if (acao === 'tirarConector') tirarConector(id);
 });
+
+function tirarConector(id) {
+  const p = atual(), b = p.blocos[indice(p, id)];
+  if (!b || !b.conector) return;
+  marcar(p, { id, campo: 'conector' });
+  b.conector = ''; b.conectorTexto = '';
+  tocar(p); salvar();
+  renderPrincipal({ id, campo: 'conector', rolar: false });
+  anunciar('Conector removido.');
+}
 
 // leva o cursor para o texto de outra caixa, no começo ou no fim
 function irPara(id, onde) {
@@ -1257,6 +1302,7 @@ function aoTeclar(e) {
   const ehTexto = t.matches('.texto'), ehTitulo = t.matches('.titulo');
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key === 'Enter' && (ehTexto || ehTitulo)) { e.preventDefault(); return proximoPasso(id); }
+  if (mod && e.shiftKey && e.key === 'Backspace') { e.preventDefault(); return excluirBloco(id, true); }
   if (e.altKey && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
     e.preventDefault();
     const foco = t.dataset.campo ? { campo: t.dataset.campo } : { acao: t.dataset.acao };
@@ -1294,6 +1340,7 @@ function mostrarAtalhos() {
       'Shift + Enter: nova linha dentro da caixa.',
       '↑ / ↓ no começo ou no fim do texto: caixa anterior / seguinte.',
       'Backspace numa caixa vazia: apaga a caixa.',
+      `${m} + Shift + Backspace: apaga a caixa, mesmo com texto.`,
       'Enter no título: vai para o texto da caixa.',
       'Começar a caixa com “mas ”, “então ”, “e ”, “por isso ”, “portanto ”, “só que ”, “até que ”, “porque ” ou “mesmo assim ”: troca o conector.',
       `${a} + 1…9: muda o tipo (${tipos}).`,
