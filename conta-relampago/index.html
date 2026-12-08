@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14121c" media="(prefers-color-scheme: dark)">
+<title>Conta Relâmpago</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #f5f1ea; --painel: #ffffff; --linha: #e4ddd0; --texto: #1f1b2e; --apagado: #6f6880;
+    --acento: #ea580c; --acento-2: #9a3412; --ok: #16a34a; --erro: #dc2626;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14121c; --painel: #1f1c2a; --linha: #2f2b3d; --texto: #f3f0ff; --apagado: #a39fb8;
+      --acento: #f97316; --acento-2: #7c2d12; --ok: #22c55e; --erro: #ef4444;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--texto);
+    font: 600 16px/1.3 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    user-select: none; -webkit-user-select: none;
+  }
+  .app { min-height: 100dvh; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+  .topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .voltar { color: var(--apagado); text-decoration: none; padding: 6px 2px; }
+
+  .placar { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; font-size: .95rem; }
+  .placar .rotulo { color: var(--apagado); font-size: .85rem; }
+  .placar .chip { padding: 3px 9px; border-radius: 999px; background: var(--painel); border: 1px solid var(--linha); }
+  .placar .a b { color: var(--ok); }
+  .placar .e b { color: var(--erro); }
+
+  .tela { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+  .centro { justify-content: center; align-items: center; text-align: center; }
+  h1 { margin: 0; font-size: 2.4rem; line-height: 1; }
+  .tela p { margin: 0; color: var(--apagado); max-width: 34ch; }
+  .grande { font-size: 4rem; line-height: 1; }
+  .recorde { color: var(--apagado); }
+  .recorde b { color: var(--texto); }
+
+  .btn { font: inherit; font-size: 1.2rem; padding: 16px 28px; border-radius: 16px; cursor: pointer; border: 0;
+    background: var(--acento); color: #fff; box-shadow: 0 5px 0 var(--acento-2); min-width: 220px; }
+  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--acento-2); }
+
+  .hud { display: flex; justify-content: space-between; align-items: center; font-variant-numeric: tabular-nums; }
+  .relogio { font-size: 1.4rem; }
+  .relogio.acabando { color: var(--erro); }
+  .pontos { font-size: 1.1rem; color: var(--apagado); }
+  .pontos b { color: var(--ok); font-size: 1.4rem; }
+  .barra { height: 6px; border-radius: 99px; background: var(--linha); overflow: hidden; }
+  .barra i { display: block; height: 100%; width: 100%; background: var(--acento); transform-origin: left; }
+
+  .visor { flex: 1; min-height: 180px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px;
+    font-variant-numeric: tabular-nums; }
+  .conta { font-size: clamp(2.6rem, 13vw, 3.6rem); font-weight: 700; line-height: 1; white-space: nowrap; }
+  .conta.entra { animation: entra .2s; }
+  @keyframes entra { from { opacity: 0; transform: scale(.85); } }
+  .resposta { min-width: 3ch; min-height: 1.2em; padding: 0 12px; border-bottom: 4px solid var(--linha);
+    font-size: clamp(2.6rem, 13vw, 3.6rem); font-weight: 700; line-height: 1.1; text-align: center; }
+  .resposta.certa { color: var(--ok); border-color: var(--ok); }
+  .resposta.errada { color: var(--erro); border-color: var(--erro); }
+  .aviso { min-height: 1.4em; color: var(--erro); }
+  .visor.treme { animation: treme .3s; }
+  @keyframes treme { 25% { transform: translateX(-8px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-4px); } }
+
+  .teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .teclado button { font: inherit; font-size: 1.7rem; padding: 14px 0; border-radius: 16px; cursor: pointer;
+    background: var(--painel); color: var(--texto); border: 1px solid var(--linha); box-shadow: 0 4px 0 var(--linha); }
+  .teclado button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--linha); }
+  .teclado .apaga { font-size: 1.3rem; color: var(--apagado); }
+  .teclado .pula { font-size: 1rem; color: var(--apagado); }
+
+  .resumo { display: flex; gap: 10px; }
+  .resumo div { padding: 10px 16px; border-radius: 14px; background: var(--painel); border: 1px solid var(--linha); min-width: 110px; }
+  .resumo b { display: block; font-size: 1.8rem; }
+  .resumo .a b { color: var(--ok); }
+  .resumo .e b { color: var(--erro); }
+  .resumo span { color: var(--apagado); font-size: .9rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .conta.entra, .visor.treme { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topo">
+    <a class="voltar" href="../">← apps1</a>
+    <div class="placar" aria-label="Placar de todas as vezes que você jogou">
+      <span class="rotulo">Na vida:</span>
+      <span class="chip a">✓ <b id="vidaA">0</b></span>
+      <span class="chip e">✗ <b id="vidaE">0</b></span>
+    </div>
+  </div>
+
+  <div class="tela centro" id="telaInicio">
+    <div class="grande">🧮</div>
+    <h1>Conta Relâmpago</h1>
+    <p>Resolva o máximo de contas de cabeça em 60 segundos. Começa fácil e fica mais difícil a cada 4 acertos.</p>
+    <div class="recorde" id="recordeInicio"></div>
+    <button class="btn" id="comecar">Começar</button>
+  </div>
+
+  <div class="tela" id="telaJogo" hidden>
+    <div class="hud">
+      <div class="relogio" id="relogio">60 s</div>
+      <div class="pontos"><b id="pontos">0</b> <span id="pontosTx">acertos</span></div>
+    </div>
+    <div class="barra"><i id="barra"></i></div>
+    <div class="visor" id="visor">
+      <div class="conta" id="conta"></div>
+      <div class="resposta" id="resposta"></div>
+      <div class="aviso" id="aviso"></div>
+    </div>
+    <div class="teclado" id="teclado">
+      <button data-d="1">1</button><button data-d="2">2</button><button data-d="3">3</button>
+      <button data-d="4">4</button><button data-d="5">5</button><button data-d="6">6</button>
+      <button data-d="7">7</button><button data-d="8">8</button><button data-d="9">9</button>
+      <button class="apaga" data-d="apaga" aria-label="Apagar">⌫</button><button data-d="0">0</button>
+      <button class="pula" data-d="pula">Pular</button>
+    </div>
+  </div>
+
+  <div class="tela centro" id="telaFim" hidden>
+    <div class="grande" id="fimIcone">⏱️</div>
+    <h1>Tempo!</h1>
+    <div class="resumo">
+      <div class="a"><b id="fimA">0</b><span id="fimAtx">acertos</span></div>
+      <div class="e"><b id="fimE">0</b><span id="fimEtx">erros</span></div>
+    </div>
+    <p id="fimTexto"></p>
+    <div class="recorde" id="recordeFim"></div>
+    <button class="btn" id="denovo">Jogar de novo</button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const DURACAO = 60000;
+
+// placar eterno: nunca zera
+const CHAVE = "conta-relampago:vida";
+let vida;
+try { vida = JSON.parse(localStorage.getItem(CHAVE)); } catch {}
+if (!vida || !(vida.a >= 0) || !(vida.e >= 0)) vida = { a: 0, e: 0, recorde: 0 };
+vida.recorde = vida.recorde || 0;
+const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify(vida)); } catch {} };
+
+// contas: o nível sobe a cada 4 acertos. Nunca dá resultado negativo nem divisão quebrada.
+const sorteia = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const TIPOS = [
+  /* 0 */ [() => soma(1, 9, 1, 9)],
+  /* 1 */ [() => soma(10, 50, 1, 9), () => sub(10, 20, 1, 9)],
+  /* 2 */ [() => mult(2, 9, 2, 9), () => soma(10, 60, 10, 39), () => sub(20, 60, 2, 19)],
+  /* 3 */ [() => mult(2, 9, 2, 9), () => div(2, 9, 2, 9), () => soma(25, 99, 15, 99), () => sub(40, 99, 11, 39)],
+  /* 4 */ [() => mult(11, 19, 2, 9), () => div(2, 12, 3, 12), () => soma(100, 499, 25, 99), () => sub(100, 199, 15, 99)],
+];
+function soma(a1, a2, b1, b2) { const a = sorteia(a1, a2), b = sorteia(b1, b2); return { texto: `${a} + ${b}`, resp: a + b }; }
+function sub(a1, a2, b1, b2) { const a = sorteia(a1, a2), b = Math.min(sorteia(b1, b2), a); return { texto: `${a} − ${b}`, resp: a - b }; }
+function mult(a1, a2, b1, b2) { const a = sorteia(a1, a2), b = sorteia(b1, b2); return { texto: `${a} × ${b}`, resp: a * b }; }
+function div(r1, r2, b1, b2) { const r = sorteia(r1, r2), b = sorteia(b1, b2); return { texto: `${r * b} ÷ ${b}`, resp: r }; }
+
+let acertos, erros, conta, digitado, fim0, quadro, ocupado, espera;
+
+function desenhaPlacar() {
+  $("vidaA").textContent = vida.a.toLocaleString("pt-BR");
+  $("vidaE").textContent = vida.e.toLocaleString("pt-BR");
+  const r = vida.recorde ? `Seu recorde: <b>${vida.recorde} acertos</b> em 60 s` : "";
+  $("recordeInicio").innerHTML = r;
+  $("recordeFim").innerHTML = r;
+}
+function mostraTela(id) {
+  for (const t of ["telaInicio", "telaJogo", "telaFim"]) $(t).hidden = t !== id;
+}
+
+function comeca() {
+  acertos = 0; erros = 0; conta = null; ocupado = false;
+  $("pontos").textContent = 0;
+  $("pontosTx").textContent = "acertos";
+  mostraTela("telaJogo");
+  fim0 = performance.now() + DURACAO;
+  proxima();
+  cancelAnimationFrame(quadro);
+  relogio();
+}
+
+function relogio() {
+  const resta = Math.max(0, fim0 - performance.now());
+  $("relogio").textContent = `${Math.ceil(resta / 1000)} s`;
+  $("relogio").classList.toggle("acabando", resta < 10000);
+  $("barra").style.transform = `scaleX(${resta / DURACAO})`;
+  if (resta <= 0) return termina();
+  quadro = requestAnimationFrame(relogio);
+}
+
+function proxima() {
+  const nivel = Math.min(TIPOS.length - 1, Math.floor(acertos / 4));
+  let nova;
+  do {
+    const opcoes = TIPOS[nivel];
+    nova = opcoes[Math.floor(Math.random() * opcoes.length)]();
+  } while (conta && nova.texto === conta.texto); // não repete a mesma conta seguida
+  conta = nova; digitado = ""; ocupado = false;
+  $("conta").textContent = `${conta.texto} =`;
+  $("conta").classList.remove("entra"); void $("conta").offsetWidth; $("conta").classList.add("entra");
+  $("resposta").className = "resposta";
+  $("resposta").textContent = "";
+  $("aviso").textContent = "";
+}
+
+function tecla(d) {
+  if (ocupado || $("telaJogo").hidden) return;
+  if (d === "pula") return errou("Pulou: era ");
+  if (d === "apaga") digitado = digitado.slice(0, -1);
+  else if (digitado.length < 4) digitado += d;
+  $("resposta").textContent = digitado;
+  // confere sozinho quando já tem a quantidade de dígitos da resposta
+  if (digitado.length === String(conta.resp).length) {
+    if (Number(digitado) === conta.resp) acertou();
+    else errou("Era ");
+  }
+}
+
+function acertou() {
+  acertos++; vida.a++;
+  salva(); desenhaPlacar();
+  $("pontos").textContent = acertos;
+  $("pontosTx").textContent = acertos === 1 ? "acerto" : "acertos";
+  $("resposta").classList.add("certa");
+  ocupado = true;
+  clearTimeout(espera); espera = setTimeout(proxima, 220);
+}
+function errou(texto) {
+  erros++; vida.e++;
+  salva(); desenhaPlacar();
+  $("resposta").classList.add("errada");
+  $("aviso").textContent = `${texto}${conta.resp}`;
+  $("visor").classList.remove("treme"); void $("visor").offsetWidth; $("visor").classList.add("treme");
+  ocupado = true;
+  clearTimeout(espera); espera = setTimeout(proxima, 900);
+}
+
+function termina() {
+  clearTimeout(espera);
+  ocupado = true;
+  const novo = acertos > vida.recorde;
+  if (novo) { vida.recorde = acertos; salva(); }
+  desenhaPlacar();
+  mostraTela("telaFim");
+  $("fimA").textContent = acertos;
+  $("fimE").textContent = erros;
+  $("fimAtx").textContent = acertos === 1 ? "acerto" : "acertos";
+  $("fimEtx").textContent = erros === 1 ? "erro" : "erros";
+  $("fimIcone").textContent = novo ? "🏆" : "⏱️";
+  $("fimTexto").textContent = novo ? "Novo recorde!" : "";
+}
+
+$("comecar").addEventListener("click", comeca);
+$("denovo").addEventListener("click", comeca);
+$("teclado").addEventListener("click", ev => {
+  const b = ev.target.closest("button");
+  if (b) tecla(b.dataset.d);
+});
+document.addEventListener("keydown", ev => {
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (/^[0-9]$/.test(ev.key)) tecla(ev.key);
+  else if (ev.key === "Backspace") { ev.preventDefault(); tecla("apaga"); }
+  else if (ev.key === "Enter" && $("telaJogo").hidden && ev.target.tagName !== "BUTTON") comeca();
+});
+
+desenhaPlacar();
+</script>
+</body>
+</html>
