@@ -15,12 +15,14 @@
   :root {
     --bg: #f5f1ea; --painel: #ffffff; --linha: #e4ddd0; --texto: #1f1b2e; --apagado: #6f6880;
     --acento: #2563eb; --acento-2: #1e40af; --chip-ativo: #1f1b2e; --chip-ativo-tx: #ffffff;
+    --ok: #16a34a; --ok-2: #166534; --erro: #dc2626; --erro-2: #991b1b;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #14121c; --painel: #1f1c2a; --linha: #2f2b3d; --texto: #f3f0ff; --apagado: #a39fb8;
       --acento: #3b82f6; --acento-2: #1e3a8a; --chip-ativo: #f3f0ff; --chip-ativo-tx: #14121c;
+      --ok: #22c55e; --ok-2: #14532d; --erro: #ef4444; --erro-2: #7f1d1d;
       color-scheme: dark;
     }
   }
@@ -33,7 +35,7 @@
     -webkit-tap-highlight-color: transparent; touch-action: manipulation;
     user-select: none; -webkit-user-select: none;
   }
-  .app { min-height: 100dvh; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;
+  .app { min-height: 100dvh; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px;
     padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
 
   .topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -42,6 +44,17 @@
   .barra { height: 6px; border-radius: 99px; background: var(--linha); overflow: hidden; }
   .barra i { display: block; height: 100%; width: 0; background: var(--acento); border-radius: inherit; transition: width .3s; }
 
+  /* placar eterno: soma de todas as vezes que a pessoa jogou */
+  .placar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+  .placar .rotulo { color: var(--apagado); font-size: .9rem; }
+  .placar .chip { padding: 4px 10px; border-radius: 999px; background: var(--painel); border: 1px solid var(--linha); }
+  .placar .a b { color: var(--ok); }
+  .placar .e b { color: var(--erro); }
+  .placar .pct { color: var(--apagado); font-size: .9rem; }
+  .placar b { display: inline-block; }
+  .placar b.pula { animation: pula .35s; }
+  @keyframes pula { 40% { transform: scale(1.45); } }
+
   .filtros { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 4px; scrollbar-width: none; }
   .filtros::-webkit-scrollbar { display: none; }
   .filtros button { flex: none; font: inherit; padding: 8px 14px; border-radius: 999px; cursor: pointer;
@@ -49,29 +62,37 @@
   .filtros button[aria-pressed="true"] { background: var(--chip-ativo); color: var(--chip-ativo-tx); border-color: var(--chip-ativo); }
 
   /* área de toque: a bandeira e a resposta */
-  .palco { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 22px;
-    cursor: pointer; outline: none; padding: 8px 0; }
+  .palco { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 18px;
+    cursor: pointer; outline: none; padding: 4px 0; }
   .moldura { width: 100%; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: var(--linha);
     box-shadow: 0 10px 28px -12px rgba(0,0,0,.45), 0 0 0 1px rgba(0,0,0,.06); }
   .moldura img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .15s; }
   .moldura img.pronta { opacity: 1; }
   .moldura.entra { animation: entra .3s cubic-bezier(.2, .9, .3, 1.2); }
   @keyframes entra { from { transform: translateX(28px) scale(.96); opacity: 0; } }
+  .pergunta { font-size: clamp(1.4rem, 6.5vw, 1.9rem); font-weight: 700; text-align: center; line-height: 1.1; }
 
   .resposta { min-height: 4.6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
   .interrogacao { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 2rem;
     color: var(--apagado); border: 2px dashed var(--linha); }
   .nome { font-size: clamp(1.7rem, 8vw, 2.4rem); font-weight: 700; line-height: 1.1; animation: aparece .28s cubic-bezier(.2, .9, .3, 1.4); }
-  .continente { color: var(--apagado); font-size: .95rem; margin-top: 4px; }
+  .detalhe { color: var(--apagado); font-size: .95rem; margin-top: 4px; max-width: 30ch; }
   @keyframes aparece { from { transform: translateY(10px) scale(.85); opacity: 0; } }
 
   .acoes { display: flex; gap: 10px; }
-  .btn { flex: 1; font: inherit; font-size: 1.2rem; padding: 16px; border-radius: 16px; cursor: pointer; border: 0;
+  .btn { flex: 1; font: inherit; font-size: 1.2rem; padding: 16px 8px; border-radius: 16px; cursor: pointer; border: 0;
     background: var(--acento); color: #fff; box-shadow: 0 5px 0 var(--acento-2); }
   .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--acento-2); }
+  .btn.ok { background: var(--ok); box-shadow: 0 5px 0 var(--ok-2); }
+  .btn.ok:active { box-shadow: 0 1px 0 var(--ok-2); }
+  .btn.erro { background: var(--erro); box-shadow: 0 5px 0 var(--erro-2); }
+  .btn.erro:active { box-shadow: 0 1px 0 var(--erro-2); }
+  .btn.escolhido { outline: 3px solid var(--texto); outline-offset: 2px; }
   .btn.sec { flex: none; width: 64px; font-size: 1.5rem; padding: 12px; background: var(--painel); color: var(--texto); border: 1px solid var(--linha); box-shadow: 0 5px 0 var(--linha); }
   .btn.sec:active { box-shadow: 0 1px 0 var(--linha); }
   .btn:disabled { opacity: .35; cursor: default; transform: none; }
+  .acoes.chama .btn:not(.sec) { animation: chama .35s; }
+  @keyframes chama { 30% { transform: translateY(-5px); } }
 
   .fim { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; text-align: center; }
   .fim .grande { font-size: 4rem; }
@@ -79,7 +100,7 @@
   .fim p { margin: 0; color: var(--apagado); }
 
   @media (prefers-reduced-motion: reduce) {
-    .moldura.entra, .nome { animation: none; }
+    .moldura.entra, .nome, .placar b.pula, .acoes.chama .btn { animation: none; }
     .barra i { transition: none; }
   }
 </style>
@@ -91,75 +112,67 @@
     <span class="contador" id="contador"></span>
   </div>
   <div class="barra"><i id="barra"></i></div>
+  <div class="placar" aria-label="Placar de todas as vezes que você jogou">
+    <span class="rotulo">Na vida:</span>
+    <span class="chip a">✓ <b id="vidaA">0</b></span>
+    <span class="chip e">✗ <b id="vidaE">0</b></span>
+    <span class="pct" id="vidaPct"></span>
+  </div>
   <nav class="filtros" id="filtros" aria-label="Escolher continente"></nav>
 
   <div class="palco" id="palco" tabindex="0" aria-live="polite">
     <div class="moldura" id="moldura"><img id="bandeira" alt="Bandeira de um país"></div>
+    <div class="pergunta" id="pergunta" hidden></div>
     <div class="resposta" id="resposta"></div>
   </div>
 
   <div class="fim" id="fim" hidden>
     <div class="grande">🏁</div>
     <h2 id="fimTitulo"></h2>
-    <p>Embaralhe e passe por elas de novo.</p>
+    <p id="fimRodada"></p>
   </div>
 
-  <div class="acoes">
-    <button class="btn sec" id="anterior" aria-label="Bandeira anterior">←</button>
-    <button class="btn" id="principal"></button>
+  <div class="acoes" id="acoes">
+    <button class="btn sec" id="anterior" aria-label="Voltar uma">←</button>
+    <button class="btn" id="revelar">Revelar</button>
+    <button class="btn erro" id="errei" hidden>✗ Errei</button>
+    <button class="btn ok" id="acertei" hidden>✓ Acertei</button>
+    <button class="btn" id="denovo" hidden>Embaralhar de novo</button>
   </div>
 </div>
 
+<script src="paises.js"></script>
 <script>
-// código ISO do país | nome em português. As imagens em img/ são do pacote flag-icons 7.5.0 (licença MIT, em img/LICENSE).
-const DADOS = {
-  "África": `dz|Argélia ao|Angola bj|Benin bw|Botsuana bf|Burkina Faso bi|Burundi cv|Cabo Verde cm|Camarões td|Chade
-    km|Comores cg|Congo cd|República Democrática do Congo ci|Costa do Marfim dj|Djibuti eg|Egito er|Eritreia
-    sz|Essuatíni et|Etiópia ga|Gabão gm|Gâmbia gh|Gana gn|Guiné gw|Guiné-Bissau gq|Guiné Equatorial ls|Lesoto
-    lr|Libéria ly|Líbia mg|Madagascar mw|Malawi ml|Mali mr|Mauritânia mu|Maurício ma|Marrocos mz|Moçambique
-    na|Namíbia ne|Níger ng|Nigéria ke|Quênia cf|República Centro-Africana rw|Ruanda st|São Tomé e Príncipe
-    sn|Senegal sl|Serra Leoa sc|Seicheles so|Somália za|África do Sul ss|Sudão do Sul sd|Sudão tz|Tanzânia
-    tg|Togo tn|Tunísia ug|Uganda zm|Zâmbia zw|Zimbábue`,
-  "América": `ag|Antígua e Barbuda ar|Argentina bs|Bahamas bb|Barbados bz|Belize bo|Bolívia br|Brasil ca|Canadá
-    cl|Chile co|Colômbia cr|Costa Rica cu|Cuba dm|Dominica ec|Equador sv|El Salvador us|Estados Unidos gd|Granada
-    gt|Guatemala gy|Guiana ht|Haiti hn|Honduras jm|Jamaica mx|México ni|Nicarágua pa|Panamá py|Paraguai pe|Peru
-    do|República Dominicana kn|São Cristóvão e Névis lc|Santa Lúcia vc|São Vicente e Granadinas sr|Suriname
-    tt|Trinidad e Tobago uy|Uruguai ve|Venezuela`,
-  "Europa": `al|Albânia de|Alemanha ad|Andorra at|Áustria be|Bélgica by|Bielorrússia ba|Bósnia e Herzegovina
-    bg|Bulgária cy|Chipre hr|Croácia dk|Dinamarca sk|Eslováquia si|Eslovênia es|Espanha ee|Estônia fi|Finlândia
-    fr|França gr|Grécia hu|Hungria ie|Irlanda is|Islândia it|Itália lv|Letônia li|Liechtenstein lt|Lituânia
-    lu|Luxemburgo mk|Macedônia do Norte mt|Malta md|Moldávia mc|Mônaco me|Montenegro no|Noruega nl|Países Baixos
-    pl|Polônia pt|Portugal gb|Reino Unido cz|Tchéquia ro|Romênia ru|Rússia sm|San Marino rs|Sérvia se|Suécia
-    ch|Suíça ua|Ucrânia va|Vaticano`,
-  "Ásia": `af|Afeganistão sa|Arábia Saudita am|Armênia az|Azerbaijão bh|Bahrein bd|Bangladesh bn|Brunei bt|Butão
-    kh|Camboja kz|Cazaquistão qa|Catar cn|China kp|Coreia do Norte kr|Coreia do Sul ae|Emirados Árabes Unidos
-    ph|Filipinas ge|Geórgia ye|Iêmen in|Índia id|Indonésia ir|Irã iq|Iraque il|Israel jp|Japão jo|Jordânia
-    kw|Kuwait la|Laos lb|Líbano my|Malásia mv|Maldivas mm|Mianmar mn|Mongólia np|Nepal om|Omã pk|Paquistão
-    ps|Palestina kg|Quirguistão sg|Singapura sy|Síria lk|Sri Lanka tj|Tajiquistão th|Tailândia tl|Timor-Leste
-    tm|Turcomenistão tr|Turquia uz|Uzbequistão vn|Vietnã`,
-  "Oceania": `au|Austrália fj|Fiji mh|Ilhas Marshall sb|Ilhas Salomão ki|Kiribati fm|Micronésia nr|Nauru
-    nz|Nova Zelândia pw|Palau pg|Papua-Nova Guiné ws|Samoa to|Tonga tv|Tuvalu vu|Vanuatu`,
+// O que muda entre Bandeiras e Capitais (a página das Capitais é uma cópia desta com outro MODO).
+const MODO = {
+  chave: "bandeiras",                 // prefixo do que fica salvo no aparelho
+  imagens: "img/",                    // pasta das bandeiras
+  itens: "bandeiras",                 // "Você viu as 14 bandeiras da Oceania!"
+  pergunta: null,                     // texto embaixo da bandeira antes de revelar (nenhum: só a bandeira)
+  resposta: p => [p.nome, p.continente],
 };
-const PAISES = [];
-for (const [continente, texto] of Object.entries(DADOS)) {
-  // cada item começa com "xx|": separa por espaço só antes de um novo código
-  for (const item of texto.trim().split(/\s+(?=[a-z]{2}\|)/)) {
-    const [codigo, nome] = item.split("|");
-    PAISES.push({ codigo, nome: nome.trim(), continente });
-  }
-}
-const imagem = codigo => `img/${codigo}.svg`;
 
+const PAISES = window.PAISES;
 const $ = id => document.getElementById(id);
-const CHAVE = "bandeiras:estado";
-const FILTROS = ["Todos", ...Object.keys(DADOS)];
+const FILTROS = ["Todos", ...new Set(PAISES.map(p => p.continente))];
+const pais = codigo => PAISES.find(p => p.codigo === codigo);
+const imagem = codigo => `${MODO.imagens}${codigo}.svg`;
+const le = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const grava = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-// estado: continente escolhido, ordem embaralhada (códigos), posição e se a resposta está à mostra
-let est = null;
-try { est = JSON.parse(localStorage.getItem(CHAVE)); } catch {}
+// placar eterno: nunca zera, soma todas as rodadas
+const CHAVE_VIDA = `${MODO.chave}:vida`;
+let vida = le(CHAVE_VIDA);
+if (!vida || !(vida.a >= 0) || !(vida.e >= 0)) vida = { a: 0, e: 0 };
+
+// rodada atual: continente, ordem embaralhada (códigos), posição, se a resposta está à mostra
+// e a marca de cada carta já respondida ("a" acertou, "e" errou), para o botão ← poder corrigir
+const CHAVE_EST = `${MODO.chave}:estado`;
+let est = le(CHAVE_EST);
 const valido = e => e && FILTROS.includes(e.filtro) && Array.isArray(e.ordem) && e.ordem.length
-  && e.ordem.every(c => PAISES.some(p => p.codigo === c)) && e.pos >= 0 && e.pos <= e.ordem.length;
+  && e.ordem.every(pais) && e.pos >= 0 && e.pos <= e.ordem.length;
 if (!valido(est)) est = novoBaralho("Todos");
+if (!Array.isArray(est.marcas) || est.marcas.length !== est.ordem.length) est.marcas = est.ordem.map(() => null);
 
 function novoBaralho(filtro) {
   const ordem = PAISES.filter(p => filtro === "Todos" || p.continente === filtro).map(p => p.codigo);
@@ -167,10 +180,9 @@ function novoBaralho(filtro) {
     const j = Math.floor(Math.random() * (i + 1));
     [ordem[i], ordem[j]] = [ordem[j], ordem[i]];
   }
-  return { filtro, ordem, pos: 0, revelada: false };
+  return { filtro, ordem, pos: 0, revelada: false, marcas: ordem.map(() => null) };
 }
-const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify(est)); } catch {} };
-const pais = codigo => PAISES.find(p => p.codigo === codigo);
+const salva = () => { grava(CHAVE_EST, est); grava(CHAVE_VIDA, vida); };
 
 // baixa as próximas bandeiras antes, para não piscar ao avançar
 const preCarregadas = new Set();
@@ -185,6 +197,17 @@ function preCarrega() {
 const img = $("bandeira");
 img.addEventListener("load", () => img.classList.add("pronta"));
 
+function desenhaPlacar(pular) {
+  $("vidaA").textContent = vida.a.toLocaleString("pt-BR");
+  $("vidaE").textContent = vida.e.toLocaleString("pt-BR");
+  const total = vida.a + vida.e;
+  $("vidaPct").textContent = total ? `${Math.round(vida.a / total * 100)}% de acerto` : "";
+  if (pular) {
+    const b = $(pular === "a" ? "vidaA" : "vidaE");
+    b.classList.remove("pula"); void b.offsetWidth; b.classList.add("pula");
+  }
+}
+
 function desenha(animar) {
   const total = est.ordem.length;
   const acabou = est.pos >= total;
@@ -192,13 +215,17 @@ function desenha(animar) {
   $("barra").style.width = `${(est.pos + (est.revelada || acabou ? 1 : 0)) / total * 100}%`;
   for (const b of $("filtros").children) b.setAttribute("aria-pressed", b.dataset.filtro === est.filtro);
   $("anterior").disabled = est.pos === 0 && !est.revelada;
+  $("revelar").hidden = acabou || est.revelada;
+  $("errei").hidden = $("acertei").hidden = acabou || !est.revelada;
+  $("denovo").hidden = !acabou;
 
   $("palco").hidden = acabou;
   $("fim").hidden = !acabou;
   if (acabou) {
     const onde = est.filtro === "Todos" ? "" : ` da ${est.filtro}`;
-    $("fimTitulo").textContent = `Você viu as ${total} bandeiras${onde}!`;
-    $("principal").textContent = "Embaralhar de novo";
+    $("fimTitulo").textContent = `Você viu as ${total} ${MODO.itens}${onde}!`;
+    const a = est.marcas.filter(m => m === "a").length, e = est.marcas.filter(m => m === "e").length;
+    $("fimRodada").textContent = `Nesta rodada: ${a} ${a === 1 ? "acerto" : "acertos"} e ${e} ${e === 1 ? "erro" : "erros"}.`;
     return;
   }
 
@@ -214,61 +241,83 @@ function desenha(animar) {
     void $("moldura").offsetWidth;
     $("moldura").classList.add("entra");
   }
+  $("pergunta").hidden = !MODO.pergunta;
+  if (MODO.pergunta) $("pergunta").textContent = MODO.pergunta(p);
 
   const r = $("resposta");
   if (est.revelada) {
-    r.innerHTML = '<div class="nome"></div><div class="continente"></div>';
-    r.querySelector(".nome").textContent = p.nome;
-    r.querySelector(".continente").textContent = p.continente;
+    const [grande, pequeno] = MODO.resposta(p);
+    r.innerHTML = '<div class="nome"></div><div class="detalhe"></div>';
+    r.querySelector(".nome").textContent = grande;
+    r.querySelector(".detalhe").textContent = pequeno || "";
   } else {
     r.innerHTML = '<div class="interrogacao">?</div>';
   }
-  $("principal").textContent = est.revelada ? "Próxima →" : "Revelar";
+  // ao voltar para uma carta já respondida, mostra o que foi marcado
+  const marca = est.marcas[est.pos];
+  $("acertei").classList.toggle("escolhido", marca === "a");
+  $("errei").classList.toggle("escolhido", marca === "e");
   preCarrega();
 }
 
-// um toque revela; o seguinte vai para a próxima
+// evita que um toque duplo conte duas vezes
 let ultimoToque = 0;
-function avanca() {
+function rapidoDemais() {
   const agora = Date.now();
-  if (agora - ultimoToque < 250) return; // evita pular duas de uma vez com toque duplo
+  if (agora - ultimoToque < 250) return true;
   ultimoToque = agora;
-  if (est.pos >= est.ordem.length) {
-    est = novoBaralho(est.filtro);
-    salva(); desenha(true);
-  } else if (!est.revelada) {
-    est.revelada = true;
-    salva(); desenha(false);
-  } else {
-    est.pos++; est.revelada = false;
-    salva(); desenha(true);
+  return false;
+}
+function revela() {
+  if (rapidoDemais() || est.pos >= est.ordem.length) return;
+  if (est.revelada) { // já revelada: lembra que falta dizer se acertou
+    $("acoes").classList.remove("chama"); void $("acoes").offsetWidth; $("acoes").classList.add("chama");
+    return;
   }
+  est.revelada = true;
+  salva(); desenha(false);
+}
+function marca(tipo) {
+  if (rapidoDemais() || !est.revelada || est.pos >= est.ordem.length) return;
+  const antes = est.marcas[est.pos];
+  if (antes) vida[antes]--; // corrigindo uma carta que já tinha sido respondida
+  vida[tipo]++;
+  est.marcas[est.pos] = tipo;
+  est.pos++; est.revelada = false;
+  salva(); desenhaPlacar(tipo); desenha(true);
 }
 function volta() {
-  if (est.revelada) est.revelada = false;
+  if (est.revelada && est.pos < est.ordem.length) est.revelada = false;
   else if (est.pos > 0) { est.pos--; est.revelada = true; }
   salva(); desenha(false);
+}
+function embaralha(filtro) {
+  est = novoBaralho(filtro);
+  salva(); desenha(true);
 }
 
 $("filtros").innerHTML = FILTROS.map(f => `<button type="button" data-filtro="${f}">${f}</button>`).join("");
 $("filtros").addEventListener("click", ev => {
   const b = ev.target.closest("button");
-  if (!b || b.dataset.filtro === est.filtro) return;
-  est = novoBaralho(b.dataset.filtro);
-  salva(); desenha(true);
+  if (b && b.dataset.filtro !== est.filtro) embaralha(b.dataset.filtro);
 });
-$("palco").addEventListener("click", avanca);
-$("principal").addEventListener("click", avanca);
+$("palco").addEventListener("click", revela);
+$("revelar").addEventListener("click", revela);
+$("acertei").addEventListener("click", () => marca("a"));
+$("errei").addEventListener("click", () => marca("e"));
 $("anterior").addEventListener("click", volta);
+$("denovo").addEventListener("click", () => embaralha(est.filtro));
+// teclado: espaço revela, A acertei, E errei, ← volta
 document.addEventListener("keydown", ev => {
-  if (ev.key === " " || ev.key === "Enter" || ev.key === "ArrowRight") {
-    if (ev.target.tagName === "BUTTON" && ev.key !== "ArrowRight") return; // o próprio botão já trata
-    ev.preventDefault(); avanca();
-  } else if (ev.key === "ArrowLeft" || ev.key === "Backspace") {
-    ev.preventDefault(); volta();
-  }
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const k = ev.key.toLowerCase();
+  if ((k === " " || k === "enter") && ev.target.tagName !== "BUTTON") { ev.preventDefault(); revela(); }
+  else if (k === "a" || k === "arrowright") marca("a");
+  else if (k === "e") marca("e");
+  else if (k === "arrowleft" || k === "backspace") { ev.preventDefault(); volta(); }
 });
 
+desenhaPlacar();
 desenha(true);
 </script>
 </body>
