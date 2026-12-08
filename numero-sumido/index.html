@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14121c" media="(prefers-color-scheme: dark)">
+<title>Número Sumido</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #f5f1ea; --painel: #ffffff; --linha: #e4ddd0; --texto: #1f1b2e; --apagado: #6f6880;
+    --acento: #0d9488; --acento-2: #115e59; --ok: #16a34a; --erro: #dc2626;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14121c; --painel: #1f1c2a; --linha: #2f2b3d; --texto: #f3f0ff; --apagado: #a39fb8;
+      --acento: #14b8a6; --acento-2: #134e4a; --ok: #22c55e; --erro: #ef4444;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--texto);
+    font: 600 16px/1.3 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    user-select: none; -webkit-user-select: none;
+  }
+  .app { min-height: 100dvh; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+  .topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .voltar { color: var(--apagado); text-decoration: none; padding: 6px 2px; }
+
+  .placar { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; font-size: .95rem; }
+  .placar .rotulo { color: var(--apagado); font-size: .85rem; }
+  .placar .chip { padding: 3px 9px; border-radius: 999px; background: var(--painel); border: 1px solid var(--linha); }
+  .placar .a b { color: var(--ok); }
+  .placar .e b { color: var(--erro); }
+
+  .tela { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+  .centro { justify-content: center; align-items: center; text-align: center; }
+  h1 { margin: 0; font-size: 2.4rem; line-height: 1; }
+  .tela p { margin: 0; color: var(--apagado); max-width: 34ch; }
+  .grande { font-size: 4rem; line-height: 1; }
+  .recorde { color: var(--apagado); }
+  .recorde b { color: var(--texto); }
+
+  .btn { font: inherit; font-size: 1.2rem; padding: 16px 28px; border-radius: 16px; cursor: pointer; border: 0;
+    background: var(--acento); color: #fff; box-shadow: 0 5px 0 var(--acento-2); min-width: 220px; }
+  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--acento-2); }
+
+  .hud { display: flex; justify-content: space-between; align-items: center; }
+  .vidas { font-size: 1.3rem; letter-spacing: 2px; }
+  .vidas .perdida { filter: grayscale(1); opacity: .3; }
+  .nivel { color: var(--apagado); }
+  .nivel b { color: var(--texto); }
+
+  .visor { flex: 1; min-height: 190px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; }
+  .digitos { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-variant-numeric: tabular-nums; }
+  .digitos span { min-width: 1.1ch; text-align: center; font-size: var(--tam, 3rem); font-weight: 700; line-height: 1.1; }
+  .digitos .vaga { color: var(--linha); }
+  .digitos .certo { color: var(--ok); }
+  .digitos .errado { color: var(--erro); }
+  .digitos.mostra span { animation: surge .25s backwards; animation-delay: calc(var(--i) * 40ms); }
+  @keyframes surge { from { opacity: 0; transform: translateY(8px); } }
+  .tempo { width: 70%; height: 6px; border-radius: 99px; background: var(--linha); overflow: hidden; }
+  .tempo i { display: block; height: 100%; width: 100%; background: var(--acento); transform-origin: left; }
+  .aviso { min-height: 1.5em; color: var(--apagado); text-align: center; }
+  .aviso.ok { color: var(--ok); }
+  .aviso.erro { color: var(--erro); }
+  .era { font-variant-numeric: tabular-nums; letter-spacing: 3px; color: var(--texto); }
+  .visor.treme { animation: treme .3s; }
+  @keyframes treme { 25% { transform: translateX(-8px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-4px); } }
+
+  .teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .teclado button { font: inherit; font-size: 1.7rem; padding: 14px 0; border-radius: 16px; cursor: pointer;
+    background: var(--painel); color: var(--texto); border: 1px solid var(--linha); box-shadow: 0 4px 0 var(--linha); }
+  .teclado button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--linha); }
+  .teclado button:disabled { opacity: .4; transform: none; box-shadow: 0 4px 0 var(--linha); cursor: default; }
+  .teclado .apaga { font-size: 1.3rem; color: var(--apagado); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .digitos.mostra span, .visor.treme { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topo">
+    <a class="voltar" href="../">← apps1</a>
+    <div class="placar" aria-label="Placar de todas as vezes que você jogou">
+      <span class="rotulo">Na vida:</span>
+      <span class="chip a">✓ <b id="vidaA">0</b></span>
+      <span class="chip e">✗ <b id="vidaE">0</b></span>
+    </div>
+  </div>
+
+  <div class="tela centro" id="telaInicio">
+    <div class="grande">🔢</div>
+    <h1>Número Sumido</h1>
+    <p>Um número aparece por alguns segundos e some. Digite ele de volta. A cada acerto ele ganha mais um dígito. Você tem 3 vidas.</p>
+    <div class="recorde" id="recordeInicio"></div>
+    <button class="btn" id="comecar">Começar</button>
+  </div>
+
+  <div class="tela" id="telaJogo" hidden>
+    <div class="hud">
+      <div class="vidas" id="vidas"></div>
+      <div class="nivel"><b id="nivel">3</b> dígitos</div>
+    </div>
+    <div class="visor" id="visor">
+      <div class="digitos" id="digitos"></div>
+      <div class="tempo" id="tempo"><i id="tempoBarra"></i></div>
+      <div class="aviso" id="aviso"></div>
+    </div>
+    <div class="teclado" id="teclado">
+      <button data-d="1">1</button><button data-d="2">2</button><button data-d="3">3</button>
+      <button data-d="4">4</button><button data-d="5">5</button><button data-d="6">6</button>
+      <button data-d="7">7</button><button data-d="8">8</button><button data-d="9">9</button>
+      <button class="apaga" data-d="apaga" aria-label="Apagar">⌫</button><button data-d="0">0</button><span></span>
+    </div>
+  </div>
+
+  <div class="tela centro" id="telaFim" hidden>
+    <div class="grande" id="fimIcone">🧠</div>
+    <h1 id="fimTitulo"></h1>
+    <p id="fimTexto"></p>
+    <div class="recorde" id="recordeFim"></div>
+    <button class="btn" id="denovo">Jogar de novo</button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const INICIO = 3, VIDAS = 3;
+const tempoDeVer = n => 500 + 600 * n; // milissegundos com o número na tela
+
+// placar eterno: nunca zera
+const CHAVE = "numero-sumido:vida";
+let vida;
+try { vida = JSON.parse(localStorage.getItem(CHAVE)); } catch {}
+if (!vida || !(vida.a >= 0) || !(vida.e >= 0)) vida = { a: 0, e: 0, recorde: 0 };
+vida.recorde = vida.recorde || 0;
+const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify(vida)); } catch {} };
+
+let n, vidas, numero, digitado, fase, melhorDaPartida, espera;
+const depois = (ms, fn) => { clearTimeout(espera); espera = setTimeout(fn, ms); };
+
+function desenhaPlacar() {
+  $("vidaA").textContent = vida.a.toLocaleString("pt-BR");
+  $("vidaE").textContent = vida.e.toLocaleString("pt-BR");
+  const r = vida.recorde ? `Seu recorde: <b>${vida.recorde} dígitos</b>` : "";
+  $("recordeInicio").innerHTML = r;
+  $("recordeFim").innerHTML = r;
+}
+function mostraTela(id) {
+  for (const t of ["telaInicio", "telaJogo", "telaFim"]) $(t).hidden = t !== id;
+}
+
+function comeca() {
+  n = INICIO; vidas = VIDAS; melhorDaPartida = 0;
+  mostraTela("telaJogo");
+  rodada();
+}
+
+function desenhaDigitos(lista, classe) {
+  const el = $("digitos");
+  // diminui a fonte quando o número cresce, para caber numa linha no celular
+  el.style.setProperty("--tam", `${Math.min(3, 18 / Math.max(n, 5))}rem`);
+  el.classList.toggle("mostra", classe === "mostra");
+  el.innerHTML = lista.map((d, i) => `<span class="${d.c || ""}" style="--i:${i}">${d.t}</span>`).join("");
+}
+
+function rodada() {
+  fase = "mostra"; digitado = "";
+  numero = Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join("");
+  $("nivel").textContent = n;
+  desenhaVidas();
+  $("aviso").className = "aviso";
+  $("aviso").textContent = "Decore!";
+  desenhaDigitos([...numero].map(t => ({ t })), "mostra");
+  bloqueiaTeclado(true);
+  // barra que esvazia enquanto o número está na tela
+  const ms = tempoDeVer(n);
+  $("tempo").hidden = false;
+  const barra = $("tempoBarra");
+  barra.style.transition = "none"; barra.style.transform = "scaleX(1)";
+  void barra.offsetWidth;
+  barra.style.transition = `transform ${ms}ms linear`; barra.style.transform = "scaleX(0)";
+  depois(ms, pedeResposta);
+}
+
+function desenhaVidas() {
+  $("vidas").innerHTML = Array.from({ length: VIDAS }, (_, i) => `<span class="${i < vidas ? "" : "perdida"}">❤️</span>`).join("");
+}
+
+function pedeResposta() {
+  fase = "digita";
+  $("tempo").hidden = true;
+  $("aviso").textContent = "Qual era o número?";
+  desenhaVagas();
+  bloqueiaTeclado(false);
+}
+function desenhaVagas() {
+  desenhaDigitos([...numero].map((_, i) => i < digitado.length ? { t: digitado[i] } : { t: "_", c: "vaga" }));
+}
+function bloqueiaTeclado(sim) {
+  for (const b of $("teclado").querySelectorAll("button")) b.disabled = sim;
+}
+
+function tecla(d) {
+  if (fase !== "digita") return;
+  if (d === "apaga") digitado = digitado.slice(0, -1);
+  else digitado += d;
+  desenhaVagas();
+  if (digitado.length === n) confere();
+}
+
+function confere() {
+  fase = "resultado";
+  bloqueiaTeclado(true);
+  const acertou = digitado === numero;
+  desenhaDigitos([...digitado].map((t, i) => ({ t, c: t === numero[i] ? "certo" : "errado" })));
+  if (acertou) {
+    vida.a++;
+    melhorDaPartida = Math.max(melhorDaPartida, n);
+    vida.recorde = Math.max(vida.recorde, n);
+    salva(); desenhaPlacar();
+    $("aviso").className = "aviso ok";
+    $("aviso").textContent = `✓ Acertou! Agora com ${n + 1} dígitos`;
+    n++;
+    depois(1100, rodada);
+  } else {
+    vida.e++; vidas--;
+    salva(); desenhaPlacar(); desenhaVidas();
+    $("aviso").className = "aviso erro";
+    $("aviso").innerHTML = `✗ Era <span class="era">${numero}</span>`;
+    $("visor").classList.remove("treme"); void $("visor").offsetWidth; $("visor").classList.add("treme");
+    depois(2200, vidas > 0 ? rodada : fim);
+  }
+}
+
+function fim() {
+  fase = "fim";
+  mostraTela("telaFim");
+  const novo = melhorDaPartida > 0 && melhorDaPartida === vida.recorde;
+  $("fimIcone").textContent = novo ? "🏆" : "🧠";
+  $("fimTitulo").textContent = melhorDaPartida ? `${melhorDaPartida} dígitos` : "Quase!";
+  $("fimTexto").textContent = melhorDaPartida
+    ? `Foi o maior número que você lembrou nesta partida.${novo ? " É o seu recorde!" : ""}`
+    : "Não deu para acertar nenhum desta vez. Tente de novo!";
+}
+
+$("comecar").addEventListener("click", comeca);
+$("denovo").addEventListener("click", comeca);
+$("teclado").addEventListener("click", ev => {
+  const b = ev.target.closest("button");
+  if (b) tecla(b.dataset.d);
+});
+document.addEventListener("keydown", ev => {
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (/^[0-9]$/.test(ev.key)) tecla(ev.key);
+  else if (ev.key === "Backspace") { ev.preventDefault(); tecla("apaga"); }
+  else if ((ev.key === "Enter" || ev.key === " ") && fase !== "digita" && fase !== "mostra" && fase !== "resultado") {
+    ev.preventDefault(); comeca();
+  }
+});
+
+desenhaPlacar();
+</script>
+</body>
+</html>
