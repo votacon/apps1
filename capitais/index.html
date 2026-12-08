@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14121c" media="(prefers-color-scheme: dark)">
+<title>Capitais</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #f5f1ea; --painel: #ffffff; --linha: #e4ddd0; --texto: #1f1b2e; --apagado: #6f6880;
+    --acento: #9333ea; --acento-2: #6b21a8; --chip-ativo: #1f1b2e; --chip-ativo-tx: #ffffff;
+    --ok: #16a34a; --ok-2: #166534; --erro: #dc2626; --erro-2: #991b1b;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14121c; --painel: #1f1c2a; --linha: #2f2b3d; --texto: #f3f0ff; --apagado: #a39fb8;
+      --acento: #a855f7; --acento-2: #581c87; --chip-ativo: #f3f0ff; --chip-ativo-tx: #14121c;
+      --ok: #22c55e; --ok-2: #14532d; --erro: #ef4444; --erro-2: #7f1d1d;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--texto);
+    font: 600 16px/1.3 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    user-select: none; -webkit-user-select: none;
+  }
+  .app { min-height: 100dvh; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+
+  .topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .voltar { color: var(--apagado); text-decoration: none; padding: 6px 2px; }
+  .contador { color: var(--apagado); font-variant-numeric: tabular-nums; }
+  .barra { height: 6px; border-radius: 99px; background: var(--linha); overflow: hidden; }
+  .barra i { display: block; height: 100%; width: 0; background: var(--acento); border-radius: inherit; transition: width .3s; }
+
+  /* placar eterno: soma de todas as vezes que a pessoa jogou */
+  .placar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+  .placar .rotulo { color: var(--apagado); font-size: .9rem; }
+  .placar .chip { padding: 4px 10px; border-radius: 999px; background: var(--painel); border: 1px solid var(--linha); }
+  .placar .a b { color: var(--ok); }
+  .placar .e b { color: var(--erro); }
+  .placar .pct { color: var(--apagado); font-size: .9rem; }
+  .placar b { display: inline-block; }
+  .placar b.pula { animation: pula .35s; }
+  @keyframes pula { 40% { transform: scale(1.45); } }
+
+  .filtros { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 4px; scrollbar-width: none; }
+  .filtros::-webkit-scrollbar { display: none; }
+  .filtros button { flex: none; font: inherit; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+    background: var(--painel); color: var(--texto); border: 1px solid var(--linha); }
+  .filtros button[aria-pressed="true"] { background: var(--chip-ativo); color: var(--chip-ativo-tx); border-color: var(--chip-ativo); }
+
+  /* área de toque: a bandeira e a resposta */
+  .palco { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 18px;
+    cursor: pointer; outline: none; padding: 4px 0; }
+  .moldura { width: 62%; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: var(--linha);
+    box-shadow: 0 10px 28px -12px rgba(0,0,0,.45), 0 0 0 1px rgba(0,0,0,.06); }
+  .moldura img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .15s; }
+  .moldura img.pronta { opacity: 1; }
+  .moldura.entra { animation: entra .3s cubic-bezier(.2, .9, .3, 1.2); }
+  @keyframes entra { from { transform: translateX(28px) scale(.96); opacity: 0; } }
+  .pergunta { font-size: clamp(1.4rem, 6.5vw, 1.9rem); font-weight: 700; text-align: center; line-height: 1.1; }
+
+  .resposta { min-height: 4.6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .interrogacao { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 2rem;
+    color: var(--apagado); border: 2px dashed var(--linha); }
+  .nome { font-size: clamp(1.7rem, 8vw, 2.4rem); font-weight: 700; line-height: 1.1; animation: aparece .28s cubic-bezier(.2, .9, .3, 1.4); }
+  .detalhe { color: var(--apagado); font-size: .95rem; margin-top: 4px; max-width: 30ch; }
+  @keyframes aparece { from { transform: translateY(10px) scale(.85); opacity: 0; } }
+
+  .acoes { display: flex; gap: 10px; }
+  .btn { flex: 1; font: inherit; font-size: 1.2rem; padding: 16px 8px; border-radius: 16px; cursor: pointer; border: 0;
+    background: var(--acento); color: #fff; box-shadow: 0 5px 0 var(--acento-2); }
+  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--acento-2); }
+  .btn.ok { background: var(--ok); box-shadow: 0 5px 0 var(--ok-2); }
+  .btn.ok:active { box-shadow: 0 1px 0 var(--ok-2); }
+  .btn.erro { background: var(--erro); box-shadow: 0 5px 0 var(--erro-2); }
+  .btn.erro:active { box-shadow: 0 1px 0 var(--erro-2); }
+  .btn.escolhido { outline: 3px solid var(--texto); outline-offset: 2px; }
+  .btn.sec { flex: none; width: 64px; font-size: 1.5rem; padding: 12px; background: var(--painel); color: var(--texto); border: 1px solid var(--linha); box-shadow: 0 5px 0 var(--linha); }
+  .btn.sec:active { box-shadow: 0 1px 0 var(--linha); }
+  .btn:disabled { opacity: .35; cursor: default; transform: none; }
+  .acoes.chama .btn:not(.sec) { animation: chama .35s; }
+  @keyframes chama { 30% { transform: translateY(-5px); } }
+
+  .fim { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; text-align: center; }
+  .fim .grande { font-size: 4rem; }
+  .fim h2 { margin: 0; font-size: 1.8rem; }
+  .fim p { margin: 0; color: var(--apagado); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .moldura.entra, .nome, .placar b.pula, .acoes.chama .btn { animation: none; }
+    .barra i { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topo">
+    <a class="voltar" href="../">← apps1</a>
+    <span class="contador" id="contador"></span>
+  </div>
+  <div class="barra"><i id="barra"></i></div>
+  <div class="placar" aria-label="Placar de todas as vezes que você jogou">
+    <span class="rotulo">Na vida:</span>
+    <span class="chip a">✓ <b id="vidaA">0</b></span>
+    <span class="chip e">✗ <b id="vidaE">0</b></span>
+    <span class="pct" id="vidaPct"></span>
+  </div>
+  <nav class="filtros" id="filtros" aria-label="Escolher continente"></nav>
+
+  <div class="palco" id="palco" tabindex="0" aria-live="polite">
+    <div class="moldura" id="moldura"><img id="bandeira" alt=""></div>
+    <div><div class="detalhe" style="text-align:center;margin:0 0 2px">Qual é a capital de</div><div class="pergunta" id="pergunta" hidden></div></div>
+    <div class="resposta" id="resposta"></div>
+  </div>
+
+  <div class="fim" id="fim" hidden>
+    <div class="grande">🏁</div>
+    <h2 id="fimTitulo"></h2>
+    <p id="fimRodada"></p>
+  </div>
+
+  <div class="acoes" id="acoes">
+    <button class="btn sec" id="anterior" aria-label="Voltar uma">←</button>
+    <button class="btn" id="revelar">Revelar</button>
+    <button class="btn erro" id="errei" hidden>✗ Errei</button>
+    <button class="btn ok" id="acertei" hidden>✓ Acertei</button>
+    <button class="btn" id="denovo" hidden>Embaralhar de novo</button>
+  </div>
+</div>
+
+<script src="../bandeiras/paises.js"></script>
+<script>
+// Cópia da página bandeiras/index.html com outro MODO: se mexer no jogo de uma, leve a mudança para a outra.
+const MODO = {
+  chave: "capitais",                  // prefixo do que fica salvo no aparelho
+  imagens: "../bandeiras/img/",       // pasta das bandeiras
+  itens: "capitais",                  // "Você viu as 14 capitais da Oceania!"
+  pergunta: p => p.nome,              // texto embaixo da bandeira
+  resposta: p => [p.capital, p.nota],
+};
+
+const PAISES = window.PAISES;
+const $ = id => document.getElementById(id);
+const FILTROS = ["Todos", ...new Set(PAISES.map(p => p.continente))];
+const pais = codigo => PAISES.find(p => p.codigo === codigo);
+const imagem = codigo => `${MODO.imagens}${codigo}.svg`;
+const le = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const grava = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+// placar eterno: nunca zera, soma todas as rodadas
+const CHAVE_VIDA = `${MODO.chave}:vida`;
+let vida = le(CHAVE_VIDA);
+if (!vida || !(vida.a >= 0) || !(vida.e >= 0)) vida = { a: 0, e: 0 };
+
+// rodada atual: continente, ordem embaralhada (códigos), posição, se a resposta está à mostra
+// e a marca de cada carta já respondida ("a" acertou, "e" errou), para o botão ← poder corrigir
+const CHAVE_EST = `${MODO.chave}:estado`;
+let est = le(CHAVE_EST);
+const valido = e => e && FILTROS.includes(e.filtro) && Array.isArray(e.ordem) && e.ordem.length
+  && e.ordem.every(pais) && e.pos >= 0 && e.pos <= e.ordem.length;
+if (!valido(est)) est = novoBaralho("Todos");
+if (!Array.isArray(est.marcas) || est.marcas.length !== est.ordem.length) est.marcas = est.ordem.map(() => null);
+
+function novoBaralho(filtro) {
+  const ordem = PAISES.filter(p => filtro === "Todos" || p.continente === filtro).map(p => p.codigo);
+  for (let i = ordem.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [ordem[i], ordem[j]] = [ordem[j], ordem[i]];
+  }
+  return { filtro, ordem, pos: 0, revelada: false, marcas: ordem.map(() => null) };
+}
+const salva = () => { grava(CHAVE_EST, est); grava(CHAVE_VIDA, vida); };
+
+// baixa as próximas bandeiras antes, para não piscar ao avançar
+const preCarregadas = new Set();
+function preCarrega() {
+  for (const c of est.ordem.slice(est.pos + 1, est.pos + 4)) {
+    if (preCarregadas.has(c)) continue;
+    preCarregadas.add(c);
+    new Image().src = imagem(c);
+  }
+}
+
+const img = $("bandeira");
+img.addEventListener("load", () => img.classList.add("pronta"));
+
+function desenhaPlacar(pular) {
+  $("vidaA").textContent = vida.a.toLocaleString("pt-BR");
+  $("vidaE").textContent = vida.e.toLocaleString("pt-BR");
+  const total = vida.a + vida.e;
+  $("vidaPct").textContent = total ? `${Math.round(vida.a / total * 100)}% de acerto` : "";
+  if (pular) {
+    const b = $(pular === "a" ? "vidaA" : "vidaE");
+    b.classList.remove("pula"); void b.offsetWidth; b.classList.add("pula");
+  }
+}
+
+function desenha(animar) {
+  const total = est.ordem.length;
+  const acabou = est.pos >= total;
+  $("contador").textContent = `${Math.min(est.pos + 1, total)} / ${total}`;
+  $("barra").style.width = `${(est.pos + (est.revelada || acabou ? 1 : 0)) / total * 100}%`;
+  for (const b of $("filtros").children) b.setAttribute("aria-pressed", b.dataset.filtro === est.filtro);
+  $("anterior").disabled = est.pos === 0 && !est.revelada;
+  $("revelar").hidden = acabou || est.revelada;
+  $("errei").hidden = $("acertei").hidden = acabou || !est.revelada;
+  $("denovo").hidden = !acabou;
+
+  $("palco").hidden = acabou;
+  $("fim").hidden = !acabou;
+  if (acabou) {
+    const onde = est.filtro === "Todos" ? "" : ` da ${est.filtro}`;
+    $("fimTitulo").textContent = `Você viu as ${total} ${MODO.itens}${onde}!`;
+    const a = est.marcas.filter(m => m === "a").length, e = est.marcas.filter(m => m === "e").length;
+    $("fimRodada").textContent = `Nesta rodada: ${a} ${a === 1 ? "acerto" : "acertos"} e ${e} ${e === 1 ? "erro" : "erros"}.`;
+    return;
+  }
+
+  const p = pais(est.ordem[est.pos]);
+  const src = imagem(p.codigo);
+  if (img.getAttribute("src") !== src) {
+    img.classList.remove("pronta");
+    img.src = src;
+    if (img.complete && img.naturalWidth) img.classList.add("pronta");
+  }
+  if (animar) {
+    $("moldura").classList.remove("entra");
+    void $("moldura").offsetWidth;
+    $("moldura").classList.add("entra");
+  }
+  $("pergunta").hidden = !MODO.pergunta;
+  if (MODO.pergunta) $("pergunta").textContent = MODO.pergunta(p);
+
+  const r = $("resposta");
+  if (est.revelada) {
+    const [grande, pequeno] = MODO.resposta(p);
+    r.innerHTML = '<div class="nome"></div><div class="detalhe"></div>';
+    r.querySelector(".nome").textContent = grande;
+    r.querySelector(".detalhe").textContent = pequeno || "";
+  } else {
+    r.innerHTML = '<div class="interrogacao">?</div>';
+  }
+  // ao voltar para uma carta já respondida, mostra o que foi marcado
+  const marca = est.marcas[est.pos];
+  $("acertei").classList.toggle("escolhido", marca === "a");
+  $("errei").classList.toggle("escolhido", marca === "e");
+  preCarrega();
+}
+
+// evita que um toque duplo conte duas vezes
+let ultimoToque = 0;
+function rapidoDemais() {
+  const agora = Date.now();
+  if (agora - ultimoToque < 250) return true;
+  ultimoToque = agora;
+  return false;
+}
+function revela() {
+  if (rapidoDemais() || est.pos >= est.ordem.length) return;
+  if (est.revelada) { // já revelada: lembra que falta dizer se acertou
+    $("acoes").classList.remove("chama"); void $("acoes").offsetWidth; $("acoes").classList.add("chama");
+    return;
+  }
+  est.revelada = true;
+  salva(); desenha(false);
+}
+function marca(tipo) {
+  if (rapidoDemais() || !est.revelada || est.pos >= est.ordem.length) return;
+  const antes = est.marcas[est.pos];
+  if (antes) vida[antes]--; // corrigindo uma carta que já tinha sido respondida
+  vida[tipo]++;
+  est.marcas[est.pos] = tipo;
+  est.pos++; est.revelada = false;
+  salva(); desenhaPlacar(tipo); desenha(true);
+}
+function volta() {
+  if (est.revelada && est.pos < est.ordem.length) est.revelada = false;
+  else if (est.pos > 0) { est.pos--; est.revelada = true; }
+  salva(); desenha(false);
+}
+function embaralha(filtro) {
+  est = novoBaralho(filtro);
+  salva(); desenha(true);
+}
+
+$("filtros").innerHTML = FILTROS.map(f => `<button type="button" data-filtro="${f}">${f}</button>`).join("");
+$("filtros").addEventListener("click", ev => {
+  const b = ev.target.closest("button");
+  if (b && b.dataset.filtro !== est.filtro) embaralha(b.dataset.filtro);
+});
+$("palco").addEventListener("click", revela);
+$("revelar").addEventListener("click", revela);
+$("acertei").addEventListener("click", () => marca("a"));
+$("errei").addEventListener("click", () => marca("e"));
+$("anterior").addEventListener("click", volta);
+$("denovo").addEventListener("click", () => embaralha(est.filtro));
+// teclado: espaço revela, A acertei, E errei, ← volta
+document.addEventListener("keydown", ev => {
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const k = ev.key.toLowerCase();
+  if ((k === " " || k === "enter") && ev.target.tagName !== "BUTTON") { ev.preventDefault(); revela(); }
+  else if (k === "a" || k === "arrowright") marca("a");
+  else if (k === "e") marca("e");
+  else if (k === "arrowleft" || k === "backspace") { ev.preventDefault(); volta(); }
+});
+
+desenhaPlacar();
+desenha(true);
+</script>
+</body>
+</html>
