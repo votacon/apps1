@@ -10,7 +10,6 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
 <style>
   :root {
@@ -112,7 +111,7 @@
 </div>
 
 <script>
-// código ISO do país | nome em português. As imagens vêm do pacote flag-icons.
+// código ISO do país | nome em português. As imagens em img/ são do pacote flag-icons 7.5.0 (licença MIT, em img/LICENSE).
 const DADOS = {
   "África": `dz|Argélia ao|Angola bj|Benin bw|Botsuana bf|Burkina Faso bi|Burundi cv|Cabo Verde cm|Camarões td|Chade
     km|Comores cg|Congo cd|República Democrática do Congo ci|Costa do Marfim dj|Djibuti eg|Egito er|Eritreia
@@ -149,7 +148,7 @@ for (const [continente, texto] of Object.entries(DADOS)) {
     PAISES.push({ codigo, nome: nome.trim(), continente });
   }
 }
-const imagem = codigo => `https://cdn.jsdelivr.net/npm/flag-icons@7.5.0/flags/4x3/${codigo}.svg`;
+const imagem = codigo => `img/${codigo}.svg`;
 
 const $ = id => document.getElementById(id);
 const CHAVE = "bandeiras:estado";
