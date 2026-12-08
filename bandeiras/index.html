@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14121c" media="(prefers-color-scheme: dark)">
+<title>Bandeiras</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #f5f1ea; --painel: #ffffff; --linha: #e4ddd0; --texto: #1f1b2e; --apagado: #6f6880;
+    --acento: #2563eb; --acento-2: #1e40af; --chip-ativo: #1f1b2e; --chip-ativo-tx: #ffffff;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14121c; --painel: #1f1c2a; --linha: #2f2b3d; --texto: #f3f0ff; --apagado: #a39fb8;
+      --acento: #3b82f6; --acento-2: #1e3a8a; --chip-ativo: #f3f0ff; --chip-ativo-tx: #14121c;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--texto);
+    font: 600 16px/1.3 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    user-select: none; -webkit-user-select: none;
+  }
+  .app { min-height: 100dvh; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+
+  .topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .voltar { color: var(--apagado); text-decoration: none; padding: 6px 2px; }
+  .contador { color: var(--apagado); font-variant-numeric: tabular-nums; }
+  .barra { height: 6px; border-radius: 99px; background: var(--linha); overflow: hidden; }
+  .barra i { display: block; height: 100%; width: 0; background: var(--acento); border-radius: inherit; transition: width .3s; }
+
+  .filtros { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 4px; scrollbar-width: none; }
+  .filtros::-webkit-scrollbar { display: none; }
+  .filtros button { flex: none; font: inherit; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+    background: var(--painel); color: var(--texto); border: 1px solid var(--linha); }
+  .filtros button[aria-pressed="true"] { background: var(--chip-ativo); color: var(--chip-ativo-tx); border-color: var(--chip-ativo); }
+
+  /* área de toque: a bandeira e a resposta */
+  .palco { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 22px;
+    cursor: pointer; outline: none; padding: 8px 0; }
+  .moldura { width: 100%; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: var(--linha);
+    box-shadow: 0 10px 28px -12px rgba(0,0,0,.45), 0 0 0 1px rgba(0,0,0,.06); }
+  .moldura img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .15s; }
+  .moldura img.pronta { opacity: 1; }
+  .moldura.entra { animation: entra .3s cubic-bezier(.2, .9, .3, 1.2); }
+  @keyframes entra { from { transform: translateX(28px) scale(.96); opacity: 0; } }
+
+  .resposta { min-height: 4.6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .interrogacao { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 2rem;
+    color: var(--apagado); border: 2px dashed var(--linha); }
+  .nome { font-size: clamp(1.7rem, 8vw, 2.4rem); font-weight: 700; line-height: 1.1; animation: aparece .28s cubic-bezier(.2, .9, .3, 1.4); }
+  .continente { color: var(--apagado); font-size: .95rem; margin-top: 4px; }
+  @keyframes aparece { from { transform: translateY(10px) scale(.85); opacity: 0; } }
+
+  .acoes { display: flex; gap: 10px; }
+  .btn { flex: 1; font: inherit; font-size: 1.2rem; padding: 16px; border-radius: 16px; cursor: pointer; border: 0;
+    background: var(--acento); color: #fff; box-shadow: 0 5px 0 var(--acento-2); }
+  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--acento-2); }
+  .btn.sec { flex: none; width: 64px; font-size: 1.5rem; padding: 12px; background: var(--painel); color: var(--texto); border: 1px solid var(--linha); box-shadow: 0 5px 0 var(--linha); }
+  .btn.sec:active { box-shadow: 0 1px 0 var(--linha); }
+  .btn:disabled { opacity: .35; cursor: default; transform: none; }
+
+  .fim { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; text-align: center; }
+  .fim .grande { font-size: 4rem; }
+  .fim h2 { margin: 0; font-size: 1.8rem; }
+  .fim p { margin: 0; color: var(--apagado); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .moldura.entra, .nome { animation: none; }
+    .barra i { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topo">
+    <a class="voltar" href="../">← apps1</a>
+    <span class="contador" id="contador"></span>
+  </div>
+  <div class="barra"><i id="barra"></i></div>
+  <nav class="filtros" id="filtros" aria-label="Escolher continente"></nav>
+
+  <div class="palco" id="palco" tabindex="0" aria-live="polite">
+    <div class="moldura" id="moldura"><img id="bandeira" alt="Bandeira de um país"></div>
+    <div class="resposta" id="resposta"></div>
+  </div>
+
+  <div class="fim" id="fim" hidden>
+    <div class="grande">🏁</div>
+    <h2 id="fimTitulo"></h2>
+    <p>Embaralhe e passe por elas de novo.</p>
+  </div>
+
+  <div class="acoes">
+    <button class="btn sec" id="anterior" aria-label="Bandeira anterior">←</button>
+    <button class="btn" id="principal"></button>
+  </div>
+</div>
+
+<script>
+// código ISO do país | nome em português. As imagens vêm do pacote flag-icons.
+const DADOS = {
+  "África": `dz|Argélia ao|Angola bj|Benin bw|Botsuana bf|Burkina Faso bi|Burundi cv|Cabo Verde cm|Camarões td|Chade
+    km|Comores cg|Congo cd|República Democrática do Congo ci|Costa do Marfim dj|Djibuti eg|Egito er|Eritreia
+    sz|Essuatíni et|Etiópia ga|Gabão gm|Gâmbia gh|Gana gn|Guiné gw|Guiné-Bissau gq|Guiné Equatorial ls|Lesoto
+    lr|Libéria ly|Líbia mg|Madagascar mw|Malawi ml|Mali mr|Mauritânia mu|Maurício ma|Marrocos mz|Moçambique
+    na|Namíbia ne|Níger ng|Nigéria ke|Quênia cf|República Centro-Africana rw|Ruanda st|São Tomé e Príncipe
+    sn|Senegal sl|Serra Leoa sc|Seicheles so|Somália za|África do Sul ss|Sudão do Sul sd|Sudão tz|Tanzânia
+    tg|Togo tn|Tunísia ug|Uganda zm|Zâmbia zw|Zimbábue`,
+  "América": `ag|Antígua e Barbuda ar|Argentina bs|Bahamas bb|Barbados bz|Belize bo|Bolívia br|Brasil ca|Canadá
+    cl|Chile co|Colômbia cr|Costa Rica cu|Cuba dm|Dominica ec|Equador sv|El Salvador us|Estados Unidos gd|Granada
+    gt|Guatemala gy|Guiana ht|Haiti hn|Honduras jm|Jamaica mx|México ni|Nicarágua pa|Panamá py|Paraguai pe|Peru
+    do|República Dominicana kn|São Cristóvão e Névis lc|Santa Lúcia vc|São Vicente e Granadinas sr|Suriname
+    tt|Trinidad e Tobago uy|Uruguai ve|Venezuela`,
+  "Europa": `al|Albânia de|Alemanha ad|Andorra at|Áustria be|Bélgica by|Bielorrússia ba|Bósnia e Herzegovina
+    bg|Bulgária cy|Chipre hr|Croácia dk|Dinamarca sk|Eslováquia si|Eslovênia es|Espanha ee|Estônia fi|Finlândia
+    fr|França gr|Grécia hu|Hungria ie|Irlanda is|Islândia it|Itália lv|Letônia li|Liechtenstein lt|Lituânia
+    lu|Luxemburgo mk|Macedônia do Norte mt|Malta md|Moldávia mc|Mônaco me|Montenegro no|Noruega nl|Países Baixos
+    pl|Polônia pt|Portugal gb|Reino Unido cz|Tchéquia ro|Romênia ru|Rússia sm|San Marino rs|Sérvia se|Suécia
+    ch|Suíça ua|Ucrânia va|Vaticano`,
+  "Ásia": `af|Afeganistão sa|Arábia Saudita am|Armênia az|Azerbaijão bh|Bahrein bd|Bangladesh bn|Brunei bt|Butão
+    kh|Camboja kz|Cazaquistão qa|Catar cn|China kp|Coreia do Norte kr|Coreia do Sul ae|Emirados Árabes Unidos
+    ph|Filipinas ge|Geórgia ye|Iêmen in|Índia id|Indonésia ir|Irã iq|Iraque il|Israel jp|Japão jo|Jordânia
+    kw|Kuwait la|Laos lb|Líbano my|Malásia mv|Maldivas mm|Mianmar mn|Mongólia np|Nepal om|Omã pk|Paquistão
+    ps|Palestina kg|Quirguistão sg|Singapura sy|Síria lk|Sri Lanka tj|Tajiquistão th|Tailândia tl|Timor-Leste
+    tm|Turcomenistão tr|Turquia uz|Uzbequistão vn|Vietnã`,
+  "Oceania": `au|Austrália fj|Fiji mh|Ilhas Marshall sb|Ilhas Salomão ki|Kiribati fm|Micronésia nr|Nauru
+    nz|Nova Zelândia pw|Palau pg|Papua-Nova Guiné ws|Samoa to|Tonga tv|Tuvalu vu|Vanuatu`,
+};
+const PAISES = [];
+for (const [continente, texto] of Object.entries(DADOS)) {
+  // cada item começa com "xx|": separa por espaço só antes de um novo código
+  for (const item of texto.trim().split(/\s+(?=[a-z]{2}\|)/)) {
+    const [codigo, nome] = item.split("|");
+    PAISES.push({ codigo, nome: nome.trim(), continente });
+  }
+}
+const imagem = codigo => `https://cdn.jsdelivr.net/npm/flag-icons@7.5.0/flags/4x3/${codigo}.svg`;
+
+const $ = id => document.getElementById(id);
+const CHAVE = "bandeiras:estado";
+const FILTROS = ["Todos", ...Object.keys(DADOS)];
+
+// estado: continente escolhido, ordem embaralhada (códigos), posição e se a resposta está à mostra
+let est = null;
+try { est = JSON.parse(localStorage.getItem(CHAVE)); } catch {}
+const valido = e => e && FILTROS.includes(e.filtro) && Array.isArray(e.ordem) && e.ordem.length
+  && e.ordem.every(c => PAISES.some(p => p.codigo === c)) && e.pos >= 0 && e.pos <= e.ordem.length;
+if (!valido(est)) est = novoBaralho("Todos");
+
+function novoBaralho(filtro) {
+  const ordem = PAISES.filter(p => filtro === "Todos" || p.continente === filtro).map(p => p.codigo);
+  for (let i = ordem.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [ordem[i], ordem[j]] = [ordem[j], ordem[i]];
+  }
+  return { filtro, ordem, pos: 0, revelada: false };
+}
+const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify(est)); } catch {} };
+const pais = codigo => PAISES.find(p => p.codigo === codigo);
+
+// baixa as próximas bandeiras antes, para não piscar ao avançar
+const preCarregadas = new Set();
+function preCarrega() {
+  for (const c of est.ordem.slice(est.pos + 1, est.pos + 4)) {
+    if (preCarregadas.has(c)) continue;
+    preCarregadas.add(c);
+    new Image().src = imagem(c);
+  }
+}
+
+const img = $("bandeira");
+img.addEventListener("load", () => img.classList.add("pronta"));
+
+function desenha(animar) {
+  const total = est.ordem.length;
+  const acabou = est.pos >= total;
+  $("contador").textContent = `${Math.min(est.pos + 1, total)} / ${total}`;
+  $("barra").style.width = `${(est.pos + (est.revelada || acabou ? 1 : 0)) / total * 100}%`;
+  for (const b of $("filtros").children) b.setAttribute("aria-pressed", b.dataset.filtro === est.filtro);
+  $("anterior").disabled = est.pos === 0 && !est.revelada;
+
+  $("palco").hidden = acabou;
+  $("fim").hidden = !acabou;
+  if (acabou) {
+    const onde = est.filtro === "Todos" ? "" : ` da ${est.filtro}`;
+    $("fimTitulo").textContent = `Você viu as ${total} bandeiras${onde}!`;
+    $("principal").textContent = "Embaralhar de novo";
+    return;
+  }
+
+  const p = pais(est.ordem[est.pos]);
+  const src = imagem(p.codigo);
+  if (img.getAttribute("src") !== src) {
+    img.classList.remove("pronta");
+    img.src = src;
+    if (img.complete && img.naturalWidth) img.classList.add("pronta");
+  }
+  if (animar) {
+    $("moldura").classList.remove("entra");
+    void $("moldura").offsetWidth;
+    $("moldura").classList.add("entra");
+  }
+
+  const r = $("resposta");
+  if (est.revelada) {
+    r.innerHTML = '<div class="nome"></div><div class="continente"></div>';
+    r.querySelector(".nome").textContent = p.nome;
+    r.querySelector(".continente").textContent = p.continente;
+  } else {
+    r.innerHTML = '<div class="interrogacao">?</div>';
+  }
+  $("principal").textContent = est.revelada ? "Próxima →" : "Revelar";
+  preCarrega();
+}
+
+// um toque revela; o seguinte vai para a próxima
+let ultimoToque = 0;
+function avanca() {
+  const agora = Date.now();
+  if (agora - ultimoToque < 250) return; // evita pular duas de uma vez com toque duplo
+  ultimoToque = agora;
+  if (est.pos >= est.ordem.length) {
+    est = novoBaralho(est.filtro);
+    salva(); desenha(true);
+  } else if (!est.revelada) {
+    est.revelada = true;
+    salva(); desenha(false);
+  } else {
+    est.pos++; est.revelada = false;
+    salva(); desenha(true);
+  }
+}
+function volta() {
+  if (est.revelada) est.revelada = false;
+  else if (est.pos > 0) { est.pos--; est.revelada = true; }
+  salva(); desenha(false);
+}
+
+$("filtros").innerHTML = FILTROS.map(f => `<button type="button" data-filtro="${f}">${f}</button>`).join("");
+$("filtros").addEventListener("click", ev => {
+  const b = ev.target.closest("button");
+  if (!b || b.dataset.filtro === est.filtro) return;
+  est = novoBaralho(b.dataset.filtro);
+  salva(); desenha(true);
+});
+$("palco").addEventListener("click", avanca);
+$("principal").addEventListener("click", avanca);
+$("anterior").addEventListener("click", volta);
+document.addEventListener("keydown", ev => {
+  if (ev.key === " " || ev.key === "Enter" || ev.key === "ArrowRight") {
+    if (ev.target.tagName === "BUTTON" && ev.key !== "ArrowRight") return; // o próprio botão já trata
+    ev.preventDefault(); avanca();
+  } else if (ev.key === "ArrowLeft" || ev.key === "Backspace") {
+    ev.preventDefault(); volta();
+  }
+});
+
+desenha(true);
+</script>
+</body>
+</html>
