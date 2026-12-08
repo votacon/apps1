@@ -35,41 +35,56 @@
     -webkit-tap-highlight-color: transparent; touch-action: manipulation;
     user-select: none; -webkit-user-select: none;
   }
-  .app { min-height: 100dvh; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px;
+  .app { min-height: 100dvh; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px;
     padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
 
   .topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .voltar { color: var(--apagado); text-decoration: none; padding: 6px 2px; }
   .contador { color: var(--apagado); font-variant-numeric: tabular-nums; }
+  .contador b { color: var(--texto); }
+
+  /* Revisão (com intervalos) ou Treino livre (embaralhado) */
+  .modos { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; gap: 4px; border-radius: 14px;
+    background: var(--painel); border: 1px solid var(--linha); }
+  .modos button { font: inherit; padding: 8px 6px; border-radius: 10px; border: 0; cursor: pointer; background: none; color: var(--apagado); }
+  .modos button[aria-pressed="true"] { background: var(--acento); color: #fff; }
+
   .barra { height: 6px; border-radius: 99px; background: var(--linha); overflow: hidden; }
   .barra i { display: block; height: 100%; width: 0; background: var(--acento); border-radius: inherit; transition: width .3s; }
 
   /* placar eterno: soma de todas as vezes que a pessoa jogou */
-  .placar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+  .placar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
   .placar .rotulo { color: var(--apagado); font-size: .9rem; }
-  .placar .chip { padding: 4px 10px; border-radius: 999px; background: var(--painel); border: 1px solid var(--linha); }
+  .placar .chip { padding: 3px 9px; border-radius: 999px; background: var(--painel); border: 1px solid var(--linha); }
   .placar .a b { color: var(--ok); }
   .placar .e b { color: var(--erro); }
   .placar .pct { color: var(--apagado); font-size: .9rem; }
+  .placar .aprendidas { margin-left: auto; color: var(--apagado); font-size: .9rem; }
+  .placar .aprendidas b { color: var(--acento); }
   .placar b { display: inline-block; }
   .placar b.pula { animation: pula .35s; }
   @keyframes pula { 40% { transform: scale(1.45); } }
 
   .filtros { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 4px; scrollbar-width: none; }
   .filtros::-webkit-scrollbar { display: none; }
-  .filtros button { flex: none; font: inherit; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  .filtros button { flex: none; font: inherit; padding: 7px 14px; border-radius: 999px; cursor: pointer;
     background: var(--painel); color: var(--texto); border: 1px solid var(--linha); }
   .filtros button[aria-pressed="true"] { background: var(--chip-ativo); color: var(--chip-ativo-tx); border-color: var(--chip-ativo); }
 
   /* área de toque: a bandeira e a resposta */
-  .palco { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 18px;
+  .palco { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px;
     cursor: pointer; outline: none; padding: 4px 0; }
-  .moldura { width: 62%; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: var(--linha);
+  .moldura { width: 62%; position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: var(--linha);
     box-shadow: 0 10px 28px -12px rgba(0,0,0,.45), 0 0 0 1px rgba(0,0,0,.06); }
   .moldura img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .15s; }
   .moldura img.pronta { opacity: 1; }
   .moldura.entra { animation: entra .3s cubic-bezier(.2, .9, .3, 1.2); }
   @keyframes entra { from { transform: translateX(28px) scale(.96); opacity: 0; } }
+  /* etiqueta no canto: nova, revisão ou de novo (errou há pouco) */
+  .etiqueta { position: absolute; top: 8px; left: 8px; padding: 3px 9px; border-radius: 999px; font-size: .8rem;
+    background: rgba(20, 18, 28, .78); color: #fff; }
+  .etiqueta.nova { background: var(--acento); }
+  .etiqueta.denovo { background: var(--erro); }
   .pergunta { font-size: clamp(1.4rem, 6.5vw, 1.9rem); font-weight: 700; text-align: center; line-height: 1.1; }
 
   .resposta { min-height: 4.6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
@@ -90,14 +105,16 @@
   .btn.escolhido { outline: 3px solid var(--texto); outline-offset: 2px; }
   .btn.sec { flex: none; width: 64px; font-size: 1.5rem; padding: 12px; background: var(--painel); color: var(--texto); border: 1px solid var(--linha); box-shadow: 0 5px 0 var(--linha); }
   .btn.sec:active { box-shadow: 0 1px 0 var(--linha); }
+  .btn.claro { background: var(--painel); color: var(--texto); border: 1px solid var(--linha); box-shadow: 0 5px 0 var(--linha); }
+  .btn.claro:active { box-shadow: 0 1px 0 var(--linha); }
   .btn:disabled { opacity: .35; cursor: default; transform: none; }
   .acoes.chama .btn:not(.sec) { animation: chama .35s; }
   @keyframes chama { 30% { transform: translateY(-5px); } }
 
-  .fim { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; text-align: center; }
+  .fim { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; text-align: center; }
   .fim .grande { font-size: 4rem; }
   .fim h2 { margin: 0; font-size: 1.8rem; }
-  .fim p { margin: 0; color: var(--apagado); }
+  .fim p { margin: 0; color: var(--apagado); max-width: 32ch; }
 
   @media (prefers-reduced-motion: reduce) {
     .moldura.entra, .nome, .placar b.pula, .acoes.chama .btn { animation: none; }
@@ -111,25 +128,30 @@
     <a class="voltar" href="../">← apps1</a>
     <span class="contador" id="contador"></span>
   </div>
+  <div class="modos" id="modos">
+    <button type="button" data-modo="revisao">🧠 Revisão</button>
+    <button type="button" data-modo="livre">🔀 Treino livre</button>
+  </div>
   <div class="barra"><i id="barra"></i></div>
   <div class="placar" aria-label="Placar de todas as vezes que você jogou">
     <span class="rotulo">Na vida:</span>
     <span class="chip a">✓ <b id="vidaA">0</b></span>
     <span class="chip e">✗ <b id="vidaE">0</b></span>
     <span class="pct" id="vidaPct"></span>
+    <span class="aprendidas" id="aprendidas"></span>
   </div>
   <nav class="filtros" id="filtros" aria-label="Escolher continente"></nav>
 
   <div class="palco" id="palco" tabindex="0" aria-live="polite">
-    <div class="moldura" id="moldura"><img id="bandeira" alt=""></div>
+    <div class="moldura" id="moldura"><img id="bandeira" alt=""><span class="etiqueta" id="etiqueta" hidden></span></div>
     <div><div class="detalhe" style="text-align:center;margin:0 0 2px">Qual é a capital de</div><div class="pergunta" id="pergunta" hidden></div></div>
     <div class="resposta" id="resposta"></div>
   </div>
 
   <div class="fim" id="fim" hidden>
-    <div class="grande">🏁</div>
+    <div class="grande" id="fimIcone">🏁</div>
     <h2 id="fimTitulo"></h2>
-    <p id="fimRodada"></p>
+    <p id="fimTexto"></p>
   </div>
 
   <div class="acoes" id="acoes">
@@ -138,6 +160,8 @@
     <button class="btn erro" id="errei" hidden>✗ Errei</button>
     <button class="btn ok" id="acertei" hidden>✓ Acertei</button>
     <button class="btn" id="denovo" hidden>Embaralhar de novo</button>
+    <button class="btn" id="maisNovas" hidden></button>
+    <button class="btn claro" id="irLivre" hidden>🔀 Treino livre</button>
   </div>
 </div>
 
@@ -152,84 +176,232 @@ const MODO = {
   resposta: p => [p.capital, p.nota],
 };
 
+/* ---------- Revisão com intervalos (repetição espaçada) ----------
+   Cada carta tem um nível. Acertou: sobe um nível e só volta depois do intervalo dele.
+   Errou: volta ao nível 0 e reaparece daqui a 3 cartas, até acertar.
+   Ordem: primeiro o que já está na hora de revisar, depois até 10 cartas novas por dia. */
+const NOVAS_POR_DIA = 10;
+const MINUTO = 60e3;
+const DIAS_DO_NIVEL = [0, 0, 1, 3, 7, 14, 30]; // nível 1 volta em 10 minutos; do 2 em diante, em dias
+const NIVEL_MAX = DIAS_DO_NIVEL.length - 1;
+const APRENDIDA = 3;     // nível 3 = acertou em dois dias diferentes
+const ESPERA_ERRO = 3;   // cartas entre um erro e a nova tentativa
+const VIRADA = 4 * 3600e3; // o "dia" vira às 4 da manhã, para quem joga de madrugada
+
 const PAISES = window.PAISES;
 const $ = id => document.getElementById(id);
 const FILTROS = ["Todos", ...new Set(PAISES.map(p => p.continente))];
 const pais = codigo => PAISES.find(p => p.codigo === codigo);
 const imagem = codigo => `${MODO.imagens}${codigo}.svg`;
-const le = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-const grava = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const chave = nome => `${MODO.chave}:${nome}`;
+const le = k => { try { return JSON.parse(localStorage.getItem(chave(k))); } catch { return null; } };
+const grava = (k, v) => { try { localStorage.setItem(chave(k), JSON.stringify(v)); } catch {} };
 
-// placar eterno: nunca zera, soma todas as rodadas
-const CHAVE_VIDA = `${MODO.chave}:vida`;
-let vida = le(CHAVE_VIDA);
+// placar eterno: nunca zera, soma todas as rodadas dos dois modos
+let vida = le("vida");
 if (!vida || !(vida.a >= 0) || !(vida.e >= 0)) vida = { a: 0, e: 0 };
 
-// rodada atual: continente, ordem embaralhada (códigos), posição, se a resposta está à mostra
-// e a marca de cada carta já respondida ("a" acertou, "e" errou), para o botão ← poder corrigir
-const CHAVE_EST = `${MODO.chave}:estado`;
-let est = le(CHAVE_EST);
+let modo = le("modo") === "livre" ? "livre" : "revisao";
+
+// Treino livre: baralho embaralhado, cada carta uma vez por rodada.
+// "marcas" guarda o que foi respondido em cada carta, para o botão ← poder corrigir.
+let est = le("estado");
 const valido = e => e && FILTROS.includes(e.filtro) && Array.isArray(e.ordem) && e.ordem.length
   && e.ordem.every(pais) && e.pos >= 0 && e.pos <= e.ordem.length;
 if (!valido(est)) est = novoBaralho("Todos");
 if (!Array.isArray(est.marcas) || est.marcas.length !== est.ordem.length) est.marcas = est.ordem.map(() => null);
 
-function novoBaralho(filtro) {
-  const ordem = PAISES.filter(p => filtro === "Todos" || p.continente === filtro).map(p => p.codigo);
+let filtro = le("filtro");
+if (!FILTROS.includes(filtro)) filtro = est.filtro;
+
+// Revisão: nível e data da próxima revisão de cada carta já vista, e quantas novas entraram hoje
+let srs = le("revisao");
+if (!srs || typeof srs.cartas !== "object" || srs.cartas === null) srs = { cartas: {} };
+srs.limite = srs.limite || NOVAS_POR_DIA;
+srs.novas = srs.novas || 0;
+if (srs.atual && !pais(srs.atual)) srs.atual = null;
+// só desta sessão: contagem de cartas, quando cada carta errada pode voltar, e o histórico do botão ←
+let passo = 0, destaque = null;
+const adiada = {};
+const historico = [];
+
+const salva = () => {
+  grava("vida", vida); grava("modo", modo); grava("filtro", filtro); grava("estado", est); grava("revisao", srs);
+};
+
+function novoBaralho(f) {
+  const ordem = PAISES.filter(p => f === "Todos" || p.continente === f).map(p => p.codigo);
   for (let i = ordem.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [ordem[i], ordem[j]] = [ordem[j], ordem[i]];
   }
-  return { filtro, ordem, pos: 0, revelada: false, marcas: ordem.map(() => null) };
+  return { filtro: f, ordem, pos: 0, revelada: false, marcas: ordem.map(() => null) };
 }
-const salva = () => { grava(CHAVE_EST, est); grava(CHAVE_VIDA, vida); };
 
-// baixa as próximas bandeiras antes, para não piscar ao avançar
+/* ---------- datas ---------- */
+const diaDe = t => { const d = new Date(t - VIRADA); return [d.getFullYear(), d.getMonth(), d.getDate()]; };
+const chaveDoDia = t => diaDe(t).join("-");
+function dataDaRevisao(nivel, agora) {
+  if (nivel <= 1) return agora + 10 * MINUTO;
+  const [a, m, d] = diaDe(agora);
+  return new Date(a, m, d + DIAS_DO_NIVEL[nivel], 4).getTime();
+}
+function quando(t) {
+  const agora = Date.now(), falta = t - agora;
+  if (falta < 60 * MINUTO) return `daqui a ${Math.max(1, Math.round(falta / MINUTO))} min`;
+  const dias = Math.round((new Date(...diaDe(t)) - new Date(...diaDe(agora))) / 864e5);
+  if (dias === 0) return `hoje às ${new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+  return dias === 1 ? "amanhã" : `em ${dias} dias`;
+}
+
+/* ---------- Revisão: o que mostrar agora ---------- */
+const noFiltro = p => filtro === "Todos" || p.continente === filtro;
+function situacao() {
+  const hoje = chaveDoDia(Date.now());
+  if (srs.dia !== hoje) { srs.dia = hoje; srs.novas = 0; srs.limite = NOVAS_POR_DIA; }
+  const agora = Date.now();
+  const pool = PAISES.filter(noFiltro);
+  const vencidas = [], adiadas = [], novas = [];
+  let aprendidas = 0, proximaVez = Infinity;
+  for (const p of pool) {
+    const c = srs.cartas[p.codigo];
+    if (!c) { novas.push(p.codigo); continue; }
+    if (c.n >= APRENDIDA) aprendidas++;
+    if (adiada[p.codigo] > passo) adiadas.push(p.codigo);
+    else if (c.prox <= agora) vencidas.push(p.codigo);
+    else proximaVez = Math.min(proximaVez, c.prox);
+  }
+  // as que você errou primeiro, depois as mais atrasadas
+  vencidas.sort((a, b) => (srs.cartas[a].n > 0) - (srs.cartas[b].n > 0) || srs.cartas[a].prox - srs.cartas[b].prox);
+  adiadas.sort((a, b) => adiada[a] - adiada[b]);
+  const novasLiberadas = Math.max(0, Math.min(novas.length, srs.limite - srs.novas));
+  return { pool, vencidas, adiadas, novas, novasLiberadas, aprendidas, proximaVez,
+    paraHoje: vencidas.length + adiadas.length + novasLiberadas };
+}
+function escolhe(evitar) {
+  const s = situacao();
+  const outra = c => c !== evitar;
+  const vencida = s.vencidas.find(outra);
+  if (vencida) return vencida;
+  if (s.novasLiberadas) return s.novas[Math.floor(Math.random() * s.novas.length)];
+  // só sobrou carta errada esperando a vez: mostra mesmo assim, para não parar no meio
+  return s.adiadas.find(outra) || s.vencidas[0] || s.adiadas[0] || null;
+}
+
+function marcaRevisao(tipo) {
+  const cod = srs.atual, agora = Date.now();
+  const antes = srs.cartas[cod] ? { ...srs.cartas[cod] } : null;
+  historico.push({ cod, antes, tipo, novas: srs.novas, adiada: adiada[cod] });
+  if (historico.length > 30) historico.shift();
+  const c = antes ? { ...antes } : { n: 0, prox: 0, vistas: 0, erros: 0 };
+  if (!antes) srs.novas++;
+  c.vistas++;
+  if (tipo === "a") {
+    // nova acertada de primeira já vai para amanhã; quem errou há pouco volta em 10 minutos
+    c.n = antes ? Math.min(c.n + 1, NIVEL_MAX) : 2;
+    c.prox = dataDaRevisao(c.n, agora);
+    delete adiada[cod];
+  } else {
+    c.n = 0; c.erros++; c.prox = agora;
+    adiada[cod] = passo + 1 + ESPERA_ERRO;
+  }
+  srs.cartas[cod] = c;
+  vida[tipo]++; passo++; destaque = null;
+  srs.atual = escolhe(cod); srs.revelada = false;
+}
+function desfazRevisao() {
+  const h = historico.pop();
+  if (!h) return;
+  if (h.antes) srs.cartas[h.cod] = h.antes; else delete srs.cartas[h.cod];
+  srs.novas = h.novas;
+  if (h.adiada === undefined) delete adiada[h.cod]; else adiada[h.cod] = h.adiada;
+  vida[h.tipo]--; passo--;
+  srs.atual = h.cod; srs.revelada = true; destaque = h.tipo;
+}
+
+/* ---------- desenho ---------- */
+const img = $("bandeira");
+img.addEventListener("load", () => img.classList.add("pronta"));
 const preCarregadas = new Set();
-function preCarrega() {
-  for (const c of est.ordem.slice(est.pos + 1, est.pos + 4)) {
+function preCarrega(codigos) {
+  for (const c of codigos) {
     if (preCarregadas.has(c)) continue;
     preCarregadas.add(c);
     new Image().src = imagem(c);
   }
 }
 
-const img = $("bandeira");
-img.addEventListener("load", () => img.classList.add("pronta"));
-
 function desenhaPlacar(pular) {
   $("vidaA").textContent = vida.a.toLocaleString("pt-BR");
   $("vidaE").textContent = vida.e.toLocaleString("pt-BR");
   const total = vida.a + vida.e;
-  $("vidaPct").textContent = total ? `${Math.round(vida.a / total * 100)}% de acerto` : "";
+  $("vidaPct").textContent = total ? `${Math.round(vida.a / total * 100)}%` : "";
   if (pular) {
     const b = $(pular === "a" ? "vidaA" : "vidaE");
     b.classList.remove("pula"); void b.offsetWidth; b.classList.add("pula");
   }
 }
 
-function desenha(animar) {
-  const total = est.ordem.length;
-  const acabou = est.pos >= total;
-  $("contador").textContent = `${Math.min(est.pos + 1, total)} / ${total}`;
-  $("barra").style.width = `${(est.pos + (est.revelada || acabou ? 1 : 0)) / total * 100}%`;
-  for (const b of $("filtros").children) b.setAttribute("aria-pressed", b.dataset.filtro === est.filtro);
-  $("anterior").disabled = est.pos === 0 && !est.revelada;
-  $("revelar").hidden = acabou || est.revelada;
-  $("errei").hidden = $("acertei").hidden = acabou || !est.revelada;
-  $("denovo").hidden = !acabou;
+function mostraBotoes(lista) {
+  for (const id of ["revelar", "errei", "acertei", "denovo", "maisNovas", "irLivre"]) $(id).hidden = !lista.includes(id);
+}
 
-  $("palco").hidden = acabou;
-  $("fim").hidden = !acabou;
-  if (acabou) {
-    const onde = est.filtro === "Todos" ? "" : ` da ${est.filtro}`;
-    $("fimTitulo").textContent = `Você viu as ${total} ${MODO.itens}${onde}!`;
-    const a = est.marcas.filter(m => m === "a").length, e = est.marcas.filter(m => m === "e").length;
-    $("fimRodada").textContent = `Nesta rodada: ${a} ${a === 1 ? "acerto" : "acertos"} e ${e} ${e === 1 ? "erro" : "erros"}.`;
-    return;
+function desenha(animar) {
+  for (const b of $("modos").children) b.setAttribute("aria-pressed", b.dataset.modo === modo);
+  for (const b of $("filtros").children) b.setAttribute("aria-pressed", b.dataset.filtro === filtro);
+  const onde = filtro === "Todos" ? "" : ` da ${filtro}`;
+  let p, revelada, marca, etiqueta = null;
+
+  if (modo === "revisao") {
+    if (!srs.atual || !noFiltro(pais(srs.atual))) { srs.atual = escolhe(); srs.revelada = false; }
+    const s = situacao();
+    $("contador").innerHTML = `Para hoje: <b>${s.paraHoje}</b>`;
+    $("barra").style.width = `${s.aprendidas / s.pool.length * 100}%`;
+    $("aprendidas").hidden = false;
+    $("aprendidas").innerHTML = `<b>${s.aprendidas}</b>/${s.pool.length} aprendidas`;
+    $("anterior").disabled = !srs.revelada && !historico.length;
+    if (!srs.atual) {
+      // nada para hoje
+      $("palco").hidden = true; $("fim").hidden = false;
+      $("fimIcone").textContent = "🎉";
+      $("fimTitulo").textContent = "Tudo em dia!";
+      const prox = s.proximaVez < Infinity ? ` A próxima revisão é ${quando(s.proximaVez)}.` : "";
+      $("fimTexto").textContent = s.novas.length
+        ? `Você revisou tudo o que tinha para hoje.${prox}`
+        : `Você já viu todas as ${MODO.itens}${onde}. Agora é só revisar.${prox}`;
+      const mais = Math.min(NOVAS_POR_DIA, s.novas.length);
+      $("maisNovas").textContent = `+${mais} ${mais === 1 ? "nova" : "novas"}`;
+      mostraBotoes(s.novas.length ? ["maisNovas", "irLivre"] : ["irLivre"]);
+      salva();
+      return;
+    }
+    p = pais(srs.atual); revelada = srs.revelada; marca = destaque;
+    const c = srs.cartas[p.codigo];
+    etiqueta = !c ? ["nova", "nova"] : c.n === 0 ? ["de novo", "denovo"] : ["revisão", ""];
+    preCarrega(s.vencidas.slice(0, 3));
+  } else {
+    const total = est.ordem.length;
+    const acabou = est.pos >= total;
+    $("contador").textContent = `${Math.min(est.pos + 1, total)} / ${total}`;
+    $("barra").style.width = `${(est.pos + (est.revelada || acabou ? 1 : 0)) / total * 100}%`;
+    $("aprendidas").hidden = true;
+    $("anterior").disabled = est.pos === 0 && !est.revelada;
+    if (acabou) {
+      $("palco").hidden = true; $("fim").hidden = false;
+      $("fimIcone").textContent = "🏁";
+      $("fimTitulo").textContent = `Você viu as ${total} ${MODO.itens}${onde}!`;
+      const a = est.marcas.filter(m => m === "a").length, e = est.marcas.filter(m => m === "e").length;
+      $("fimTexto").textContent = `Nesta rodada: ${a} ${a === 1 ? "acerto" : "acertos"} e ${e} ${e === 1 ? "erro" : "erros"}.`;
+      mostraBotoes(["denovo"]);
+      salva();
+      return;
+    }
+    p = pais(est.ordem[est.pos]); revelada = est.revelada; marca = est.marcas[est.pos];
+    preCarrega(est.ordem.slice(est.pos + 1, est.pos + 4));
   }
 
-  const p = pais(est.ordem[est.pos]);
+  $("palco").hidden = false; $("fim").hidden = true;
+  mostraBotoes(revelada ? ["errei", "acertei"] : ["revelar"]);
   const src = imagem(p.codigo);
   if (img.getAttribute("src") !== src) {
     img.classList.remove("pronta");
@@ -241,11 +413,13 @@ function desenha(animar) {
     void $("moldura").offsetWidth;
     $("moldura").classList.add("entra");
   }
+  $("etiqueta").hidden = !etiqueta;
+  if (etiqueta) { $("etiqueta").textContent = etiqueta[0]; $("etiqueta").className = `etiqueta ${etiqueta[1]}`; }
   $("pergunta").hidden = !MODO.pergunta;
   if (MODO.pergunta) $("pergunta").textContent = MODO.pergunta(p);
 
   const r = $("resposta");
-  if (est.revelada) {
+  if (revelada) {
     const [grande, pequeno] = MODO.resposta(p);
     r.innerHTML = '<div class="nome"></div><div class="detalhe"></div>';
     r.querySelector(".nome").textContent = grande;
@@ -254,12 +428,12 @@ function desenha(animar) {
     r.innerHTML = '<div class="interrogacao">?</div>';
   }
   // ao voltar para uma carta já respondida, mostra o que foi marcado
-  const marca = est.marcas[est.pos];
   $("acertei").classList.toggle("escolhido", marca === "a");
   $("errei").classList.toggle("escolhido", marca === "e");
-  preCarrega();
+  salva();
 }
 
+/* ---------- ações ---------- */
 // evita que um toque duplo conte duas vezes
 let ultimoToque = 0;
 function rapidoDemais() {
@@ -268,45 +442,73 @@ function rapidoDemais() {
   ultimoToque = agora;
   return false;
 }
+const cartaNaTela = () => !$("palco").hidden;
+const estaRevelada = () => modo === "revisao" ? srs.revelada : est.revelada;
+
 function revela() {
-  if (rapidoDemais() || est.pos >= est.ordem.length) return;
-  if (est.revelada) { // já revelada: lembra que falta dizer se acertou
+  if (rapidoDemais() || !cartaNaTela()) return;
+  if (estaRevelada()) { // já revelada: lembra que falta dizer se acertou
     $("acoes").classList.remove("chama"); void $("acoes").offsetWidth; $("acoes").classList.add("chama");
     return;
   }
-  est.revelada = true;
-  salva(); desenha(false);
+  if (modo === "revisao") srs.revelada = true; else est.revelada = true;
+  desenha(false);
 }
 function marca(tipo) {
-  if (rapidoDemais() || !est.revelada || est.pos >= est.ordem.length) return;
-  const antes = est.marcas[est.pos];
-  if (antes) vida[antes]--; // corrigindo uma carta que já tinha sido respondida
-  vida[tipo]++;
-  est.marcas[est.pos] = tipo;
-  est.pos++; est.revelada = false;
-  salva(); desenhaPlacar(tipo); desenha(true);
+  if (rapidoDemais() || !cartaNaTela() || !estaRevelada()) return;
+  if (modo === "revisao") marcaRevisao(tipo);
+  else {
+    const antes = est.marcas[est.pos];
+    if (antes) vida[antes]--; // corrigindo uma carta que já tinha sido respondida
+    vida[tipo]++;
+    est.marcas[est.pos] = tipo;
+    est.pos++; est.revelada = false;
+  }
+  desenhaPlacar(tipo); desenha(true);
 }
 function volta() {
-  if (est.revelada && est.pos < est.ordem.length) est.revelada = false;
-  else if (est.pos > 0) { est.pos--; est.revelada = true; }
-  salva(); desenha(false);
+  if (modo === "revisao") {
+    if (srs.revelada && srs.atual) srs.revelada = false;
+    else desfazRevisao();
+  } else {
+    if (est.revelada && est.pos < est.ordem.length) est.revelada = false;
+    else if (est.pos > 0) { est.pos--; est.revelada = true; }
+  }
+  desenhaPlacar(); desenha(false);
 }
-function embaralha(filtro) {
-  est = novoBaralho(filtro);
-  salva(); desenha(true);
+function mudaFiltro(f) {
+  filtro = f;
+  if (modo === "revisao") { srs.atual = escolhe(); srs.revelada = false; }
+  else est = novoBaralho(f);
+  desenha(true);
+}
+function mudaModo(m) {
+  modo = m;
+  if (m === "livre" && est.filtro !== filtro) est = novoBaralho(filtro);
+  desenha(true);
 }
 
 $("filtros").innerHTML = FILTROS.map(f => `<button type="button" data-filtro="${f}">${f}</button>`).join("");
 $("filtros").addEventListener("click", ev => {
   const b = ev.target.closest("button");
-  if (b && b.dataset.filtro !== est.filtro) embaralha(b.dataset.filtro);
+  if (b && b.dataset.filtro !== filtro) mudaFiltro(b.dataset.filtro);
+});
+$("modos").addEventListener("click", ev => {
+  const b = ev.target.closest("button");
+  if (b && b.dataset.modo !== modo) mudaModo(b.dataset.modo);
 });
 $("palco").addEventListener("click", revela);
 $("revelar").addEventListener("click", revela);
 $("acertei").addEventListener("click", () => marca("a"));
 $("errei").addEventListener("click", () => marca("e"));
 $("anterior").addEventListener("click", volta);
-$("denovo").addEventListener("click", () => embaralha(est.filtro));
+$("denovo").addEventListener("click", () => { est = novoBaralho(filtro); desenha(true); });
+$("maisNovas").addEventListener("click", () => {
+  srs.limite = srs.novas + NOVAS_POR_DIA;
+  srs.atual = escolhe(); srs.revelada = false;
+  desenha(true);
+});
+$("irLivre").addEventListener("click", () => mudaModo("livre"));
 // teclado: espaço revela, A acertei, E errei, ← volta
 document.addEventListener("keydown", ev => {
   if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
@@ -316,6 +518,10 @@ document.addEventListener("keydown", ev => {
   else if (k === "e") marca("e");
   else if (k === "arrowleft" || k === "backspace") { ev.preventDefault(); volta(); }
 });
+// na tela "Tudo em dia", confere de tempos em tempos se alguma carta voltou a vencer
+const confere = () => { if (modo === "revisao" && !srs.atual) desenha(true); };
+setInterval(confere, 20e3);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) confere(); });
 
 desenhaPlacar();
 desenha(true);
