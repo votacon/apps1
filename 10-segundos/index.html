@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14121c" media="(prefers-color-scheme: dark)">
+<title>10 Segundos Cegos</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #f5f1ea; --painel: #ffffff; --linha: #e4ddd0; --texto: #1f1b2e; --apagado: #6f6880;
+    --acento: #4f46e5; --acento-2: #312e81; --ok: #16a34a; --erro: #dc2626;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14121c; --painel: #1f1c2a; --linha: #2f2b3d; --texto: #f3f0ff; --apagado: #a39fb8;
+      --acento: #6366f1; --acento-2: #312e81; --ok: #22c55e; --erro: #ef4444;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--texto);
+    font: 600 16px/1.3 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    user-select: none; -webkit-user-select: none;
+  }
+  .app { min-height: 100dvh; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+  .topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .voltar { color: var(--apagado); text-decoration: none; padding: 6px 2px; }
+
+  .placar { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; font-size: .95rem; }
+  .placar .rotulo { color: var(--apagado); font-size: .85rem; }
+  .placar .chip { padding: 3px 9px; border-radius: 999px; background: var(--painel); border: 1px solid var(--linha); }
+  .placar .a b { color: var(--ok); }
+  .placar .e b { color: var(--erro); }
+
+  .palco { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 22px; text-align: center; }
+  h1 { margin: 0; font-size: 2.2rem; line-height: 1; }
+  .explica { margin: 0; color: var(--apagado); max-width: 32ch; }
+
+  .tempo { font-size: clamp(3.6rem, 20vw, 5rem); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .tempo small { font-size: .45em; color: var(--apagado); }
+  .tempo.entra { animation: entra .35s cubic-bezier(.2, .9, .3, 1.4); }
+  @keyframes entra { from { transform: scale(.6); opacity: 0; } }
+  .diferenca { font-size: 1.2rem; color: var(--apagado); }
+  .selo { display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 1.1rem; background: var(--painel); border: 1px solid var(--linha); }
+  .selo.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+
+  .olhos { font-size: 4.5rem; line-height: 1; }
+  .contando { color: var(--apagado); font-size: 1.2rem; }
+
+  .botao { width: min(62vw, 230px); aspect-ratio: 1; border-radius: 50%; border: 0; cursor: pointer;
+    font: inherit; font-size: 1.6rem; color: #fff; background: var(--acento);
+    box-shadow: 0 8px 0 var(--acento-2), 0 18px 30px -12px var(--acento); }
+  .botao:active { transform: translateY(6px); box-shadow: 0 2px 0 var(--acento-2); }
+  .botao.parar { background: var(--erro); box-shadow: 0 8px 0 #7f1d1d, 0 18px 30px -12px var(--erro); }
+
+  .stats { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; color: var(--apagado); font-size: .9rem; }
+  .stats b { color: var(--texto); }
+  .historico { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; min-height: 1.8rem; font-variant-numeric: tabular-nums; }
+  .historico span { padding: 3px 8px; border-radius: 8px; font-size: .85rem; background: var(--painel); border: 1px solid var(--linha); color: var(--apagado); }
+  .historico span.ok { color: var(--ok); border-color: var(--ok); }
+
+  @media (prefers-reduced-motion: reduce) { .tempo.entra { animation: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topo">
+    <a class="voltar" href="../">← apps1</a>
+    <div class="placar" aria-label="Placar de todas as vezes que você jogou">
+      <span class="rotulo">Na vida:</span>
+      <span class="chip a">✓ <b id="vidaA">0</b></span>
+      <span class="chip e">✗ <b id="vidaE">0</b></span>
+    </div>
+  </div>
+
+  <div class="palco" aria-live="polite">
+    <div id="cabeca">
+      <h1>10 Segundos Cegos</h1>
+      <p class="explica">Toque para começar e toque de novo quando achar que passaram exatamente 10 segundos. Sem relógio! Até 0,2 s de diferença conta como acerto.</p>
+    </div>
+    <div id="cego" hidden>
+      <div class="olhos">🙈</div>
+      <div class="contando">Contando… toque em qualquer lugar para parar</div>
+    </div>
+    <div id="resultado" hidden>
+      <div class="tempo" id="tempo"></div>
+      <div class="diferenca" id="diferenca"></div>
+      <div style="margin-top:10px"><span class="selo" id="selo"></span></div>
+    </div>
+
+    <button class="botao" id="botao">Começar</button>
+
+    <div class="stats" id="stats"></div>
+    <div class="historico" id="historico" aria-label="Últimas tentativas"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const ALVO = 10000;       // 10 segundos, em milissegundos
+const TOLERANCIA = 200;   // até 0,2 s de diferença conta como acerto
+const MINIMO = 1000;      // toques antes de 1 s são ignorados (toque duplo sem querer)
+
+// placar eterno: nunca zera. "hist" guarda as últimas 10 tentativas.
+const CHAVE = "10-segundos:vida";
+let vida;
+try { vida = JSON.parse(localStorage.getItem(CHAVE)); } catch {}
+if (!vida || !(vida.a >= 0) || !(vida.e >= 0)) vida = { a: 0, e: 0 };
+if (!Array.isArray(vida.hist)) vida.hist = [];
+const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify(vida)); } catch {} };
+
+const seg = ms => (ms / 1000).toFixed(2).replace(".", ",");
+let fase = "pronto", inicio = 0;
+
+function desenhaPlacar() {
+  $("vidaA").textContent = vida.a.toLocaleString("pt-BR");
+  $("vidaE").textContent = vida.e.toLocaleString("pt-BR");
+  const partes = [];
+  if (vida.melhor != null) partes.push(`Melhor: <b>${seg(vida.melhor)} s</b> de diferença`);
+  if (vida.hist.length >= 3) {
+    const media = vida.hist.reduce((s, t) => s + Math.abs(t - ALVO), 0) / vida.hist.length;
+    partes.push(`Média recente: <b>${seg(media)} s</b>`);
+  }
+  $("stats").innerHTML = partes.map(p => `<span>${p}</span>`).join("<span>·</span>");
+  $("historico").innerHTML = vida.hist.map(t =>
+    `<span class="${Math.abs(t - ALVO) <= TOLERANCIA ? "ok" : ""}">${seg(t)}</span>`).join("");
+}
+
+function selo(dif) {
+  if (dif <= 50) return "Perfeito! 🎯";
+  if (dif <= TOLERANCIA) return "Na mosca! ✓";
+  if (dif <= 500) return "Muito perto";
+  if (dif <= 1000) return "Perto";
+  if (dif <= 2000) return "Mais ou menos";
+  return "Longe…";
+}
+
+function comeca() {
+  fase = "contando";
+  inicio = performance.now();
+  $("cabeca").hidden = true;
+  $("resultado").hidden = true;
+  $("cego").hidden = false;
+  $("botao").textContent = "Parar";
+  $("botao").classList.add("parar");
+}
+
+function para() {
+  const t = performance.now() - inicio;
+  if (t < MINIMO) return;
+  fase = "resultado";
+  const dif = Math.abs(t - ALVO);
+  const acertou = dif <= TOLERANCIA;
+  if (acertou) vida.a++; else vida.e++;
+  if (vida.melhor == null || dif < vida.melhor) vida.melhor = dif;
+  vida.hist = [t, ...vida.hist].slice(0, 10);
+  salva(); desenhaPlacar();
+
+  $("cego").hidden = true;
+  $("resultado").hidden = false;
+  $("tempo").innerHTML = `${seg(t)}<small> s</small>`;
+  $("tempo").classList.remove("entra"); void $("tempo").offsetWidth; $("tempo").classList.add("entra");
+  $("diferenca").textContent = dif < 5 ? "Exatamente 10 segundos!" : t > ALVO ? `Passou ${seg(dif)} s` : `Faltou ${seg(dif)} s`;
+  $("selo").textContent = selo(dif);
+  $("selo").className = `selo${acertou ? " ok" : ""}`;
+  $("botao").textContent = "De novo";
+  $("botao").classList.remove("parar");
+}
+
+// o toque é medido no instante em que o dedo encosta (pointerdown), não quando solta
+function toque() {
+  if (fase === "contando") para();
+  else comeca();
+}
+$("botao").addEventListener("pointerdown", ev => { ev.preventDefault(); ev.stopPropagation(); toque(); });
+// enquanto conta, tocar em qualquer lugar da tela para
+document.addEventListener("pointerdown", ev => {
+  if (fase === "contando" && !ev.target.closest("a")) para();
+});
+document.addEventListener("keydown", ev => {
+  if (ev.repeat || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (ev.key === " " || ev.key === "Enter") { ev.preventDefault(); toque(); }
+});
+
+desenhaPlacar();
+</script>
+</body>
+</html>
