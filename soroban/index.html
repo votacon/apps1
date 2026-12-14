@@ -1,0 +1,1091 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3ead9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17120f" media="(prefers-color-scheme: dark)">
+<title>Soroban · ábaco japonês</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+  :root {
+    --papel: #f3ead9; --tinta: #2b211a; --apagado: #7b6a5a; --linha: #dccbb0; --cartao: #fffaf1;
+    --hanko: #c23b2a; --hanko2: #922719; --ok: #2e8b57; --erro: #c23b2a;
+    --sombra: 0 6px 18px -12px rgba(70, 40, 15, .45);
+    --sb-fundo: #eadcc2; --sb-haste: #b39770;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --papel: #17120f; --tinta: #f1e6d4; --apagado: #a8978a; --linha: #3a2f26; --cartao: #221b16;
+      --ok: #5fc48a; --erro: #ff7a66; --sombra: 0 6px 18px -10px rgba(0, 0, 0, .7);
+      --sb-fundo: #2b221b; --sb-haste: #76624d;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--papel); color: var(--tinta);
+    font: 500 16px/1.5 "Zen Maru Gothic", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* sol vermelho no canto, discreto */
+  body::before { content: ""; position: fixed; z-index: -1; pointer-events: none; width: 220px; height: 220px; border-radius: 50%;
+    top: -110px; right: -90px; background: var(--hanko); opacity: .13; }
+  button { font-family: inherit; }
+  main { max-width: 520px; margin: 0 auto; padding: max(8px, env(safe-area-inset-top)) 16px max(36px, env(safe-area-inset-bottom)); }
+
+  /* ---------- topo ---------- */
+  .topo { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; height: 52px; margin-bottom: 4px; }
+  .topo a, .topo button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 0; background: none;
+    color: var(--tinta); text-decoration: none; cursor: pointer; padding: 0; }
+  .topo svg { width: 24px; height: 24px; }
+  .topo h1 { margin: 0; text-align: center; font-size: 1.05rem; font-weight: 700; letter-spacing: .02em; }
+  .sub { color: var(--apagado); margin: 0 0 14px; }
+
+  /* ---------- início ---------- */
+  .heroi { text-align: center; padding: 6px 0 20px; }
+  .kanji { font-weight: 900; font-size: .95rem; letter-spacing: .6em; margin-right: -.6em; color: var(--hanko); }
+  .heroi h2 { font-size: clamp(2.8rem, 14vw, 3.6rem); margin: .05em 0 .12em; font-weight: 900; line-height: 1; letter-spacing: -.01em; }
+  .heroi p { color: var(--apagado); margin: 0 auto 18px; max-width: 32ch; }
+  .heroi .toque-aqui { font-size: .85rem; color: var(--apagado); margin: 6px auto 0; }
+
+  .cartao { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 18px; background: var(--cartao);
+    border: 1px solid var(--linha); color: inherit; text-decoration: none; box-shadow: var(--sombra); transition: transform .12s; }
+  .cartao:active { transform: scale(.98); }
+  .cartao .txt { flex: 1; min-width: 0; }
+  .cartao b { display: block; font-size: 1.08rem; line-height: 1.25; }
+  .cartao small { display: block; color: var(--apagado); font-size: .88rem; line-height: 1.35; margin-top: 2px; }
+  .selo { flex: none; width: 50px; height: 50px; border-radius: 12px; display: grid; place-items: center;
+    background: var(--hanko); color: #fff4e6; font-weight: 900; font-size: 1.6rem; line-height: 1;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.2), 0 3px 0 var(--hanko2); }
+  .selo.tinta { background: var(--tinta); color: var(--papel); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  .modos { display: grid; gap: 12px; margin-top: 12px; }
+  .barra { height: 7px; border-radius: 99px; background: var(--linha); overflow: hidden; margin-top: 8px; }
+  .barra i { display: block; height: 100%; background: var(--hanko); border-radius: inherit; }
+  .rodape { text-align: center; color: var(--apagado); font-size: .82rem; margin-top: 28px; }
+
+  /* ---------- lições ---------- */
+  .lista { display: grid; gap: 10px; }
+  .num { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 900;
+    border: 2px solid var(--linha); color: var(--apagado); }
+  .num.feito { border: 0; background: var(--hanko); color: #fff4e6; font-size: 1.15rem; transform: rotate(-8deg); }
+  .licao h2 { font-size: 1.7rem; font-weight: 900; line-height: 1.15; margin: 4px 0 14px; }
+  .licao p, .licao li { font-size: 1.03rem; }
+  .licao ol { padding-left: 1.3em; }
+  .licao li { margin-bottom: 6px; }
+  .fig { margin: 18px 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .fig figcaption, .quadro span { color: var(--apagado); font-size: .88rem; text-align: center; line-height: 1.3; }
+  .seq { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 16px 12px; margin: 18px 0; }
+  .quadro { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .quadro em { font-style: normal; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--tinta); color: var(--papel); font-size: .72rem; font-weight: 900; margin-right: 4px; vertical-align: 1px; }
+  .dica { background: color-mix(in srgb, var(--hanko) 9%, var(--cartao)); border-left: 4px solid var(--hanko);
+    padding: 12px 14px; border-radius: 4px 14px 14px 4px; margin: 16px 0; }
+  .amigos { margin: 16px 0; text-align: center; }
+  .amigos > b { display: block; font-size: .85rem; color: var(--apagado); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; }
+  .amigos div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .par { padding: 6px 14px; border-radius: 999px; background: var(--cartao); border: 1px solid var(--linha); font-weight: 900; font-size: 1.15rem; }
+  .par em { color: var(--hanko); font-style: normal; margin: 0 .3em; font-weight: 700; }
+
+  /* ---------- exercícios ---------- */
+  .exer { margin-top: 26px; padding: 16px; border-radius: 22px; background: var(--cartao); border: 1px solid var(--linha); box-shadow: var(--sombra); }
+  .exer h3 { margin: 0; display: flex; justify-content: space-between; align-items: center; font-size: 1rem; }
+  .pontos i { width: 10px; height: 10px; border-radius: 50%; background: var(--linha); display: inline-block; margin-left: 5px; }
+  .pontos i.feito { background: var(--ok); }
+  .pontos i.agora { background: var(--hanko); }
+  .ins { font-size: 1.15rem; text-align: center; margin: 10px 0 14px; }
+  .ins b { color: var(--hanko); }
+  .sb-caixa { display: flex; justify-content: center; }
+  .msg { min-height: 1.5em; text-align: center; font-weight: 700; margin: 10px 0 0; }
+  .msg.ok { color: var(--ok); }
+  .msg.erro { color: var(--erro); }
+  .ferr { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  .passos { margin: 14px 0 0; padding: 12px 14px 12px 2.1em; border-radius: 14px; background: color-mix(in srgb, var(--tinta) 5%, transparent); }
+  .passos li { margin: 4px 0; color: var(--apagado); transition: color .2s; }
+  .passos li.atual { color: var(--tinta); font-weight: 700; }
+  .passos li.visto { color: var(--tinta); }
+  .fim { text-align: center; padding: 8px 0; }
+  .fim .selo { width: 76px; height: 76px; font-size: 2.6rem; border-radius: 18px; margin: 6px auto 12px; transform: rotate(-8deg); animation: carimbo .45s cubic-bezier(.2, 1.4, .4, 1); }
+  .fim h3 { justify-content: center; font-size: 1.35rem; margin-bottom: 4px; }
+  @keyframes carimbo { from { transform: scale(2.2) rotate(-20deg); opacity: 0; } }
+
+  /* ---------- botões, chips e chaves ---------- */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px;
+    border-radius: 14px; font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; border: 1px solid var(--linha);
+    background: var(--cartao); color: var(--tinta); text-decoration: none; user-select: none; -webkit-user-select: none; transition: transform .08s; }
+  .btn:active { transform: translateY(2px); }
+  .btn.pri { background: var(--hanko); border-color: var(--hanko2); color: #fff8ee; box-shadow: 0 3px 0 var(--hanko2); }
+  .btn.pri:active { box-shadow: 0 1px 0 var(--hanko2); }
+  .btn.larga { width: 100%; margin-top: 14px; }
+  .btn.grande { min-height: 60px; font-size: 1.2rem; padding: 0 34px; }
+  .btn.ico { width: 48px; padding: 0; font-size: 1.3rem; }
+  .btn.ico[aria-pressed="false"] { opacity: .45; }
+  .btn:disabled { opacity: .4; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 16px 8px; margin: 0 -16px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; min-height: 42px; min-width: 42px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--linha);
+    background: var(--cartao); font: inherit; font-weight: 700; color: var(--tinta); cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+  .nivel-desc { color: var(--apagado); font-size: .92rem; margin: 4px 0 6px; min-height: 1.4em; }
+  .troca { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linha); cursor: pointer; }
+  .troca small { display: block; color: var(--apagado); font-size: .82rem; }
+  .troca input { appearance: none; -webkit-appearance: none; flex: none; width: 50px; height: 30px; border-radius: 99px; background: var(--linha);
+    position: relative; cursor: pointer; transition: background .2s; margin: 0; }
+  .troca input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+  .troca input:checked { background: var(--hanko); }
+  .troca input:checked::after { transform: translateX(20px); }
+
+  /* ---------- treino ---------- */
+  .alvo { text-align: center; margin: 6px 0 10px; }
+  .alvo small { color: var(--apagado); font-size: .92rem; display: block; min-height: 1.4em; }
+  .alvo b { display: block; font-size: 3.2rem; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .alvo.ok b { color: var(--ok); animation: pulo .3s; }
+  @keyframes pulo { 50% { transform: scale(1.12); } }
+  .hud { display: flex; justify-content: space-between; align-items: baseline; font-weight: 900; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+  .hud small { font-weight: 500; color: var(--apagado); font-size: .9rem; }
+  .tempo-barra { height: 8px; border-radius: 99px; background: var(--linha); overflow: hidden; margin: 6px 0 4px; }
+  .tempo-barra i { display: block; height: 100%; background: var(--hanko); transform-origin: left; }
+  .contador { text-align: center; color: var(--apagado); margin: 14px 0 0; font-size: .92rem; }
+  .recorde { text-align: center; margin: 18px 0 0; color: var(--apagado); }
+  .recorde b { color: var(--tinta); font-size: 1.3rem; }
+  .resultado { text-align: center; padding: 10px 0; }
+  .resultado .grande { font-size: 4.4rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+  .resultado .rotulo { color: var(--apagado); margin: 4px 0 14px; }
+  .resultado.ok .grande { color: var(--ok); }
+  .resultado.erro .grande { color: var(--erro); font-size: 3rem; }
+  .medalha { display: inline-block; padding: 4px 14px; border-radius: 999px; background: var(--hanko); color: #fff4e6; font-weight: 900; margin-bottom: 8px; }
+  .valor-livre { text-align: center; font-size: 2.6rem; font-weight: 900; font-variant-numeric: tabular-nums; margin: 0 0 8px; min-height: 1.3em; }
+
+  /* ---------- anzan ---------- */
+  .palco { min-height: 330px; display: grid; place-items: center; text-align: center; margin-top: 10px; }
+  .flash { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .flash-num { font-size: clamp(4.2rem, 24vw, 7.5rem); font-weight: 900; line-height: 1; min-height: 1.05em; font-variant-numeric: tabular-nums; }
+  .flash-num.neg { color: var(--hanko); }
+  .flash-num.aviso { font-size: 1.3rem; color: var(--apagado); font-weight: 700; }
+  .seguidos { text-align: center; color: var(--apagado); font-size: .9rem; margin: 8px 0 0; }
+  .seguidos i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--hanko); margin: 0 2px; vertical-align: -1px; }
+  .seguidos i.cheio { background: var(--hanko); }
+  .expr { font-size: 1.05rem; word-break: break-word; margin: 6px 0; }
+
+  /* ---------- teclado ---------- */
+  .teclado { width: 100%; max-width: 320px; margin: 0 auto; }
+  .visor { text-align: center; font-size: 2.6rem; font-weight: 900; min-height: 1.4em; font-variant-numeric: tabular-nums; }
+  .visor.vazio { color: var(--linha); }
+  .teclas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .teclas button { min-height: 58px; font-size: 1.55rem; font-weight: 700; border-radius: 14px; border: 1px solid var(--linha);
+    background: var(--cartao); color: var(--tinta); cursor: pointer; touch-action: manipulation; }
+  .teclas button:active { transform: translateY(2px); }
+  .teclas .ok { background: var(--hanko); color: #fff8ee; border-color: var(--hanko2); font-size: 1.2rem; }
+  .treme { animation: treme .35s; }
+  @keyframes treme { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+
+  /* ---------- soroban ---------- */
+  .sb { display: block; max-width: 100%; height: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  .sb-moldura { fill: url(#sbMad); }
+  .sb-fundo { fill: var(--sb-fundo); }
+  .sb-haste { fill: var(--sb-haste); }
+  .sb-viga { fill: #2f1d12; }
+  .sb-ponto { fill: #f6ead6; }
+  .conta .corpo { fill: url(#sbInat); stroke: #1f120a; stroke-width: 1; }
+  .conta.on .corpo { fill: url(#sbAtiv); stroke: #5c1e0d; }
+  .conta .brilho { fill: none; stroke: rgba(255,255,255,.3); stroke-width: 2.2; stroke-linecap: round; }
+  .conta .toque { fill: transparent; }
+  .sb.vivo .conta { cursor: pointer; transition: transform .14s cubic-bezier(.25, .8, .35, 1); }
+  .sb-num { font: 700 21px "Zen Maru Gothic", system-ui, sans-serif; fill: var(--tinta); }
+  .sem-numeros .sb-num { visibility: hidden; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sb.vivo .conta, .cartao, .passos li { transition: none; }
+    .fim .selo, .alvo.ok b, .treme { animation: none; }
+  }
+</style>
+</head>
+<body>
+<!-- degradês das contas: num svg só, fora das telas, para nenhum ficar escondido -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="sbMad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a36a3c"/><stop offset=".5" stop-color="#7d4b27"/><stop offset="1" stop-color="#5a3318"/>
+    </linearGradient>
+    <linearGradient id="sbInat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7c5438"/><stop offset=".45" stop-color="#4d3020"/><stop offset="1" stop-color="#2c190e"/>
+    </linearGradient>
+    <linearGradient id="sbAtiv" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f28c57"/><stop offset=".45" stop-color="#c8502a"/><stop offset="1" stop-color="#8a2e14"/>
+    </linearGradient>
+  </defs>
+</svg>
+<main id="app"></main>
+<script>
+// <logica> (parte sem tela: testada à parte)
+
+// Monta o passo a passo de "a op b" no soroban, como se ensina: casa por casa,
+// da esquerda para a direita. Cada passo tem um texto (t) e os movimentos (m):
+// {p: casa (0 = unidades), to: algarismo que a haste passa a mostrar}.
+// "tec" diz quais técnicas a conta usou: direto, amigo5, amigo10.
+const NOMES_CASA = ["unidades", "dezenas", "centenas", "milhares", "dezenas de milhar", "centenas de milhar", "milhões"];
+const NomeCasa = p => { const s = NOMES_CASA[p] || "haste " + (p + 1); return s[0].toUpperCase() + s.slice(1); };
+const cabeSomar = (v, x) => x >= 5 ? v < 5 : v % 5 + x <= 4;
+const cabeTirar = (v, x) => x >= 5 ? v >= 5 && v % 5 >= x - 5 : v % 5 >= x;
+
+function planejar(a, op, b) {
+  const d = String(a).split("").reverse().map(Number);
+  const passos = [], tec = new Set();
+  const mv = (p, to) => { d[p] = to; return { p, to }; };
+
+  function somar(p, x) {
+    const v = d[p] || 0, N = NomeCasa(p);
+    if (v + x <= 9) {
+      if (cabeSomar(v, x)) { tec.add("direto"); passos.push({ t: `${N}: some ${x} direto.`, m: [mv(p, v + x)] }); }
+      else {
+        tec.add("amigo5");
+        passos.push({ t: `${N}: o ${x} não cabe embaixo. Amigo do 5: desça o 5 e tire ${5 - x}.`, m: [mv(p, v + 5), mv(p, v + x)] });
+      }
+    } else {
+      tec.add("amigo10");
+      const c = 10 - x;
+      passos.push({ t: `${N}: o ${x} não cabe. Amigo do 10: tire ${c} aqui e some 1 na haste da esquerda.`, m: [] });
+      tirar(p, c);
+      somar(p + 1, 1);
+    }
+  }
+  function tirar(p, x) {
+    const v = d[p] || 0, N = NomeCasa(p);
+    if (v - x >= 0) {
+      if (cabeTirar(v, x)) { tec.add("direto"); passos.push({ t: `${N}: tire ${x} direto.`, m: [mv(p, v - x)] }); }
+      else {
+        tec.add("amigo5");
+        passos.push({ t: `${N}: não há ${x} embaixo para tirar. Amigo do 5: suba ${5 - x} e afaste o 5.`, m: [mv(p, v + 5 - x), mv(p, v - x)] });
+      }
+    } else {
+      tec.add("amigo10");
+      const c = 10 - x;
+      passos.push({ t: `${N}: não dá para tirar ${x} de ${v}. Amigo do 10: tire 1 da haste da esquerda e some ${c} aqui.`, m: [] });
+      tirar(p + 1, 1);
+      somar(p, c);
+    }
+  }
+
+  const dig = String(b).split("").map(Number);
+  dig.forEach((x, k) => {
+    if (!x) return;
+    const p = dig.length - 1 - k;
+    op === "+" ? somar(p, x) : tirar(p, x);
+  });
+  return { passos, tec, r: op === "+" ? a + b : a - b };
+}
+
+// níveis do Treino Zen e do Time Attack (contas encadeadas no ábaco)
+const NIVEIS = [
+  { nome: "Direto", desc: "1 dígito, sem amigos", dig: 1, max: 9, n: 3, proibe: ["amigo5", "amigo10"] },
+  { nome: "Amigos do 5", desc: "1 dígito, usando os amigos do 5", dig: 1, max: 9, n: 3, proibe: ["amigo10"], foco: "amigo5" },
+  { nome: "Amigos do 10", desc: "1 dígito, com vai-um e empresta-um", dig: 1, max: 99, n: 3, foco: "amigo10" },
+  { nome: "2 dígitos", desc: "números de 10 a 99, todas as técnicas", dig: 2, max: 999, n: 4 },
+  { nome: "3 dígitos", desc: "números de 100 a 999, todas as técnicas", dig: 3, max: 9999, n: 5 },
+];
+const sorteio = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+// próxima conta a partir do total t. {op: "zero"} = não cabe mais nada: recomeçar do zero.
+function proxima(t, N, soSomas) {
+  const lo = N.dig === 1 ? 1 : 10 ** (N.dig - 1), hi = 10 ** N.dig - 1;
+  const comFoco = N.foco && Math.random() < .6;
+  for (let tent = 0; tent < 600; tent++) {
+    const foco = comFoco && tent < 300;
+    const op = soSomas || Math.random() < .5 ? "+" : "-";
+    const b = sorteio(lo, hi), r = op === "+" ? t + b : t - b;
+    if (r < 0 || r > N.max) continue;
+    const plano = planejar(t, op, b);
+    if (N.proibe && N.proibe.some(x => plano.tec.has(x))) continue;
+    if (foco && !plano.tec.has(N.foco)) continue;
+    return { op, b, r, passos: plano.passos };
+  }
+  return { op: "zero" };
+}
+
+// níveis do Anzan: dígitos, quantos números, milissegundos por número
+const ANZAN = [
+  { dig: 1, qtd: 3, ms: 1500 }, { dig: 1, qtd: 4, ms: 1300 }, { dig: 1, qtd: 5, ms: 1100 }, { dig: 1, qtd: 7, ms: 1000 }, { dig: 1, qtd: 10, ms: 800 },
+  { dig: 2, qtd: 3, ms: 1500 }, { dig: 2, qtd: 4, ms: 1300 }, { dig: 2, qtd: 5, ms: 1100 }, { dig: 2, qtd: 7, ms: 1000 }, { dig: 2, qtd: 10, ms: 800 },
+  { dig: 3, qtd: 3, ms: 1500 }, { dig: 3, qtd: 5, ms: 1200 }, { dig: 3, qtd: 7, ms: 1000 }, { dig: 3, qtd: 10, ms: 800 }, { dig: 3, qtd: 15, ms: 500 },
+];
+function gerarAnzan(L, comSub) {
+  const lo = L.dig === 1 ? 1 : 10 ** (L.dig - 1), hi = 10 ** L.dig - 1, nums = [];
+  let tot = 0;
+  while (nums.length < L.qtd) {
+    let x = sorteio(lo, hi);
+    if (nums.length && Math.abs(nums[nums.length - 1]) === x) continue;
+    if (comSub && nums.length && Math.random() < .35 && tot - x >= 0) x = -x;
+    nums.push(x); tot += x;
+  }
+  return nums;
+}
+// </logica>
+
+// ---------- dados salvos no aparelho ----------
+const CHAVE = "soroban:v1";
+const dados = (() => {
+  const base = { licoes: {}, ta: {},
+    anzan: { nivel: 0, melhor: 0, seguidos: 0, erros: 0 },
+    prefs: { som: true, numeros: true, abacoAnzan: true, subAnzan: false, soSomas: false, nivelZen: 0, nivelTA: 0 } };
+  try {
+    const s = JSON.parse(localStorage.getItem(CHAVE)) || {};
+    return { licoes: { ...s.licoes }, ta: { ...s.ta }, anzan: { ...base.anzan, ...s.anzan }, prefs: { ...base.prefs, ...s.prefs } };
+  } catch { return base; }
+})();
+const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch {} };
+
+// ---------- utilidades ----------
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const el = html => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+const sinal = op => op === "+" ? "+" : "−";
+let sessao = 0; // muda a cada troca de tela: animações antigas param sozinhas
+
+// ---------- som: estalo de conta de madeira ----------
+let audio, ruido;
+function somAudio() {
+  if (!dados.prefs.som) return null;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+    return audio;
+  } catch { return null; }
+}
+function clique() {
+  navigator.vibrate?.(4);
+  const ctx = somAudio(); if (!ctx) return;
+  if (!ruido) {
+    ruido = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .035), ctx.sampleRate);
+    const ch = ruido.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 4);
+  }
+  const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  src.buffer = ruido; f.type = "bandpass"; f.frequency.value = 1700 + Math.random() * 500; f.Q.value = 3; g.gain.value = .9;
+  src.connect(f).connect(g).connect(ctx.destination); src.start();
+}
+function sino(bom = true) {
+  const ctx = somAudio(); if (!ctx) return;
+  const t = ctx.currentTime;
+  (bom ? [880, 1318] : [330, 247]).forEach((hz, i) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = bom ? "sine" : "triangle"; o.frequency.value = hz;
+    g.gain.setValueAtTime(0, t + i * .08); g.gain.linearRampToValueAtTime(.18, t + i * .08 + .01);
+    g.gain.exponentialRampToValueAtTime(.001, t + i * .08 + .35);
+    o.connect(g).connect(ctx.destination); o.start(t + i * .08); o.stop(t + i * .08 + .4);
+  });
+}
+
+// ---------- o soroban desenhado ----------
+const G = { RW: 56, BH: 26, PAD: 12, VIGA: 70, VH: 10, BX: 80, ALT: 228 };
+const Y_CEU = [14, 43]; // conta de cima: afastada, encostada na barra
+const yTerra = (j, on) => G.BX + 1 + j * G.BH + (on ? 0 : G.BH + 4); // j = 0 é a mais perto da barra
+const CONTA = `<rect class="toque" x="-28" y="-1" width="56" height="${G.BH + 2}"/>`
+  + `<path class="corpo" d="M-25 13 L-12 1.2 Q0 -1 12 1.2 L25 13 L12 24.8 Q0 27 -12 24.8 Z"/>`
+  + `<path class="brilho" d="M-13 6 Q0 3 13 6"/>`;
+const escalaViva = n => n <= 1 ? 1.15 : 1.2;
+
+class Soroban {
+  // op: vivo (dá para tocar), rotulos ("digitos" ou lista de textos), zeros (mostra 0 à esquerda), escala
+  constructor(n, op = {}) {
+    this.n = n; this.op = op; this.d = new Array(n).fill(0); this.travado = false; this.aoMudar = null;
+    const W = G.PAD * 2 + n * G.RW, H = G.ALT + (op.rotulos ? 32 : 0);
+    const xs = i => G.PAD + G.RW * (i + .5);
+    this.xs = xs;
+    let s = `<svg class="sb${op.vivo ? " vivo" : ""}" viewBox="0 0 ${W} ${H}" style="width:${Math.round(W * (op.escala || 1))}px" role="img" aria-label="soroban">`;
+    s += `<rect class="sb-fundo" x="4" y="4" width="${W - 8}" height="${G.ALT - 8}"/>`;
+    for (let i = 0; i < n; i++) s += `<rect class="sb-haste" x="${xs(i) - 2.5}" y="${G.PAD}" width="5" height="${G.ALT - 2 * G.PAD}"/>`;
+    for (let i = 0; i < n; i++) {
+      s += `<g class="conta" data-c="${i}:5">${CONTA}</g>`;
+      for (let j = 0; j < 4; j++) s += `<g class="conta" data-c="${i}:${j}">${CONTA}</g>`;
+    }
+    s += `<rect class="sb-viga" x="${G.PAD}" y="${G.VIGA}" width="${W - 2 * G.PAD}" height="${G.VH}"/>`;
+    for (let i = 0; i < n; i++) if ((n - 1 - i) % 3 === 0) s += `<circle class="sb-ponto" cx="${xs(i)}" cy="${G.VIGA + G.VH / 2}" r="2.4"/>`;
+    const A = G.ALT, P = G.PAD;
+    s += `<path class="sb-moldura" fill-rule="evenodd" d="M10 0H${W - 10}Q${W} 0 ${W} 10V${A - 10}Q${W} ${A} ${W - 10} ${A}H10Q0 ${A} 0 ${A - 10}V10Q0 0 10 0Z M${P} ${P}V${A - P}H${W - P}V${P}Z"/>`;
+    if (op.rotulos) for (let i = 0; i < n; i++) s += `<text class="sb-num" x="${xs(i)}" y="${A + 25}" text-anchor="middle"></text>`;
+    s += "</svg>";
+    this.el = el(s);
+    this.contas = [...this.el.querySelectorAll(".conta")];
+    this.nums = [...this.el.querySelectorAll(".sb-num")];
+    if (op.vivo) this.el.addEventListener("pointerdown", e => this.toque(e));
+    this.desenhar();
+  }
+  get valor() { return this.d.reduce((a, x) => a * 10 + x, 0); }
+  set valor(v) {
+    this.d = [...String(Math.max(0, Math.floor(v))).padStart(this.n, "0").slice(-this.n)].map(Number);
+    this.desenhar();
+  }
+  definir(p, algarismo) { this.d[this.n - 1 - p] = algarismo; this.desenhar(); }
+  desenhar() {
+    for (let i = 0; i < this.n; i++) {
+      const v = this.d[i], x = this.xs(i), base = i * 5;
+      const ceu = this.contas[base];
+      ceu.style.transform = `translate(${x}px,${Y_CEU[v >= 5 ? 1 : 0]}px)`;
+      ceu.classList.toggle("on", v >= 5);
+      for (let j = 0; j < 4; j++) {
+        const c = this.contas[base + 1 + j], on = j < v % 5;
+        c.style.transform = `translate(${x}px,${yTerra(j, on)}px)`;
+        c.classList.toggle("on", on);
+      }
+    }
+    if (!this.nums.length) return;
+    const r = this.op.rotulos;
+    if (Array.isArray(r)) { this.nums.forEach((t, i) => t.textContent = r[i] ?? ""); return; }
+    const primeiro = this.d.findIndex(x => x);
+    this.nums.forEach((t, i) => {
+      const mostra = this.op.zeros || i === this.n - 1 || (primeiro >= 0 && i >= primeiro);
+      t.textContent = mostra ? this.d[i] : "";
+    });
+  }
+  toque(e) {
+    const g = e.target.closest(".conta");
+    if (!g || this.travado) return;
+    e.preventDefault();
+    const [i, k] = g.dataset.c.split(":").map(Number);
+    const v = this.d[i];
+    let cima = v >= 5, baixo = v % 5;
+    if (k === 5) cima = !cima;
+    else baixo = k < baixo ? k : k + 1; // toca numa encostada: solta ela e as de baixo; numa solta: sobe até ela
+    const nv = (cima ? 5 : 0) + baixo;
+    if (nv === v) return;
+    this.d[i] = nv; this.desenhar(); clique();
+    this.aoMudar?.(this.valor);
+  }
+}
+function caixaSoroban(sb, comNumeros = true) {
+  const c = el(`<div class="sb-caixa" ${comNumeros ? "data-num" : ""}></div>`);
+  if (comNumeros && !dados.prefs.numeros) c.classList.add("sem-numeros");
+  c.append(sb.el);
+  return c;
+}
+const botaoOlho = () => `<button class="btn ico" data-a="olho" aria-pressed="${dados.prefs.numeros}" aria-label="Mostrar os números embaixo" title="Mostrar os números embaixo">
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>`;
+
+// mostra, no próprio ábaco, os passos de uma conta (e volta ao começo no fim)
+async function demonstrar(sb, inicio, passos, ol) {
+  const meu = sessao;
+  sb.travado = true; sb.valor = inicio;
+  ol.innerHTML = passos.map(p => `<li>${p.t}</li>`).join(""); ol.hidden = false;
+  const lis = [...ol.children];
+  await sleep(500);
+  for (let k = 0; k < passos.length; k++) {
+    lis.forEach((li, j) => li.className = j < k ? "visto" : j === k ? "atual" : "");
+    await sleep(passos[k].m.length ? 650 : 1500);
+    for (const m of passos[k].m) {
+      if (meu !== sessao) return false;
+      sb.definir(m.p, m.to); clique();
+      await sleep(750);
+    }
+  }
+  lis.forEach(li => li.className = "visto");
+  await sleep(1100);
+  if (meu !== sessao) return false;
+  sb.valor = inicio; sb.travado = false;
+  return true;
+}
+
+// ---------- teclado numérico ----------
+function teclado(aoOk) {
+  let s = "";
+  const t = el(`<div class="teclado"><div class="visor vazio">?</div><div class="teclas">
+    ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join("")}
+    <button data-k="x" aria-label="Apagar">⌫</button><button data-k="0">0</button><button data-k="ok" class="ok">OK</button></div></div>`);
+  const visor = t.querySelector(".visor");
+  const mostra = () => { visor.textContent = s || "?"; visor.classList.toggle("vazio", !s); };
+  function tecla(k) {
+    if (k === "ok") { if (s) aoOk(Number(s)); return; }
+    if (k === "x") s = s.slice(0, -1);
+    else if (s.length < 7) s = s === "0" ? k : s + k;
+    mostra();
+  }
+  t.addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) tecla(b.dataset.k); });
+  const fisico = e => {
+    if (!t.isConnected) { document.removeEventListener("keydown", fisico); return; }
+    if (/^[0-9]$/.test(e.key)) tecla(e.key);
+    else if (e.key === "Backspace") tecla("x");
+    else if (e.key === "Enter") tecla("ok");
+  };
+  document.addEventListener("keydown", fisico);
+  return { el: t, limpar() { s = ""; mostra(); }, sacudir() { t.classList.remove("treme"); void t.offsetWidth; t.classList.add("treme"); } };
+}
+
+// ---------- números piscando (anzan) ----------
+async function piscar(palco, nums, ms, comAbaco, dig) {
+  const meu = sessao;
+  palco.innerHTML = `<div class="flash"><div class="flash-num aviso">Atenção…</div><div class="flash-sb"></div></div>`;
+  const num = palco.querySelector(".flash-num");
+  let sb = null;
+  if (comAbaco) {
+    sb = new Soroban(dig, { escala: dig === 1 ? 1 : .8 });
+    sb.el.style.visibility = "hidden";
+    palco.querySelector(".flash-sb").append(sb.el);
+  }
+  await sleep(1100);
+  for (const x of nums) {
+    if (meu !== sessao) return false;
+    num.textContent = ""; num.className = "flash-num";
+    if (sb) sb.el.style.visibility = "hidden";
+    await sleep(Math.max(110, ms * .18));
+    num.textContent = x < 0 ? "−" + -x : x;
+    num.className = "flash-num" + (x < 0 ? " neg" : "");
+    if (sb) { sb.valor = Math.abs(x); sb.el.style.visibility = "visible"; }
+    await sleep(ms * .82);
+  }
+  return meu === sessao;
+}
+const expressao = nums => nums.map((x, k) => k === 0 ? x : x < 0 ? ` − ${-x}` : ` + ${x}`).join("");
+
+// ---------- lições ----------
+const M = (alvo, n = 1) => ({ tipo: "mostrar", alvo, n });
+const C = (a, op, b, n = 1) => ({ tipo: "conta", a, op, b, n });
+const L = (v, n) => ({ tipo: "ler", v, n });
+const A = nums => ({ tipo: "anzan", nums, ms: 1500 });
+
+const LICOES = [
+  { titulo: "Conheça o soroban", resumo: "As partes do ábaco e quanto vale cada conta",
+    blocos: [
+      { p: "O <b>soroban</b> é o ábaco japonês. É com ele que crianças no Japão treinam até fazer contas enormes de cabeça, em segundos: é o <b>anzan</b> que aparece nas competições." },
+      { img: 0, n: 3, leg: "Um soroban zerado: nenhuma conta encostada na barra do meio." },
+      { p: "Ele tem <b>hastes</b> em pé e uma <b>barra</b> atravessada. Em cada haste há <b>1 conta em cima</b>, que vale <b>5</b>, e <b>4 contas embaixo</b>, que valem <b>1</b> cada." },
+      { p: "A regra de ouro: <b>só vale o que encosta na barra</b>. Aqui no app, as contas encostadas ficam coloridas." },
+      { seq: [[3, "3: três de baixo"], [5, "5: só a de cima"], [7, "7: a de cima e duas de baixo"]], n: 1 },
+      { dica: "Os pontinhos na barra marcam a haste das <b>unidades</b> (a da direita) e, de três em três, os milhares. Eles ajudam o olho a não se perder nos números grandes." },
+    ],
+    ex: [M(2), M(5), M(8)] },
+
+  { titulo: "Os números de 0 a 9", resumo: "Cada algarismo numa haste, e o jeito de usar os dedos",
+    blocos: [
+      { p: "Todo algarismo de 0 a 9 cabe numa haste só. De 0 a 4, só as contas de baixo:" },
+      { img: 1234, n: 5, zeros: true },
+      { p: "O 5 é a conta de cima sozinha. De 6 a 9 é o 5 mais as de baixo: 6 = 5 + 1, e 9 = 5 + 4." },
+      { img: 56789, n: 5 },
+      { p: "<b>Os dedos.</b> No soroban de verdade, o <b>polegar</b> só sobe as contas de baixo. O <b>indicador</b> desce as de baixo e mexe a de cima. Aqui no celular, é só tocar." },
+      { dica: "Tocou numa conta de baixo? Ela vai até a barra e leva junto as que estão no caminho: para pôr 3 de uma vez, toque direto na terceira. Tocar numa conta encostada solta ela e as que estão embaixo dela." },
+    ],
+    ex: [M(4), M(6), M(9), M(3), M(0)] },
+
+  { titulo: "Números maiores", resumo: "Cada haste é uma casa: unidades, dezenas, centenas",
+    blocos: [
+      { p: "Cada haste é uma casa do número. Da direita para a esquerda: <b>unidades, dezenas, centenas</b>, milhares… Igual a escrever no papel." },
+      { img: 427, n: 3, rot: ["C", "D", "U"], leg: "427: 4 centenas, 2 dezenas e 7 unidades." },
+      { p: "Haste vazia é <b>zero</b>. Sem ela, 305 viraria 35:" },
+      { img: 305, n: 3, leg: "305: a haste das dezenas fica vazia." },
+      { dica: "Leia da esquerda para a direita, como um número escrito. Com o tempo você lê o desenho inteiro de uma vez, sem contar conta por conta. É essa imagem que depois vai morar na sua cabeça." },
+    ],
+    ex: [L(58, 2), L(703, 3), M(42, 2), M(305, 3), M(1980, 4)] },
+
+  { titulo: "Somar e tirar direto", resumo: "Quando as contas estão livres, é só mexer",
+    blocos: [
+      { p: "Para somar, você <b>encosta contas na barra</b>; para tirar, <b>afasta da barra</b>. Quando as contas de que você precisa estão livres, é só mexer: isso é a conta <b>direta</b>." },
+      { seq: [[2, "Começa com 2"], [7, "+5: desce a de cima"], [9, "+2: sobe mais duas"]], n: 1 },
+      { p: "Com números maiores, <b>comece pela esquerda</b> (a casa maior), na ordem em que se lê. Exemplo: 12 + 35." },
+      { seq: [[12, "12"], [42, "+30: três contas nas dezenas"], [47, "+5: a de cima nas unidades"]], n: 2 },
+      { p: "Tirar é o mesmo, ao contrário. 8 − 6: afaste o 5 e uma de baixo." },
+      { seq: [[8, "8"], [2, "−6: afasta o 5 e uma de baixo"]], n: 1 },
+    ],
+    ex: [C(1, "+", 3), C(2, "+", 7), C(8, "-", 6), C(12, "+", 35, 2), C(47, "-", 25, 2), C(56, "+", 31, 2)] },
+
+  { titulo: "Amigos do 5: somar", resumo: "Quando não cabe embaixo: desce o 5 e tira o amigo",
+    blocos: [
+      { p: "Tente 4 + 1: as quatro contas de baixo já estão na barra. Não sobra nenhuma. E agora?" },
+      { img: 4, n: 1, leg: "4: não há conta de baixo livre." },
+      { p: "O truque: somar 1 é o mesmo que <b>somar 5 e tirar 4</b>. O 1 e o 4 são <b>amigos do 5</b>: juntos dão 5. O outro par é 2 e 3." },
+      { amigos: [[1, 4], [2, 3]], titulo: "Amigos do 5" },
+      { p: "A regra: <b>se não cabe embaixo, desça o 5 e tire o amigo</b>." },
+      { seq: [[4, "4"], [9, "desce o 5"], [5, "tira 4 (amigo do 1): 5"]], n: 1 },
+      { p: "Outro: 3 + 4. Só há uma conta livre embaixo. Desce o 5 e tira 1, o amigo do 4:" },
+      { seq: [[3, "3"], [8, "desce o 5"], [7, "tira 1: 7"]], n: 1 },
+      { dica: "Com a prática, os dois movimentos viram um gesto só: o 5 desce e o amigo sai ao mesmo tempo." },
+    ],
+    ex: [C(4, "+", 1), C(3, "+", 3), C(2, "+", 4), C(4, "+", 4), C(3, "+", 2), C(24, "+", 13, 2)] },
+
+  { titulo: "Amigos do 5: tirar", resumo: "Quando não dá para tirar embaixo: sobe o amigo e afasta o 5",
+    blocos: [
+      { p: "Agora o contrário: 5 − 1. Só a conta de cima está na barra; não há conta de baixo para tirar." },
+      { p: "Tirar 1 é o mesmo que <b>somar 4 e tirar 5</b>. A regra: <b>se não dá para tirar embaixo, suba o amigo e afaste o 5</b>." },
+      { seq: [[5, "5"], [9, "sobe 4 (amigo do 1)"], [4, "afasta o 5: 4"]], n: 1 },
+      { p: "Outro: 7 − 3. Só há duas embaixo, faltam contas. Sobe 2 (o amigo do 3) e afasta o 5:" },
+      { seq: [[7, "7"], [9, "sobe 2"], [4, "afasta o 5: 4"]], n: 1 },
+    ],
+    ex: [C(5, "-", 1), C(6, "-", 4), C(7, "-", 3), C(5, "-", 3), C(8, "-", 4), C(36, "-", 14, 2)] },
+
+  { titulo: "Amigos do 10: somar", resumo: "O vai-um do soroban: tira o amigo e soma 1 à esquerda",
+    blocos: [
+      { p: "E 9 + 1? A haste está cheia. Agora quem ajuda são os <b>amigos do 10</b>: pares que somam 10." },
+      { amigos: [[1, 9], [2, 8], [3, 7], [4, 6], [5, 5]], titulo: "Amigos do 10" },
+      { p: "Somar 1 é o mesmo que <b>tirar 9 e somar 10</b>. E somar 10 é só pôr 1 na haste da esquerda. A regra: <b>se não cabe, tire o amigo do 10 aqui e some 1 na esquerda</b>." },
+      { seq: [[9, "9"], [0, "tira 9 (amigo do 1)"], [10, "soma 1 à esquerda: 10"]], n: 2 },
+      { p: "Exemplo: 7 + 5. O 5 não cabe, a de cima já está encostada. O amigo do 10 do 5 é o próprio 5:" },
+      { seq: [[7, "7"], [2, "tira 5"], [12, "soma 1 à esquerda: 12"]], n: 2 },
+      { dica: "É assim que o vai-um acontece no soroban: sem papel e sem guardar nada na cabeça. Ele fica nas contas." },
+    ],
+    ex: [C(9, "+", 1, 2), C(7, "+", 5, 2), C(8, "+", 3, 2), C(4, "+", 7, 2), C(8, "+", 4, 2), C(27, "+", 5, 2)] },
+
+  { titulo: "Amigos do 10: tirar", resumo: "O empresta-um: tira 1 da esquerda e soma o amigo",
+    blocos: [
+      { p: "Agora 10 − 1: a haste das unidades está vazia. Tirar 1 é o mesmo que <b>tirar 10 e somar 9</b>." },
+      { p: "A regra: <b>se não dá para tirar, tire 1 da haste da esquerda e some o amigo do 10 aqui</b>." },
+      { seq: [[10, "10"], [0, "tira 1 da esquerda"], [9, "soma 9 (amigo do 1): 9"]], n: 2 },
+      { p: "Exemplo: 12 − 5. Não há 5 nas unidades para tirar. O amigo do 10 do 5 é 5:" },
+      { seq: [[12, "12"], [2, "tira 1 da esquerda"], [7, "soma 5 aqui: 7"]], n: 2 },
+    ],
+    ex: [C(10, "-", 1, 2), C(12, "-", 5, 2), C(11, "-", 3, 2), C(20, "-", 4, 2), C(15, "-", 8, 2), C(31, "-", 9, 2)] },
+
+  { titulo: "Os dois amigos juntos", resumo: "Quando o amigo do 10 precisa da ajuda do amigo do 5",
+    blocos: [
+      { p: "Às vezes o amigo do 10 pede ajuda ao amigo do 5. Veja 5 + 6: o 6 não cabe, então é preciso tirar 4 (o amigo do 10 do 6)… mas só a de cima está na barra." },
+      { p: "Tirar 4 do 5 é o caso da lição 6: sobe 1 e afasta o 5. Depois, soma 1 na esquerda:" },
+      { seq: [[5, "5"], [6, "sobe 1"], [1, "afasta o 5"], [11, "soma 1 à esquerda: 11"]], n: 2 },
+      { p: "O mesmo acontece ao tirar. 13 − 6: tira 1 da esquerda e soma 4 aqui… mas o 4 não cabe embaixo. Então desce o 5 e tira 1:" },
+      { seq: [[13, "13"], [3, "tira 1 da esquerda"], [8, "desce o 5"], [7, "tira 1: 7"]], n: 2 },
+      { p: "E o vai-um pode andar várias casas. 95 + 7:" },
+      { seq: [[95, "95"], [92, "unidades: tira 3 (sobe 2, afasta o 5)"], [2, "dezenas cheias: tira 9"], [102, "soma 1 nas centenas: 102"]], n: 3 },
+      { dica: "Não precisa decorar todos os casos. Em cada haste, pergunte só: <b>cabe?</b> Se não cabe, chame o amigo. Nos exercícios, o botão <b>Mostrar como</b> faz a conta devagar no ábaco." },
+    ],
+    ex: [C(5, "+", 6, 2), C(7, "+", 7, 2), C(13, "-", 6, 2), C(8, "+", 6, 2), C(95, "+", 7, 3), C(102, "-", 7, 3)] },
+
+  { titulo: "Anzan: o soroban na cabeça", resumo: "Imaginar as contas e calcular sem o ábaco",
+    blocos: [
+      { p: "Quem treina muito começa a <b>ver o soroban de olhos fechados</b>. As contas se mexem na imaginação, do mesmo jeito que no ábaco de verdade. Isso é o <b>anzan</b> (暗算, \"conta no escuro\"). É assim que os campeões somam 15 números de 3 dígitos piscando na tela em poucos segundos." },
+      { p: "O caminho até lá:" },
+      { lista: [
+        "Faça os movimentos no ábaco até não precisar mais pensar na regra (lições 1 a 9 e o Treino Zen).",
+        "Treine com os números escondidos (botão do olho): leia o resultado nas próprias contas.",
+        "No modo <b>Anzan</b>, comece com 1 dígito, devagar e com o desenho do ábaco ligado.",
+        "Muita gente mexe os dedos no ar enquanto imagina. Pode fazer: ajuda.",
+        "Aos poucos: mais números, mais rápido, depois 2 e 3 dígitos.",
+      ] },
+      { p: "Teste agora: vão piscar três números, cada um com o desenho dele no ábaco. Vá juntando as contas na imaginação e digite a soma." },
+    ],
+    ex: [A([2, 1, 5]), A([3, 4, 2]), A([6, 3, 4])] },
+];
+
+function bloco(b) {
+  if (b.p) return el(`<p>${b.p}</p>`);
+  if (b.dica) return el(`<div class="dica">${b.dica}</div>`);
+  if (b.lista) return el(`<ol>${b.lista.map(x => `<li>${x}</li>`).join("")}</ol>`);
+  if (b.amigos) return el(`<div class="amigos"><b>${b.titulo}</b><div>${b.amigos.map(([x, y]) => `<span class="par">${x}<em>+</em>${y}</span>`).join("")}</div></div>`);
+  if (b.seq) {
+    const f = el(`<div class="seq"></div>`);
+    const escala = b.n === 1 ? .75 : b.n === 2 ? .68 : .58;
+    b.seq.forEach(([v, leg], k) => {
+      const sb = new Soroban(b.n, { rotulos: "digitos", escala });
+      sb.valor = v;
+      const q = el(`<div class="quadro" style="width:${Math.max(100, Math.round((G.PAD * 2 + b.n * G.RW) * escala))}px"><span><em>${k + 1}</em>${leg}</span></div>`);
+      q.prepend(sb.el);
+      f.append(q);
+    });
+    return f;
+  }
+  if ("img" in b) {
+    const f = el(`<figure class="fig">${b.leg ? `<figcaption>${b.leg}</figcaption>` : ""}</figure>`);
+    const sb = new Soroban(b.n, { rotulos: b.rot || "digitos", zeros: b.zeros, escala: b.n === 1 ? .9 : .82 });
+    sb.valor = b.img;
+    f.prepend(sb.el);
+    return f;
+  }
+  return el("<div></div>");
+}
+
+// exercícios do fim da lição
+function montarExercicios(lista, aoFim) {
+  const meu = sessao;
+  const box = el(`<section class="exer"><h3><span>Pratique</span><span class="pontos"></span></h3>
+    <p class="ins"></p><div class="area"></div><div class="ferr"></div><p class="msg" aria-live="polite"></p><ol class="passos" hidden></ol></section>`);
+  const [pontos, ins, area, ferr, msg, ol] = [".pontos", ".ins", ".area", ".ferr", ".msg", ".passos"].map(s => box.querySelector(s));
+  let i = 0, sb = null, feito = false, demo = false;
+
+  const dizer = (texto, tipo = "") => { msg.textContent = texto; msg.className = "msg " + tipo; };
+  function acertou() {
+    if (feito) return;
+    feito = true;
+    if (sb) sb.travado = true;
+    dizer("Isso! ✓", "ok"); sino(true);
+    pontos.children[i]?.classList.replace("agora", "feito");
+    setTimeout(() => {
+      if (meu !== sessao) return;
+      i++;
+      i >= lista.length ? terminar() : mostrar();
+    }, 950);
+  }
+  function terminar() {
+    aoFim();
+    box.innerHTML = "";
+    box.append(el(`<div class="fim"><div class="selo">済</div><h3>Lição concluída!</h3><p class="sub">済 (sumi) é o carimbo de "feito" no Japão.</p></div>`));
+    box.querySelector(".fim").append(aoFim.navegacao);
+  }
+  function mostrar() {
+    feito = false; demo = false;
+    dizer(""); ol.hidden = true; ferr.innerHTML = "";
+    pontos.innerHTML = lista.map((_, k) => `<i class="${k < i ? "feito" : k === i ? "agora" : ""}"></i>`).join("");
+    const e = lista[i];
+
+    if (e.tipo === "mostrar" || e.tipo === "conta") {
+      if (!sb || sb.n !== e.n) {
+        sb = new Soroban(e.n, { vivo: true, rotulos: "digitos", escala: escalaViva(e.n) });
+        area.innerHTML = ""; area.append(caixaSoroban(sb, false));
+      }
+      sb.travado = false;
+      let alvo;
+      if (e.tipo === "mostrar") {
+        alvo = e.alvo;
+        if (sb.valor === alvo) sb.valor = 0;
+        ins.innerHTML = `Mostre o <b>${alvo}</b> no ábaco.`;
+      } else {
+        const plano = planejar(e.a, e.op, e.b);
+        alvo = plano.r;
+        sb.valor = e.a;
+        ins.innerHTML = `O ábaco mostra <b>${e.a}</b>. Faça <b>${sinal(e.op)} ${e.b}</b>.`;
+        ferr.innerHTML = `<button class="btn" data-x="dica">💡 Dica</button><button class="btn" data-x="demo">▶ Mostrar como</button><button class="btn ico" data-x="volta" aria-label="Voltar ao começo" title="Voltar ao começo">↺</button>`;
+        ferr.onclick = async ev => {
+          const x = ev.target.closest("[data-x]")?.dataset.x;
+          if (!x || demo || feito) return;
+          if (x === "dica") { ol.innerHTML = plano.passos.map(p => `<li class="visto">${p.t}</li>`).join(""); ol.hidden = false; }
+          if (x === "volta") sb.valor = e.a;
+          if (x === "demo") {
+            demo = true; dizer("Olhe o ábaco…");
+            const ok = await demonstrar(sb, e.a, plano.passos, ol);
+            if (ok) { demo = false; dizer("Agora é a sua vez."); }
+          }
+        };
+      }
+      sb.aoMudar = v => { if (!demo && !feito && v === alvo) acertou(); };
+      return;
+    }
+
+    sb = null;
+    area.innerHTML = "";
+    if (e.tipo === "ler") {
+      ins.innerHTML = "Que número está no ábaco?";
+      const st = new Soroban(e.n, { escala: .9 });
+      st.valor = e.v;
+      const tk = teclado(v => {
+        if (feito) return;
+        if (v === e.v) acertou();
+        else { dizer(`Não é ${v}. Conte de novo: a de cima vale 5, cada uma de baixo vale 1.`, "erro"); tk.sacudir(); tk.limpar(); sino(false); }
+      });
+      const c = caixaSoroban(st, false); c.style.marginBottom = "14px";
+      area.append(c, tk.el);
+      return;
+    }
+    if (e.tipo === "anzan") {
+      ins.innerHTML = "Vão piscar 3 números. Imagine as contas e digite a soma.";
+      const palco = el(`<div class="palco" style="min-height:300px"></div>`);
+      area.append(palco);
+      const soma = e.nums.reduce((a, b) => a + b, 0);
+      const pronto = (rotulo = "Começar") => {
+        palco.innerHTML = `<button class="btn pri grande">${rotulo}</button>`;
+        palco.firstElementChild.onclick = async () => {
+          dizer("");
+          if (!(await piscar(palco, e.nums, e.ms, true, 1))) return;
+          const tk = teclado(v => {
+            if (feito) return;
+            if (v === soma) { palco.innerHTML = `<div class="resultado ok"><div class="grande">${soma}</div><p class="expr">${expressao(e.nums)} = ${soma}</p></div>`; acertou(); }
+            else { dizer(`Era ${soma}: ${expressao(e.nums)}.`, "erro"); sino(false); pronto("Tentar de novo"); }
+          });
+          palco.innerHTML = ""; palco.append(tk.el);
+        };
+      };
+      pronto();
+    }
+  }
+  mostrar();
+  return box;
+}
+
+// ---------- treino encadeado (Zen e Time Attack) ----------
+function treinador(N, soSomas, op) {
+  const meu = sessao;
+  const sb = new Soroban(N.n, { vivo: true, rotulos: "digitos", escala: escalaViva(N.n) });
+  const box = el(`<div class="treino"><div class="alvo"><small></small><b>&nbsp;</b></div><div class="lugar"></div>
+    <div class="ferr">${op.dicas ? `<button class="btn" data-x="dica">💡 Dica</button><button class="btn" data-x="demo">▶ Mostrar como</button>` : ""}
+    <button class="btn ico" data-x="volta" aria-label="Voltar ao começo desta conta" title="Voltar ao começo desta conta">↺</button>${botaoOlho()}</div>
+    <ol class="passos" hidden></ol></div>`);
+  box.querySelector(".lugar").replaceWith(caixaSoroban(sb));
+  const alvo = box.querySelector(".alvo"), antes = alvo.querySelector("small"), conta = alvo.querySelector("b"), ol = box.querySelector(".passos");
+  let t = 0, atual = null, demo = false, travar = true;
+
+  function nova() {
+    let p = proxima(t, N, soSomas), aviso = "";
+    if (p.op === "zero") { t = 0; sb.valor = 0; p = proxima(0, N, soSomas); aviso = "Ábaco zerado: conta nova"; }
+    atual = p;
+    antes.textContent = aviso || (t ? `o ábaco mostra ${t}` : "comece do zero");
+    conta.textContent = `${sinal(p.op)} ${p.b}`;
+    ol.hidden = true;
+  }
+  sb.aoMudar = v => {
+    if (demo || travar || !atual || v !== atual.r) return;
+    travar = true; t = atual.r;
+    alvo.classList.add("ok"); sino(true);
+    op.aoAcertar?.();
+    setTimeout(() => {
+      if (meu !== sessao) return;
+      alvo.classList.remove("ok");
+      if (!op.parado?.()) { travar = false; nova(); }
+    }, op.pausa ?? 450);
+  };
+  box.querySelector(".ferr").addEventListener("click", async e => {
+    const x = e.target.closest("[data-x]")?.dataset.x;
+    if (!x || demo || travar || !atual) return;
+    if (x === "volta") sb.valor = t;
+    if (x === "dica") { ol.innerHTML = atual.passos.map(p => `<li class="visto">${p.t}</li>`).join(""); ol.hidden = false; }
+    if (x === "demo") { demo = true; if (await demonstrar(sb, t, atual.passos, ol)) demo = false; }
+  });
+  return {
+    el: box, sb,
+    aviso(texto) { conta.textContent = texto; antes.textContent = ""; },
+    comecar() { t = 0; sb.valor = 0; travar = false; sb.travado = false; nova(); },
+    parar() { travar = true; sb.travado = true; },
+  };
+}
+
+function chipsNiveis(lista, atual, aoEscolher, rotulo) {
+  const c = el(`<div class="chips" role="group"></div>`);
+  lista.forEach((N, k) => {
+    const b = el(`<button class="chip" aria-pressed="${k === atual}">${rotulo(N, k)}</button>`);
+    b.onclick = () => { c.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x === b)); aoEscolher(k); };
+    c.append(b);
+  });
+  requestAnimationFrame(() => c.children[atual]?.scrollIntoView({ block: "nearest", inline: "center" }));
+  return c;
+}
+
+// ---------- telas ----------
+const raiz = document.getElementById("app");
+const ICONE_VOLTAR = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>`;
+const iconeSom = () => dados.prefs.som
+  ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>`
+  : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>`;
+const topo = (titulo, voltar = "#/") => `<header class="topo">${voltar ? `<a href="${voltar}" aria-label="Voltar">${ICONE_VOLTAR}</a>` : "<span></span>"}
+  <h1>${titulo}</h1><button data-a="som" aria-label="Ligar ou desligar o som">${iconeSom()}</button></header>`;
+function tela(html) { raiz.innerHTML = html; window.scrollTo(0, 0); }
+const $ = s => raiz.querySelector(s);
+
+function telaInicio() {
+  const feitas = LICOES.filter((_, k) => dados.licoes[k + 1]).length;
+  const prox = LICOES.findIndex((_, k) => !dados.licoes[k + 1]);
+  const recordes = Object.values(dados.ta);
+  const A = dados.anzan;
+  tela(topo("", "") + `
+    <section class="heroi">
+      <div class="kanji">算盤</div>
+      <h2>Soroban</h2>
+      <p>O ábaco japonês. Aprenda os movimentos, treine no ábaco e, aos poucos, faça as contas de cabeça.</p>
+      <div id="hero"></div>
+      <p class="toque-aqui">Toque nas contas</p>
+    </section>
+    <a class="cartao" href="#/${prox < 0 ? "licoes" : "licao/" + (prox + 1)}">
+      <span class="selo">学</span>
+      <span class="txt"><b>Aprender</b>
+        <small>${prox < 0 ? "Todas as 10 lições feitas. Reveja quando quiser." : feitas ? `Continue: lição ${prox + 1}, ${LICOES[prox].titulo.toLowerCase()}` : "10 lições curtas, do zero ao cálculo mental"}</small>
+        <span class="barra"><i style="width:${feitas * 10}%"></i></span></span>
+    </a>
+    <div class="modos">
+      <a class="cartao" href="#/zen"><span class="selo tinta">禅</span><span class="txt"><b>Treino Zen</b><small>Sem relógio, com dicas. Contas encadeadas no ábaco.</small></span></a>
+      <a class="cartao" href="#/tempo"><span class="selo tinta">速</span><span class="txt"><b>Time Attack</b><small>${recordes.length ? `Seu melhor: ${Math.max(...recordes)} contas em 60 s` : "Quantas contas você faz em 60 segundos?"}</small></span></a>
+      <a class="cartao" href="#/anzan"><span class="selo tinta">暗</span><span class="txt"><b>Anzan</b><small>Os números piscam e você soma de cabeça. Nível ${A.nivel + 1} de ${ANZAN.length}.</small></span></a>
+      <a class="cartao" href="#/licoes"><span class="selo tinta">書</span><span class="txt"><b>Lista de lições</b><small>${feitas} de ${LICOES.length} feitas</small></span></a>
+      <a class="cartao" href="#/livre"><span class="selo tinta">珠</span><span class="txt"><b>Ábaco livre</b><small>Um soroban de 7 hastes para brincar</small></span></a>
+    </div>
+    <p class="rodape">Seu progresso fica salvo só neste aparelho.</p>`);
+  const sb = new Soroban(5, { vivo: true, escala: 1.05 });
+  sb.valor = new Date().getFullYear();
+  $("#hero").append(caixaSoroban(sb, false));
+}
+
+function telaLicoes() {
+  tela(topo("Lições") + `<p class="sub">Faça em ordem: cada uma usa o que veio antes. Leva poucos minutos cada.</p><div class="lista" id="lista"></div>`);
+  $("#lista").innerHTML = LICOES.map((L, k) => `<a class="cartao" href="#/licao/${k + 1}">
+    <span class="num ${dados.licoes[k + 1] ? "feito" : ""}">${dados.licoes[k + 1] ? "済" : k + 1}</span>
+    <span class="txt"><b>${L.titulo}</b><small>${L.resumo}</small></span></a>`).join("");
+}
+
+function telaLicao(k) {
+  const L = LICOES[k - 1];
+  if (!L) { location.hash = "#/licoes"; return; }
+  tela(topo(`Lição ${k} de ${LICOES.length}`, "#/licoes") + `<article class="licao"><h2>${L.titulo}</h2><div id="blocos"></div></article>`);
+  $("#blocos").append(...L.blocos.map(bloco));
+  const fim = () => { dados.licoes[k] = true; salvar(); };
+  fim.navegacao = el(k < LICOES.length
+    ? `<div class="ferr"><a class="btn" href="#/licoes">Lições</a><a class="btn pri" href="#/licao/${k + 1}">Próxima lição →</a></div>`
+    : `<div class="ferr"><a class="btn" href="#/zen">Treino Zen</a><a class="btn pri" href="#/anzan">Ir para o Anzan →</a></div>`);
+  $(".licao").append(montarExercicios(L.ex, fim));
+}
+
+function telaZen() {
+  const P = dados.prefs;
+  let acertos = 0;
+  tela(topo("Treino Zen") + `<p class="sub">Sem relógio, sem pressa. Faça cada conta no ábaco; quando o resultado aparece nas contas, vem a próxima.</p>
+    <div id="niveis"></div><p class="nivel-desc" id="desc"></p>
+    <label class="troca"><span>Só somas</span><input type="checkbox" id="soSomas"></label>
+    <div id="area"></div><p class="contador" id="cont"></p>`);
+  const desc = $("#desc"), area = $("#area"), cont = $("#cont");
+  $("#soSomas").checked = P.soSomas;
+  function iniciar() {
+    sessao++;
+    acertos = 0; cont.textContent = "Respire. Uma conta de cada vez.";
+    desc.textContent = NIVEIS[P.nivelZen].desc;
+    const tr = treinador(NIVEIS[P.nivelZen], P.soSomas, { dicas: true, aoAcertar() { acertos++; cont.textContent = `${acertos} ${acertos === 1 ? "conta feita" : "contas feitas"} nesta sessão`; } });
+    area.innerHTML = ""; area.append(tr.el); tr.comecar();
+  }
+  $("#niveis").replaceWith(chipsNiveis(NIVEIS, P.nivelZen, k => { P.nivelZen = k; salvar(); iniciar(); }, N => N.nome));
+  $("#soSomas").onchange = e => { P.soSomas = e.target.checked; salvar(); iniciar(); };
+  iniciar();
+}
+
+function telaTempo() {
+  const P = dados.prefs;
+  const chave = () => P.nivelTA + (P.soSomas ? "s" : "");
+  function config() {
+    tela(topo("Time Attack") + `<p class="sub">60 segundos. Faça as contas no ábaco, uma atrás da outra: quando o resultado aparece nas contas, já vem a próxima.</p>
+      <div id="niveis"></div><p class="nivel-desc" id="desc"></p>
+      <label class="troca"><span>Só somas</span><input type="checkbox" id="soSomas"></label>
+      <p class="recorde">Recorde neste nível: <b id="rec"></b></p>
+      <button class="btn pri larga grande" id="ir">Começar</button>`);
+    const mostra = () => { $("#desc").textContent = NIVEIS[P.nivelTA].desc; $("#rec").textContent = dados.ta[chave()] ?? "—"; };
+    $("#niveis").replaceWith(chipsNiveis(NIVEIS, P.nivelTA, k => { P.nivelTA = k; salvar(); mostra(); }, N => N.nome));
+    $("#soSomas").checked = P.soSomas;
+    $("#soSomas").onchange = e => { P.soSomas = e.target.checked; salvar(); mostra(); };
+    $("#ir").onclick = jogar;
+    mostra();
+  }
+  async function jogar() {
+    const meu = ++sessao;
+    let pts = 0, acabou = false;
+    tela(topo("Time Attack", "#/tempo") + `<div class="hud"><span id="seg">60,0</span><span><span id="pts">0</span> <small>contas</small></span></div>
+      <div class="tempo-barra"><i id="barra"></i></div><div id="area"></div>`);
+    const tr = treinador(NIVEIS[P.nivelTA], P.soSomas, { dicas: false, pausa: 160, parado: () => acabou,
+      aoAcertar() { pts++; $("#pts").textContent = pts; } });
+    $("#area").append(tr.el);
+    tr.sb.travado = true;
+    for (const n of ["3", "2", "1"]) { tr.aviso(n); await sleep(650); if (meu !== sessao) return; }
+    tr.comecar();
+    const t0 = performance.now(), TOTAL = 60000;
+    (function passo() {
+      if (meu !== sessao) return;
+      const resta = Math.max(0, TOTAL - (performance.now() - t0));
+      $("#seg").textContent = (resta / 1000).toFixed(1).replace(".", ",");
+      $("#barra").style.transform = `scaleX(${resta / TOTAL})`;
+      if (resta > 0) { requestAnimationFrame(passo); return; }
+      acabou = true; tr.parar(); tr.aviso("Tempo!"); sino(false);
+      setTimeout(() => { if (meu === sessao) resultado(pts); }, 900);
+    })();
+  }
+  function resultado(pts) {
+    const k = chave(), antes = dados.ta[k];
+    const recorde = pts > 0 && (antes === undefined || pts > antes);
+    if (recorde) { dados.ta[k] = pts; salvar(); }
+    tela(topo("Time Attack", "#/tempo") + `<div class="resultado">
+      ${recorde ? `<span class="medalha">Novo recorde!</span>` : ""}
+      <div class="grande">${pts}</div><p class="rotulo">${pts === 1 ? "conta" : "contas"} em 60 segundos · nível ${NIVEIS[P.nivelTA].nome}${P.soSomas ? ", só somas" : ""}</p>
+      ${pts ? `<p>Uma conta a cada <b>${(60 / pts).toFixed(1).replace(".", ",")} s</b>.</p>` : `<p>Dica: comece pelo nível Direto, ou treine primeiro no Zen.</p>`}
+      ${!recorde && antes !== undefined ? `<p class="sub">Seu recorde aqui: ${antes}</p>` : ""}
+      <div class="ferr"><a class="btn" href="#/tempo">Mudar nível</a><button class="btn pri" id="de-novo">De novo</button></div></div>`);
+    $("#de-novo").onclick = jogar;
+  }
+  config();
+}
+
+function telaAnzan() {
+  const A = dados.anzan, P = dados.prefs;
+  tela(topo("Anzan") + `<div id="cfg"><p class="sub">Os números piscam um de cada vez. Some de cabeça, imaginando as contas do ábaco, e digite o total.</p>
+      <div id="niveis"></div><p class="nivel-desc" id="desc"></p>
+      <label class="troca"><span>Mostrar o ábaco junto<small>Ajuda a formar a imagem na cabeça</small></span><input type="checkbox" id="abaco"></label>
+      <label class="troca"><span>Com subtração<small>Os números negativos aparecem em vermelho</small></span><input type="checkbox" id="sub"></label></div>
+    <div class="palco" id="palco"></div><p class="seguidos" id="seg"></p>`);
+  const palco = $("#palco"), cfg = $("#cfg"), seg = $("#seg");
+  const descreve = L => `${L.dig} ${L.dig > 1 ? "dígitos" : "dígito"} · ${L.qtd} números · ${(L.ms / 1000).toLocaleString("pt-BR")} s cada`;
+  let chips;
+  function montarChips() {
+    const novo = chipsNiveis(ANZAN, A.nivel, k => { A.nivel = k; A.seguidos = 0; A.erros = 0; salvar(); pronto(); }, (_, k) => k + 1);
+    (chips || $("#niveis")).replaceWith(novo); chips = novo;
+  }
+  $("#abaco").checked = P.abacoAnzan; $("#sub").checked = P.subAnzan;
+  $("#abaco").onchange = e => { P.abacoAnzan = e.target.checked; salvar(); };
+  $("#sub").onchange = e => { P.subAnzan = e.target.checked; salvar(); };
+
+  function pronto(aviso = "") {
+    cfg.hidden = false; seg.hidden = false;
+    $("#desc").textContent = `Nível ${A.nivel + 1}: ${descreve(ANZAN[A.nivel])}`;
+    seg.innerHTML = A.nivel < ANZAN.length - 1
+      ? `${[0, 1, 2].map(k => `<i class="${k < A.seguidos ? "cheio" : ""}"></i>`).join("")}<br>3 acertos seguidos sobem o nível`
+      : "Nível máximo. Isso já é nível de competição!";
+    palco.innerHTML = `<div>${aviso ? `<p class="medalha">${aviso}</p><br>` : ""}<button class="btn pri grande">Começar</button></div>`;
+    palco.querySelector("button").onclick = () => rodada(gerarAnzan(ANZAN[A.nivel], P.subAnzan), true);
+  }
+  async function rodada(nums, vale) {
+    const N = ANZAN[A.nivel];
+    cfg.hidden = true; seg.hidden = true;
+    if (!(await piscar(palco, nums, N.ms, P.abacoAnzan, N.dig))) return;
+    const soma = nums.reduce((a, b) => a + b, 0);
+    const tk = teclado(v => resposta(nums, soma, v, vale));
+    palco.innerHTML = ""; palco.append(tk.el);
+  }
+  function resposta(nums, soma, v, vale) {
+    const certo = v === soma;
+    sino(certo);
+    let aviso = "";
+    if (vale) {
+      if (certo) {
+        A.seguidos++; A.erros = 0;
+        if (A.seguidos >= 3 && A.nivel < ANZAN.length - 1) { A.nivel++; A.seguidos = 0; aviso = `Subiu para o nível ${A.nivel + 1}!`; }
+      } else {
+        A.seguidos = 0; A.erros++;
+        if (A.erros >= 2 && A.nivel > 0) { A.nivel--; A.erros = 0; aviso = `Voltou ao nível ${A.nivel + 1} para firmar a base`; }
+      }
+      A.melhor = Math.max(A.melhor, A.nivel);
+      salvar();
+      if (aviso) montarChips();
+    }
+    palco.innerHTML = `<div class="resultado ${certo ? "ok" : "erro"}">
+      <div class="grande">${certo ? soma : "Quase"}</div>
+      ${certo ? "" : `<p>Você disse <b>${v}</b>; era <b>${soma}</b>.</p>`}
+      <p class="expr">${expressao(nums)} = <b>${soma}</b></p>
+      <div class="ferr"><button class="btn" id="rever">Ver de novo</button><button class="btn pri" id="prox">Próximo</button></div></div>`;
+    $("#rever").onclick = () => rodada(nums, false);
+    $("#prox").onclick = () => pronto(aviso);
+  }
+  montarChips();
+  pronto();
+}
+
+function telaLivre() {
+  tela(topo("Ábaco livre") + `<p class="sub">Brinque à vontade. Experimente montar números e fazer contas com as regras das lições.</p>
+    <div class="valor-livre" id="valor">0</div><div id="lugar"></div>
+    <div class="ferr"><button class="btn" id="zerar">↺ Zerar</button>${botaoOlho()}</div>`);
+  const sb = new Soroban(7, { vivo: true, rotulos: "digitos", escala: 1.2 });
+  $("#lugar").replaceWith(caixaSoroban(sb));
+  const mostra = () => $("#valor").textContent = sb.valor.toLocaleString("pt-BR");
+  sb.aoMudar = mostra;
+  $("#zerar").onclick = () => { sb.valor = 0; clique(); mostra(); };
+}
+
+// botões que valem em qualquer tela
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-a]");
+  if (!b) return;
+  if (b.dataset.a === "som") { dados.prefs.som = !dados.prefs.som; salvar(); b.innerHTML = iconeSom(); if (dados.prefs.som) clique(); }
+  if (b.dataset.a === "olho") {
+    dados.prefs.numeros = !dados.prefs.numeros; salvar();
+    document.querySelectorAll("[data-a=olho]").forEach(x => x.setAttribute("aria-pressed", dados.prefs.numeros));
+    document.querySelectorAll(".sb-caixa[data-num]").forEach(c => c.classList.toggle("sem-numeros", !dados.prefs.numeros));
+  }
+});
+
+function navegar() {
+  sessao++;
+  const [rota, arg] = location.hash.replace(/^#\/?/, "").split("/");
+  ({ licoes: telaLicoes, licao: () => telaLicao(Number(arg)), zen: telaZen, tempo: telaTempo, anzan: telaAnzan, livre: telaLivre }[rota] || telaInicio)();
+}
+window.addEventListener("hashchange", navegar);
+navegar();
+</script>
+</body>
+</html>
