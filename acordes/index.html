@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#15131c">
+<title>Acordes no Piano</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.5/build/cjs/vexflow-bravura.js"></script>
+<style>
+  :root {
+    --bg: #15131c; --painel: #221f2e; --linha: #363047; --texto: #f6f1e7; --apagado: #a9a1b9;
+    --acento: #f2c14e; --acento-tx: #2b1d00; --ok: #4ade80; --erro: #fb7185; --papel: #fbf6ea;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f4eee2; --painel: #ffffff; --linha: #e3d8c3; --texto: #231d14; --apagado: #7a6e5c;
+      --acento: #b7791f; --acento-tx: #ffffff; --ok: #16a34a; --erro: #e11d48; color-scheme: light; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--texto);
+    font: 600 16px/1.4 "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  /* ---------- início ---------- */
+  .tela { min-height: 100%; display: flex; justify-content: center;
+    padding: max(20px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom)); }
+  .cartao { width: 100%; max-width: 420px; }
+  .voltar { display: inline-block; margin-bottom: 10px; color: var(--apagado); text-decoration: none; }
+  h1 { font-size: 2.5rem; line-height: 1.05; margin: 0 0 6px; }
+  .sub { color: var(--apagado); margin: 0 0 18px; font-weight: 500; }
+  .modo { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 16px; margin-bottom: 12px;
+    background: var(--painel); border: 2px solid var(--linha); border-radius: 18px; box-shadow: 0 4px 0 var(--linha); }
+  .modo:active { transform: translateY(3px); box-shadow: none; }
+  .modo .ic { font-size: 2.2rem; line-height: 1; width: 48px; text-align: center; flex: none; }
+  .modo b { display: block; font-size: 1.25rem; }
+  .modo small { display: block; color: var(--apagado); font-weight: 500; font-size: .95rem; }
+  .modo .rec { color: var(--acento); font-size: .85rem; }
+
+  .ajustes { margin-top: 20px; background: var(--painel); border: 1px solid var(--linha); border-radius: 18px; padding: 6px 16px; }
+  .ajustes h2 { font-size: 1rem; color: var(--apagado); margin: 10px 0 4px; font-weight: 600; }
+  .linha { padding: 10px 0; border-top: 1px solid var(--linha); }
+  .linha:first-of-type { border-top: 0; }
+  .rotulo { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .rotulo small { display: block; color: var(--apagado); font-weight: 500; font-size: .88rem; }
+  .seg { display: flex; gap: 6px; margin-top: 8px; }
+  .seg button { flex: 1; padding: 10px 0; border-radius: 12px; border: 1px solid var(--linha); background: transparent; }
+  .seg button[aria-pressed="true"] { background: var(--acento); color: var(--acento-tx); border-color: var(--acento); }
+  .desc-nivel { color: var(--apagado); font-weight: 500; font-size: .9rem; margin-top: 6px; min-height: 2.6em; }
+  .chave { flex: none; width: 54px; height: 32px; border-radius: 999px; border: 0; background: var(--linha); position: relative; transition: background .15s; }
+  .chave::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  .chave[aria-checked="true"] { background: var(--acento); }
+  .chave[aria-checked="true"]::after { transform: translateX(22px); }
+
+  /* ---------- jogo ---------- */
+  .jogo { min-height: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px;
+    padding: max(12px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom)); }
+  .hud { width: 100%; max-width: 560px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .hud button { background: var(--painel); border: 1px solid var(--linha); border-radius: 999px; padding: 6px 12px; min-width: 42px; }
+  .placar { display: flex; gap: 14px; color: var(--apagado); }
+  .placar b { color: var(--texto); }
+  .area { width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
+  .papel { width: 100%; max-width: 420px; background: var(--papel); border-radius: 18px; padding: 4px 0;
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--papel) 55%, #000); color: #1b1712; }
+  .papel svg { display: block; margin: 0 auto; }
+  .papel .falha { padding: 30px 16px; text-align: center; color: #6b5a3c; font-weight: 500; }
+  .pergunta { display: flex; align-items: center; gap: 10px; font-size: 1.2rem; }
+  .ouvir { background: var(--painel); border: 1px solid var(--linha); border-radius: 999px; padding: 6px 12px; font-size: .95rem; }
+
+  .opcoes { width: 100%; max-width: 420px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .op { padding: 10px 6px; border-radius: 16px; background: var(--painel); border: 2px solid var(--linha);
+    box-shadow: 0 4px 0 var(--linha); display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 68px; justify-content: center; }
+  .op b { font-size: 1.6rem; line-height: 1.05; }
+  .op small { color: var(--apagado); font-weight: 500; font-size: .82rem; line-height: 1.15; }
+  .op:not(:disabled):active { transform: translateY(3px); box-shadow: none; }
+  .op:disabled { cursor: default; }
+  .op.certa { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 20%, var(--painel)); box-shadow: 0 4px 0 color-mix(in srgb, var(--ok) 50%, #000); }
+  .op.errada { border-color: var(--erro); background: color-mix(in srgb, var(--erro) 20%, var(--painel)); box-shadow: 0 4px 0 color-mix(in srgb, var(--erro) 50%, #000); }
+  .op.apaga { opacity: .45; }
+
+  .retorno { min-height: 2.9em; text-align: center; font-size: 1.05rem; max-width: 420px; }
+  .retorno.ok { color: var(--ok); } .retorno.erro { color: var(--erro); }
+  .retorno small { display: block; color: var(--apagado); font-weight: 500; font-size: .92rem; }
+
+  .btn { display: block; width: 100%; max-width: 420px; padding: 14px; font-size: 1.1rem; font-weight: 700;
+    background: var(--acento); color: var(--acento-tx); border: 0; border-radius: 14px;
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--acento) 55%, #000); }
+  .btn.sec { background: var(--painel); color: var(--texto); box-shadow: 0 4px 0 var(--linha); border: 1px solid var(--linha); }
+  .btn:active { transform: translateY(3px); box-shadow: none; }
+  .btn:disabled { opacity: .45; cursor: default; transform: none; }
+  .botoes { display: flex; gap: 10px; width: 100%; max-width: 420px; }
+  .botoes .btn { flex: 1; }
+
+  /* modo tocar */
+  .alvo { text-align: center; margin-top: 10px; }
+  .alvo b { display: block; font-size: 4rem; line-height: 1; }
+  .alvo small { display: block; color: var(--apagado); font-weight: 500; font-size: 1.05rem; margin-top: 4px; }
+  .dica { color: var(--apagado); font-weight: 500; font-size: .95rem; text-align: center; }
+
+  .piano { position: relative; width: 100%; max-width: 560px; height: clamp(150px, 42vw, 210px); margin-top: 6px;
+    border-top: 6px solid #3a2a1c; border-radius: 6px 6px 10px 10px; background: #3a2a1c; }
+  .tecla { position: absolute; top: 0; padding: 0; border: 0; display: flex; align-items: flex-end; justify-content: center; }
+  .tecla.branca { height: 100%; background: #fbf8f1; border: 1px solid #b9ad97; border-top: 0; border-radius: 0 0 7px 7px;
+    color: #8a7d68; font-size: .78rem; padding-bottom: 6px; z-index: 1; }
+  .tecla.preta { height: 61%; background: linear-gradient(#2a2630, #121016); border-radius: 0 0 5px 5px; z-index: 2;
+    box-shadow: inset 0 -4px 0 #000; color: #ddd; font-size: .7rem; padding-bottom: 6px; }
+  .tecla.branca.sel { background: var(--acento); color: var(--acento-tx); }
+  .tecla.preta.sel { background: color-mix(in srgb, var(--acento) 85%, #000); }
+  .tecla.ok { background: #4ade80 !important; color: #053b1a; }
+  .tecla.erro { background: #fb7185 !important; color: #4c0519; }
+  .tecla.falta::before { content: ""; position: absolute; left: 50%; bottom: 24%; width: 46%; aspect-ratio: 1; transform: translateX(-50%);
+    border-radius: 50%; border: 3px dashed #d97706; background: color-mix(in srgb, #fbbf24 35%, transparent); }
+  .tecla.preta.falta::before { bottom: 18%; width: 60%; }
+  .legenda { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; color: var(--apagado); font-weight: 500; font-size: .85rem; }
+  .legenda i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; }
+</style>
+</head>
+<body>
+
+<div class="tela" id="telaInicio">
+  <div class="cartao">
+    <a class="voltar" href="../">← apps1</a>
+    <h1>Acordes no Piano</h1>
+    <p class="sub">Aprenda a reconhecer acordes na partitura e a montá-los no teclado.</p>
+
+    <button class="modo" id="irLer">
+      <span class="ic">📖</span>
+      <span><b>Ler</b><small>Aparece um acorde na partitura: diga qual é.</small><span class="rec" id="recLer"></span></span>
+    </button>
+    <button class="modo" id="irTocar">
+      <span class="ic">🎹</span>
+      <span><b>Tocar</b><small>Aparece o nome do acorde: toque as teclas no piano.</small><span class="rec" id="recTocar"></span></span>
+    </button>
+
+    <div class="ajustes">
+      <div class="linha">
+        <div class="rotulo"><span>Nível</span></div>
+        <div class="seg" id="segNivel"></div>
+        <div class="desc-nivel" id="descNivel"></div>
+      </div>
+      <div class="linha">
+        <div class="rotulo"><span>Clave <small>só no modo Ler</small></span></div>
+        <div class="seg" id="segClave"></div>
+      </div>
+      <div class="linha">
+        <div class="rotulo">
+          <span>Inversões <small>a nota de baixo nem sempre é a que dá nome ao acorde (modo Ler)</small></span>
+          <button class="chave" id="chInv" role="switch" aria-label="Inversões"></button>
+        </div>
+      </div>
+      <div class="linha">
+        <div class="rotulo">
+          <span>Nomes nas teclas <small>mostra C, D, E… no piano (modo Tocar)</small></span>
+          <button class="chave" id="chNomes" role="switch" aria-label="Nomes nas teclas"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="jogo" id="jogo" hidden>
+  <div class="hud">
+    <button id="sair" aria-label="Voltar ao menu">✕</button>
+    <div class="placar"><span>✓ <b id="acertos">0</b> de <b id="total">0</b></span><span>🔥 <b id="seq">0</b></span></div>
+  </div>
+
+  <!-- modo ler -->
+  <div class="area" id="areaLer" hidden>
+    <div class="papel" id="pauta"></div>
+    <div class="pergunta"><span>Que acorde é este?</span><button class="ouvir" id="ouvirLer">🔊 Ouvir</button></div>
+    <div class="opcoes" id="opcoes"></div>
+    <div class="retorno" id="retornoLer"></div>
+    <button class="btn" id="proxLer" hidden>Próximo →</button>
+  </div>
+
+  <!-- modo tocar -->
+  <div class="area" id="areaTocar" hidden>
+    <div class="alvo"><b id="alvoCifra"></b><small id="alvoNome"></small></div>
+    <div class="dica" id="dicaTocar">Toque as notas do acorde (em qualquer ordem ou altura) e confira.</div>
+    <div class="piano" id="piano"></div>
+    <div class="legenda" id="legenda" hidden>
+      <span><i style="background:#4ade80"></i>certa</span>
+      <span><i style="background:#fb7185"></i>não é do acorde</span>
+      <span><i style="border:2px dashed #d97706"></i>faltou</span>
+    </div>
+    <div class="retorno" id="retornoTocar"></div>
+    <div class="botoes" id="botoesTocar">
+      <button class="btn sec" id="limpar">Limpar</button>
+      <button class="btn" id="conferir" disabled>Conferir</button>
+    </div>
+    <button class="btn" id="proxTocar" hidden>Próximo →</button>
+  </div>
+</div>
+
+<script>
+// ================= teoria =================
+// Uma nota escrita = letra (0 = C … 6 = B) + acidente (-1 = bemol, +1 = sustenido).
+// Montar o acorde pelas letras (terça = 2 letras acima, quinta = 4…) garante a grafia certa:
+// Db7 sai Db F Ab Cb, e não Db F G# B.
+const LETRAS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+const NAT = [0, 2, 4, 5, 7, 9, 11];
+const PT = ['Dó', 'Ré', 'Mi', 'Fá', 'Sol', 'Lá', 'Si'];
+const SIMB = { '-2': '𝄫', '-1': '♭', '0': '', '1': '♯', '2': '𝄪' };
+const PT_ACID = { '-1': ' bemol', '0': '', '1': ' sustenido' };
+const VF_ACID = { '-2': 'bb', '-1': 'b', '1': '#', '2': '##' };
+
+const R_MAIOR = 'C Db D Eb E F F# G Ab A Bb B';
+const R_MENOR = 'C C# D Eb E F F# G G# A Bb B';
+// iv: [quantas letras acima da fundamental, quantos semitons acima]
+const TIPOS = [
+  { id: 'M',   cifra: '',   nome: 'maior',            iv: [[0, 0], [2, 4], [4, 7]],          raizes: R_MAIOR, nivel: 1 },
+  { id: 'm',   cifra: 'm',  nome: 'menor',            iv: [[0, 0], [2, 3], [4, 7]],          raizes: R_MENOR, nivel: 1 },
+  { id: 'dim', cifra: '°',  nome: 'diminuto',         iv: [[0, 0], [2, 3], [4, 6]],          raizes: 'C C# D D# E F F# G G# A A# B', nivel: 3 },
+  { id: 'aum', cifra: '+',  nome: 'aumentado',        iv: [[0, 0], [2, 4], [4, 8]],          raizes: 'C Db D Eb E F Gb G Ab A Bb B', nivel: 3 },
+  { id: '7',   cifra: '7',  nome: 'com sétima',       iv: [[0, 0], [2, 4], [4, 7], [6, 10]], raizes: R_MAIOR, nivel: 4 },
+  { id: '7M',  cifra: '7M', nome: 'com sétima maior', iv: [[0, 0], [2, 4], [4, 7], [6, 11]], raizes: R_MAIOR, nivel: 4 },
+  { id: 'm7',  cifra: 'm7', nome: 'menor com sétima', iv: [[0, 0], [2, 3], [4, 7], [6, 10]], raizes: R_MENOR, nivel: 4 },
+];
+const NIVEIS = [
+  'Maiores e menores com a nota principal numa tecla branca (C, Dm, G, Am…).',
+  'Maiores e menores em todos os tons, com sustenidos e bemóis (D♭, F♯m…).',
+  'Tudo do nível 2 + diminutos (C°) e aumentados (C+).',
+  'Tudo do nível 3 + acordes de sétima (C7, C7M, Cm7).',
+];
+const ORD = ['1ª', '2ª', '3ª'];
+
+const nomeNota = n => LETRAS[n.l] + SIMB[n.a];
+const nomeNotaPT = n => PT[n.l] + (n.a === 1 ? '♯' : n.a === -1 ? '♭' : '');
+const pc = s => ((s % 12) + 12) % 12;
+
+function lerRaiz(txt) {
+  return { l: LETRAS.indexOf(txt[0]), a: txt[1] === '#' ? 1 : txt[1] === 'b' ? -1 : 0 };
+}
+
+function montaAcorde(raiz, tipo) {
+  const base = NAT[raiz.l] + raiz.a;
+  // step = posição em letras a partir do C (7 = C da oitava de cima); semi = semitons a partir do C
+  const notas = tipo.iv.map(([d, s]) => {
+    const step = raiz.l + d, semi = base + s;
+    const l = step % 7, a = semi - (NAT[l] + 12 * Math.floor(step / 7));
+    return { l, a, step, semi };
+  });
+  return {
+    raiz, tipo, notas,
+    cifra: nomeNota(raiz) + tipo.cifra,
+    nome: PT[raiz.l] + PT_ACID[raiz.a] + ' ' + tipo.nome,
+    pcs: notas.map(n => pc(n.semi)),
+    chavePcs: notas.map(n => pc(n.semi)).sort((x, y) => x - y).join(','),
+  };
+}
+
+// todos os acordes do nível, sem os que pediriam dobrado sustenido/bemol (B+, por exemplo)
+function acordesDoNivel(nivel) {
+  const lista = [];
+  for (const tipo of TIPOS) {
+    if (tipo.nivel > Math.max(nivel, 1)) continue;
+    for (const r of tipo.raizes.split(' ')) {
+      const raiz = lerRaiz(r);
+      if (nivel === 1 && raiz.a !== 0) continue;
+      const ac = montaAcorde(raiz, tipo);
+      if (ac.notas.some(n => Math.abs(n.a) > 1)) continue;
+      lista.push(ac);
+    }
+  }
+  return lista;
+}
+
+// disposição na pauta: inverte (sobe as k notas de baixo uma oitava) e escolhe a oitava que deixa
+// o acorde mais perto do meio da pauta (B4 na clave de sol, D3 na de fá)
+function dispoe(ac, inversao, clave) {
+  const ns = ac.notas.map((n, i) => i < inversao ? { ...n, step: n.step + 7, semi: n.semi + 12 } : { ...n });
+  ns.sort((x, y) => x.step - y.step);
+  const centro = clave === 'bass' ? 3 * 7 + 1 : 4 * 7 + 6;
+  const media = ns.reduce((s, n) => s + n.step, 0) / ns.length;
+  const oit = Math.round((centro - media) / 7);
+  return ns.map(n => {
+    const step = n.step + 7 * oit;
+    return { ...n, step, oit: Math.floor(step / 7), midi: 12 * (oit + 1) + n.semi };
+  });
+}
+
+// ================= som =================
+let audio = null;
+function preparaAudio() {
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } }
+  if (audio.state === 'suspended') audio.resume();
+}
+function tocaNota(midi, atraso = 0, vol = 0.16) {
+  if (!audio) return;
+  const f = 440 * Math.pow(2, (midi - 69) / 12), t = audio.currentTime + 0.02 + atraso, dur = 1.6;
+  const g = audio.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(vol * 0.35, t + 0.35);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  g.connect(audio.destination);
+  [[1, 1], [2, 0.45], [3, 0.18], [4, 0.1], [5, 0.04]].forEach(([m, v]) => {
+    const o = audio.createOscillator(), gh = audio.createGain();
+    o.frequency.value = f * m;
+    gh.gain.value = v;
+    o.connect(gh).connect(g);
+    o.start(t); o.stop(t + dur + 0.05);
+  });
+}
+function tocaAcorde(midis) {
+  preparaAudio();
+  midis.forEach((m, i) => tocaNota(m, i * 0.035, 0.11));
+}
+function bip(certo) {
+  if (!audio) return;
+  const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(certo ? 880 : 220, t);
+  o.frequency.exponentialRampToValueAtTime(certo ? 1320 : 150, t + 0.15);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.08, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + 0.22);
+}
+
+// ================= estado e ajustes =================
+const $ = id => document.getElementById(id);
+const le = (k, pad) => { try { const v = localStorage.getItem(k); return v === null ? pad : JSON.parse(v); } catch { return pad; } };
+const grava = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+const cfg = Object.assign({ nivel: 1, clave: 'sol', inversoes: false, nomes: false }, le('acordes:cfg', {}));
+let jogo = null;       // { modo, acertos, total, seq, acorde, ... }
+let timer = null;
+
+function desenhaAjustes() {
+  $('segNivel').innerHTML = [1, 2, 3, 4].map(n => `<button data-v="${n}" aria-pressed="${cfg.nivel === n}">${n}</button>`).join('');
+  $('descNivel').textContent = NIVEIS[cfg.nivel - 1];
+  $('segClave').innerHTML = [['sol', 'Sol 𝄞'], ['fa', 'Fá 𝄢'], ['ambas', 'As duas']]
+    .map(([v, t]) => `<button data-v="${v}" aria-pressed="${cfg.clave === v}">${t}</button>`).join('');
+  $('chInv').setAttribute('aria-checked', cfg.inversoes);
+  $('chNomes').setAttribute('aria-checked', cfg.nomes);
+  const rl = le('acordes:rec:ler', 0), rt = le('acordes:rec:tocar', 0);
+  $('recLer').textContent = rl ? `Maior sequência: ${rl} 🔥` : '';
+  $('recTocar').textContent = rt ? `Maior sequência: ${rt} 🔥` : '';
+}
+$('segNivel').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; cfg.nivel = +b.dataset.v; grava('acordes:cfg', cfg); desenhaAjustes(); };
+$('segClave').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; cfg.clave = b.dataset.v; grava('acordes:cfg', cfg); desenhaAjustes(); };
+$('chInv').onclick = () => { cfg.inversoes = !cfg.inversoes; grava('acordes:cfg', cfg); desenhaAjustes(); };
+$('chNomes').onclick = () => { cfg.nomes = !cfg.nomes; grava('acordes:cfg', cfg); desenhaAjustes(); };
+
+function comeca(modo) {
+  preparaAudio();
+  jogo = { modo, acertos: 0, total: 0, seq: 0, pool: acordesDoNivel(cfg.nivel), ultimo: null };
+  $('telaInicio').hidden = true;
+  $('jogo').hidden = false;
+  $('areaLer').hidden = modo !== 'ler';
+  $('areaTocar').hidden = modo !== 'tocar';
+  if (modo === 'tocar') montaPiano();
+  rodada();
+}
+
+function menu() {
+  clearTimeout(timer);
+  jogo = null;
+  $('jogo').hidden = true;
+  $('telaInicio').hidden = false;
+  desenhaAjustes();
+  window.scrollTo(0, 0);
+}
+
+function sorteia() {
+  const p = jogo.pool.filter(a => a.cifra !== jogo.ultimo);
+  const ac = p[Math.floor(Math.random() * p.length)];
+  jogo.ultimo = ac.cifra;
+  return ac;
+}
+
+function placar() {
+  $('acertos').textContent = jogo.acertos;
+  $('total').textContent = jogo.total;
+  $('seq').textContent = jogo.seq;
+}
+
+function marca(certo) {
+  jogo.total++;
+  if (certo) {
+    jogo.acertos++; jogo.seq++;
+    const k = 'acordes:rec:' + jogo.modo;
+    if (jogo.seq > le(k, 0)) grava(k, jogo.seq);
+  } else {
+    jogo.seq = 0;
+    if (navigator.vibrate) navigator.vibrate(120);
+  }
+  bip(certo);
+  placar();
+}
+
+function rodada() {
+  clearTimeout(timer);
+  placar();
+  jogo.acorde = sorteia();
+  jogo.respondeu = false;
+  if (jogo.modo === 'ler') rodadaLer(); else rodadaTocar();
+}
+
+const listaNotas = ac => ac.notas.map(nomeNota).join(' · ');
+const listaNotasPT = ac => ac.notas.map(nomeNotaPT).join(', ');
+
+// ================= modo Ler =================
+function semelhanca(a, b) {
+  const comuns = b.pcs.filter(p => a.pcs.includes(p)).length;
+  const mesmaRaiz = a.raiz.l === b.raiz.l && a.raiz.a === b.raiz.a;
+  return comuns * 1.5 + (mesmaRaiz ? 2 : 0) + (a.raiz.l === b.raiz.l ? 1 : 0) + (a.tipo === b.tipo ? 1 : 0) + Math.random() * 3;
+}
+
+// 5 alternativas erradas parecidas com a certa (mesma fundamental, notas em comum…),
+// nunca um acorde com exatamente as mesmas teclas que o certo
+function alternativas(ac) {
+  const vistos = new Set([ac.chavePcs]);
+  const erradas = [];
+  const cands = jogo.pool.filter(c => c !== ac).map(c => ({ c, s: semelhanca(ac, c) })).sort((x, y) => y.s - x.s);
+  for (const { c } of cands) {
+    if (vistos.has(c.chavePcs)) continue;
+    vistos.add(c.chavePcs);
+    erradas.push(c);
+    if (erradas.length === 5) break;
+  }
+  const todas = [ac, ...erradas];
+  for (let i = todas.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [todas[i], todas[j]] = [todas[j], todas[i]]; }
+  return todas;
+}
+
+function rodadaLer() {
+  const ac = jogo.acorde;
+  const n = ac.notas.length;
+  jogo.inversao = cfg.inversoes ? Math.floor(Math.random() * n) : 0;
+  jogo.clave = cfg.clave === 'fa' ? 'bass' : cfg.clave === 'sol' ? 'treble' : (Math.random() < 0.5 ? 'treble' : 'bass');
+  jogo.voz = dispoe(ac, jogo.inversao, jogo.clave);
+  desenhaPauta(jogo.voz, jogo.clave);
+  jogo.opcoes = alternativas(ac);
+  $('opcoes').innerHTML = jogo.opcoes.map((o, i) =>
+    `<button class="op" data-i="${i}"><b>${o.cifra}</b><small>${o.nome}</small></button>`).join('');
+  $('retornoLer').textContent = '';
+  $('retornoLer').className = 'retorno';
+  $('proxLer').hidden = true;
+}
+
+function respondeLer(i) {
+  if (!jogo || jogo.respondeu) return;
+  jogo.respondeu = true;
+  const ac = jogo.acorde, escolhido = jogo.opcoes[i], certo = escolhido === ac;
+  const botoes = [...$('opcoes').children];
+  botoes.forEach((b, k) => {
+    b.disabled = true;
+    if (jogo.opcoes[k] === ac) b.classList.add('certa');
+    else if (k === i) b.classList.add('errada');
+    else b.classList.add('apaga');
+  });
+  marca(certo);
+  tocaAcorde(jogo.voz.map(n => n.midi));
+  const inv = jogo.inversao ? `${ORD[jogo.inversao - 1]} inversão: ${nomeNota(jogo.voz[0])} no baixo` : 'posição fundamental';
+  const r = $('retornoLer');
+  if (certo) {
+    r.className = 'retorno ok';
+    r.innerHTML = `Isso! <small>${listaNotas(ac)} · ${inv}</small>`;
+    timer = setTimeout(() => jogo && rodada(), 1300);
+  } else {
+    r.className = 'retorno erro';
+    r.innerHTML = `Era ${ac.cifra} (${ac.nome}) <small>${listaNotas(ac)} · ${inv}</small>`;
+    $('proxLer').hidden = false;
+  }
+}
+
+$('opcoes').onclick = ev => { const b = ev.target.closest('.op'); if (b) respondeLer(+b.dataset.i); };
+$('proxLer').onclick = () => jogo && rodada();
+$('ouvirLer').onclick = () => jogo && tocaAcorde(jogo.voz.map(n => n.midi));
+
+function desenhaPauta(voz, clave) {
+  const el = $('pauta');
+  el.innerHTML = '';
+  if (!window.Vex || !Vex.Flow) {
+    el.innerHTML = '<div class="falha">Não deu para carregar a partitura. Confira a internet e recarregue a página.</div>';
+    return;
+  }
+  const VF = Vex.Flow;
+  const largura = el.clientWidth || 360;
+  const esc = largura < 380 ? 1.45 : 1.6;
+  const lw = largura / esc, lh = 128;
+  const r = new VF.Renderer(el, VF.Renderer.Backends.SVG);
+  r.resize(largura, Math.round(lh * esc));
+  const ctx = r.getContext();
+  ctx.scale(esc, esc);
+  const pauta = new VF.Stave(10, 4, lw - 20);
+  pauta.addClef(clave).setContext(ctx).draw();
+  const nota = new VF.StaveNote({
+    clef: clave, duration: 'w', align_center: true,
+    keys: voz.map(n => `${LETRAS[n.l].toLowerCase()}/${n.oit}`),
+  });
+  voz.forEach((n, i) => { if (n.a) nota.addModifier(new VF.Accidental(VF_ACID[n.a]), i); });
+  VF.Formatter.FormatAndDraw(ctx, pauta, [nota]);
+}
+
+// ================= modo Tocar =================
+const INI = 60, FIM = 83; // duas oitavas, de C4 a B5
+const teclas = [];        // { midi, el, preta }
+
+function montaPiano() {
+  const piano = $('piano');
+  piano.innerHTML = '';
+  teclas.length = 0;
+  const brancas = [];
+  for (let m = INI; m <= FIM; m++) if (NAT.includes(pc(m))) brancas.push(m);
+  const w = 100 / brancas.length;
+  for (let m = INI; m <= FIM; m++) {
+    const b = document.createElement('button');
+    const preta = !NAT.includes(pc(m));
+    b.className = 'tecla ' + (preta ? 'preta' : 'branca');
+    if (preta) {
+      const antes = brancas.indexOf(m - 1);
+      b.style.left = `${(antes + 1) * w - w * 0.31}%`;
+      b.style.width = `${w * 0.62}%`;
+    } else {
+      const i = brancas.indexOf(m);
+      b.style.left = `${i * w}%`;
+      b.style.width = `${w}%`;
+      const l = NAT.indexOf(pc(m));
+      if (cfg.nomes || l === 0) b.textContent = LETRAS[l];
+    }
+    b.setAttribute('aria-label', preta ? `${LETRAS[NAT.indexOf(pc(m - 1))]}♯` : LETRAS[NAT.indexOf(pc(m))]);
+    b.onclick = () => aperta(m);
+    piano.appendChild(b);
+    teclas.push({ midi: m, el: b, preta });
+  }
+}
+
+function rodadaTocar() {
+  const ac = jogo.acorde;
+  $('alvoCifra').textContent = ac.cifra;
+  $('alvoNome').textContent = ac.nome;
+  jogo.sel = new Set();
+  teclas.forEach(t => t.el.className = 'tecla ' + (t.preta ? 'preta' : 'branca'));
+  $('retornoTocar').textContent = '';
+  $('retornoTocar').className = 'retorno';
+  $('legenda').hidden = true;
+  $('dicaTocar').hidden = false;
+  $('botoesTocar').hidden = false;
+  $('conferir').disabled = true;
+  $('proxTocar').hidden = true;
+}
+
+function aperta(m) {
+  if (!jogo || jogo.respondeu) return;
+  preparaAudio();
+  const t = teclas.find(t => t.midi === m);
+  if (jogo.sel.has(m)) { jogo.sel.delete(m); t.el.classList.remove('sel'); }
+  else { jogo.sel.add(m); t.el.classList.add('sel'); tocaNota(m); }
+  $('conferir').disabled = jogo.sel.size === 0;
+}
+
+function limpa() {
+  if (!jogo || jogo.respondeu) return;
+  jogo.sel.clear();
+  teclas.forEach(t => t.el.classList.remove('sel'));
+  $('conferir').disabled = true;
+}
+
+// vale qualquer ordem, oitava ou inversão: o que conta é o conjunto de teclas (C, E, G…)
+function confere() {
+  if (!jogo || jogo.respondeu || !jogo.sel.size) return;
+  jogo.respondeu = true;
+  const ac = jogo.acorde;
+  const selPcs = new Set([...jogo.sel].map(pc));
+  const sobrou = [...jogo.sel].filter(m => !ac.pcs.includes(pc(m)));
+  const faltou = ac.notas.filter(n => !selPcs.has(pc(n.semi)));
+  const certo = !sobrou.length && !faltou.length;
+  // as que faltaram aparecem tracejadas, a partir da fundamental na primeira oitava
+  const raizMidi = INI + pc(ac.notas[0].semi);
+  const faltaMidis = faltou.map(n => raizMidi + (n.semi - ac.notas[0].semi));
+  teclas.forEach(t => {
+    t.el.classList.remove('sel');
+    if (jogo.sel.has(t.midi)) t.el.classList.add(ac.pcs.includes(pc(t.midi)) ? 'ok' : 'erro');
+    else if (faltaMidis.includes(t.midi)) t.el.classList.add('falta');
+  });
+  marca(certo);
+  const r = $('retornoTocar');
+  $('dicaTocar').hidden = true;
+  $('botoesTocar').hidden = true;
+  if (certo) {
+    r.className = 'retorno ok';
+    r.innerHTML = `Isso! <small>${listaNotas(ac)} (${listaNotasPT(ac)})</small>`;
+    tocaAcorde([...jogo.sel].sort((a, b) => a - b));
+    timer = setTimeout(() => jogo && rodada(), 1500);
+  } else {
+    // tecla fora do acorde: branca pelo nome, preta como sustenido da branca à esquerda
+    const nomeTecla = m => NAT.includes(pc(m)) ? LETRAS[NAT.indexOf(pc(m))] : LETRAS[NAT.indexOf(pc(m - 1))] + '♯';
+    const partes = [];
+    if (faltou.length) partes.push('faltou ' + faltou.map(nomeNota).join(', '));
+    if (sobrou.length) partes.push('sobrou ' + [...new Set(sobrou.map(nomeTecla))].join(', '));
+    r.className = 'retorno erro';
+    r.innerHTML = `Quase: ${partes.join(' · ')} <small>${ac.cifra} = ${listaNotas(ac)} (${listaNotasPT(ac)})</small>`;
+    $('legenda').hidden = false;
+    $('proxTocar').hidden = false;
+    tocaAcorde(ac.notas.map(n => raizMidi + (n.semi - ac.notas[0].semi)));
+  }
+}
+
+$('limpar').onclick = limpa;
+$('conferir').onclick = confere;
+$('proxTocar').onclick = () => jogo && rodada();
+
+// ================= geral =================
+$('irLer').onclick = () => comeca('ler');
+$('irTocar').onclick = () => comeca('tocar');
+$('sair').onclick = menu;
+
+document.addEventListener('keydown', ev => {
+  if (!jogo || ev.repeat) return;
+  if (ev.key === 'Escape') return menu();
+  if (jogo.modo === 'ler') {
+    if (/^[1-6]$/.test(ev.key)) respondeLer(+ev.key - 1);
+    else if ((ev.key === 'Enter' || ev.key === ' ') && !$('proxLer').hidden) { ev.preventDefault(); rodada(); }
+  } else {
+    if (ev.key === 'Enter') { ev.preventDefault(); if (!$('proxTocar').hidden) rodada(); else confere(); }
+    else if (ev.key === 'Backspace') limpa();
+  }
+});
+document.addEventListener('pointerdown', preparaAudio, { passive: true });
+window.addEventListener('resize', () => { if (jogo && jogo.modo === 'ler' && jogo.voz) desenhaPauta(jogo.voz, jogo.clave); });
+
+desenhaAjustes();
+</script>
+</body>
+</html>
