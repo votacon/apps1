@@ -121,6 +121,17 @@
   .tecla.falta::before { content: ""; position: absolute; left: 50%; bottom: 24%; width: 46%; aspect-ratio: 1; transform: translateX(-50%);
     border-radius: 50%; border: 3px dashed #d97706; background: color-mix(in srgb, #fbbf24 35%, transparent); }
   .tecla.preta.falta::before { bottom: 18%; width: 60%; }
+  .piano.mini { max-width: 420px; height: clamp(72px, 21vw, 96px); margin-top: -6px; border-top-width: 4px; }
+  .piano.mini .tecla { cursor: default; font-size: .62rem; padding-bottom: 3px; }
+  .piano.mini .tecla.preta { box-shadow: inset 0 -2px 0 #000; }
+  .tecla.marca { background: var(--acento) !important; color: var(--acento-tx); }
+  .tecla.preta.marca { background: color-mix(in srgb, var(--acento) 80%, #000) !important; }
+  .etiqueta { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .85rem; font-weight: 600;
+    background: color-mix(in srgb, var(--erro) 22%, var(--painel)); color: var(--erro); border: 1px solid color-mix(in srgb, var(--erro) 45%, transparent); }
+  .alvo .etiqueta { margin-bottom: 6px; }
+  .modo .erra { display: block; color: var(--apagado); font-size: .85rem; font-weight: 500; }
+  .modo .erra b { display: inline; font-size: inherit; color: var(--erro); }
+  .nota-progresso { color: var(--apagado); font-weight: 500; font-size: .88rem; margin: 2px 4px 0; }
   .legenda { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; color: var(--apagado); font-weight: 500; font-size: .85rem; }
   .legenda i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; }
 </style>
@@ -135,12 +146,13 @@
 
     <button class="modo" id="irLer">
       <span class="ic">📖</span>
-      <span><b>Ler</b><small>Aparece um acorde na partitura: diga qual é.</small><span class="rec" id="recLer"></span></span>
+      <span><b>Ler</b><small>Aparece um acorde na partitura: diga qual é.</small><span class="rec" id="recLer"></span><span class="erra" id="erraLer"></span></span>
     </button>
     <button class="modo" id="irTocar">
       <span class="ic">🎹</span>
-      <span><b>Tocar</b><small>Aparece o nome do acorde: toque as teclas no piano.</small><span class="rec" id="recTocar"></span></span>
+      <span><b>Tocar</b><small>Aparece o nome do acorde: toque as teclas no piano.</small><span class="rec" id="recTocar"></span><span class="erra" id="erraTocar"></span></span>
     </button>
+    <p class="nota-progresso">Os acordes que você erra voltam mais vezes. Um acorde fica <b>dominado</b> quando você acerta 3 vezes seguidas.</p>
 
     <div class="ajustes">
       <div class="linha">
@@ -177,6 +189,8 @@
   <!-- modo ler -->
   <div class="area" id="areaLer" hidden>
     <div class="papel" id="pauta"></div>
+    <div class="piano mini" id="pianoLer" aria-hidden="true"></div>
+    <span class="etiqueta" id="deNovoLer" hidden>🔁 você errou este há pouco</span>
     <div class="pergunta"><span>Que acorde é este?</span><button class="ouvir" id="ouvirLer">🔊 Ouvir</button></div>
     <div class="opcoes" id="opcoes"></div>
     <div class="retorno" id="retornoLer"></div>
@@ -185,7 +199,7 @@
 
   <!-- modo tocar -->
   <div class="area" id="areaTocar" hidden>
-    <div class="alvo"><b id="alvoCifra"></b><small id="alvoNome"></small></div>
+    <div class="alvo"><span class="etiqueta" id="deNovoTocar" hidden>🔁 você errou este há pouco</span><b id="alvoCifra"></b><small id="alvoNome"></small></div>
     <div class="dica" id="dicaTocar">Toque as notas do acorde (em qualquer ordem ou altura) e confira.</div>
     <div class="piano" id="piano"></div>
     <div class="legenda" id="legenda" hidden>
@@ -194,6 +208,7 @@
       <span><i style="border:2px dashed #d97706"></i>faltou</span>
     </div>
     <div class="retorno" id="retornoTocar"></div>
+    <div class="papel" id="pautaTocar" hidden></div>
     <div class="botoes" id="botoesTocar">
       <button class="btn sec" id="limpar">Limpar</button>
       <button class="btn" id="conferir" disabled>Conferir</button>
@@ -252,6 +267,7 @@ function montaAcorde(raiz, tipo) {
   });
   return {
     raiz, tipo, notas,
+    id: LETRAS[raiz.l] + (raiz.a === 1 ? '#' : raiz.a === -1 ? 'b' : '') + ':' + tipo.id, // "Db:7", para guardar o progresso
     cifra: nomeNota(raiz) + tipo.cifra,
     nome: PT[raiz.l] + PT_ACID[raiz.a] + ' ' + tipo.nome,
     pcs: notas.map(n => pc(n.semi)),
@@ -345,23 +361,70 @@ function desenhaAjustes() {
     .map(([v, t]) => `<button data-v="${v}" aria-pressed="${cfg.clave === v}">${t}</button>`).join('');
   $('chInv').setAttribute('aria-checked', cfg.inversoes);
   $('chNomes').setAttribute('aria-checked', cfg.nomes);
-  const rl = le('acordes:rec:ler', 0), rt = le('acordes:rec:tocar', 0);
-  $('recLer').textContent = rl ? `Maior sequência: ${rl} 🔥` : '';
-  $('recTocar').textContent = rt ? `Maior sequência: ${rt} 🔥` : '';
+  resumoModo('ler', 'recLer', 'erraLer');
+  resumoModo('tocar', 'recTocar', 'erraTocar');
+}
+
+// "Maior sequência: 12 🔥 · 5 de 14 dominados" e "Mais erra: F♯m, B♭"
+function resumoModo(modo, idRec, idErra) {
+  const rec = le('acordes:rec:' + modo, 0), h = le('acordes:hist:' + modo, {});
+  const pool = acordesDoNivel(cfg.nivel);
+  const dom = pool.filter(a => (h[a.id]?.f || 0) >= DOMINADO).length;
+  const partes = [];
+  if (rec) partes.push(`Maior sequência: ${rec} 🔥`);
+  if (pool.some(a => h[a.id])) partes.push(`${dom} de ${pool.length} dominados`);
+  $(idRec).textContent = partes.join(' · ');
+  const piores = pool.filter(a => h[a.id]?.e && h[a.id].f < DOMINADO)
+    .sort((x, y) => h[y.id].e - h[x.id].e || h[x.id].f - h[y.id].f).slice(0, 4);
+  $(idErra).innerHTML = piores.length ? `Mais erra: <b>${piores.map(a => a.cifra).join(', ')}</b>` : '';
 }
 $('segNivel').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; cfg.nivel = +b.dataset.v; grava('acordes:cfg', cfg); desenhaAjustes(); };
 $('segClave').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; cfg.clave = b.dataset.v; grava('acordes:cfg', cfg); desenhaAjustes(); };
 $('chInv').onclick = () => { cfg.inversoes = !cfg.inversoes; grava('acordes:cfg', cfg); desenhaAjustes(); };
 $('chNomes').onclick = () => { cfg.nomes = !cfg.nomes; grava('acordes:cfg', cfg); desenhaAjustes(); };
 
+/* ---------- Repetir mais o que você erra ----------
+   Cada acorde tem uma força de 0 a 5, separada para Ler e Tocar. Acertou: sobe 1. Errou: volta a 0
+   e o acorde reaparece daqui a 3 perguntas, até você acertar. No sorteio, quanto mais fraco o
+   acorde, mais chance de sair. Força 3 (três acertos seguidos) = dominado. */
+const FORCA_MAX = 5, DOMINADO = 3, ESPERA_ERRO = 3;
+const PESO = [8, 5, 3, 2, 1, 0.5]; // chance relativa de sair, pela força
+const PESO_NOVO = 3;               // acorde que você nunca viu
+
+function sorteia() {
+  const { pool, hist, volta, passo, ultimo } = jogo;
+  // errou há pouco e já passaram as 3 perguntas: volta agora
+  const devido = pool.filter(a => volta[a.id] !== undefined && volta[a.id] <= passo && a.id !== ultimo)
+    .sort((x, y) => volta[x.id] - volta[y.id])[0];
+  if (devido) return { ac: devido, deNovo: true };
+  let cands = pool.filter(a => a.id !== ultimo && volta[a.id] === undefined);
+  if (!cands.length) cands = pool.filter(a => a.id !== ultimo);
+  const pesos = cands.map(a => hist[a.id] ? PESO[hist[a.id].f] : PESO_NOVO);
+  let r = Math.random() * pesos.reduce((s, p) => s + p, 0);
+  const i = pesos.findIndex(p => (r -= p) < 0);
+  const ac = cands[i < 0 ? cands.length - 1 : i];
+  return { ac, deNovo: volta[ac.id] !== undefined };
+}
+
+function registra(ac, certo) {
+  const h = jogo.hist[ac.id] || { a: 0, e: 0, f: 0 };
+  if (certo) { h.a++; h.f = Math.min(FORCA_MAX, h.f + 1); delete jogo.volta[ac.id]; }
+  else { h.e++; h.f = 0; jogo.volta[ac.id] = jogo.passo + 1 + ESPERA_ERRO; }
+  jogo.hist[ac.id] = h;
+  jogo.passo++;
+  grava('acordes:hist:' + jogo.modo, jogo.hist);
+}
+
 function comeca(modo) {
   preparaAudio();
-  jogo = { modo, acertos: 0, total: 0, seq: 0, pool: acordesDoNivel(cfg.nivel), ultimo: null };
+  jogo = { modo, acertos: 0, total: 0, seq: 0, pool: acordesDoNivel(cfg.nivel), ultimo: null,
+    hist: le('acordes:hist:' + modo, {}), volta: {}, passo: 0 };
   $('telaInicio').hidden = true;
   $('jogo').hidden = false;
   $('areaLer').hidden = modo !== 'ler';
   $('areaTocar').hidden = modo !== 'tocar';
-  if (modo === 'tocar') montaPiano();
+  if (modo === 'tocar') montaPiano($('piano'), teclas, aperta);
+  else montaPiano($('pianoLer'), teclasLer, null);
   rodada();
 }
 
@@ -374,13 +437,6 @@ function menu() {
   window.scrollTo(0, 0);
 }
 
-function sorteia() {
-  const p = jogo.pool.filter(a => a.cifra !== jogo.ultimo);
-  const ac = p[Math.floor(Math.random() * p.length)];
-  jogo.ultimo = ac.cifra;
-  return ac;
-}
-
 function placar() {
   $('acertos').textContent = jogo.acertos;
   $('total').textContent = jogo.total;
@@ -388,6 +444,7 @@ function placar() {
 }
 
 function marca(certo) {
+  registra(jogo.acorde, certo);
   jogo.total++;
   if (certo) {
     jogo.acertos++; jogo.seq++;
@@ -404,8 +461,11 @@ function marca(certo) {
 function rodada() {
   clearTimeout(timer);
   placar();
-  jogo.acorde = sorteia();
+  const { ac, deNovo } = sorteia();
+  jogo.acorde = ac;
+  jogo.ultimo = ac.id;
   jogo.respondeu = false;
+  $('deNovoLer').hidden = $('deNovoTocar').hidden = !deNovo;
   if (jogo.modo === 'ler') rodadaLer(); else rodadaTocar();
 }
 
@@ -442,7 +502,8 @@ function rodadaLer() {
   jogo.inversao = cfg.inversoes ? Math.floor(Math.random() * n) : 0;
   jogo.clave = cfg.clave === 'fa' ? 'bass' : cfg.clave === 'sol' ? 'treble' : (Math.random() < 0.5 ? 'treble' : 'bass');
   jogo.voz = dispoe(ac, jogo.inversao, jogo.clave);
-  desenhaPauta(jogo.voz, jogo.clave);
+  desenhaPauta($('pauta'), jogo.voz, jogo.clave);
+  teclasLer.forEach(t => t.el.classList.remove('marca'));
   jogo.opcoes = alternativas(ac);
   $('opcoes').innerHTML = jogo.opcoes.map((o, i) =>
     `<button class="op" data-i="${i}"><b>${o.cifra}</b><small>${o.nome}</small></button>`).join('');
@@ -464,16 +525,21 @@ function respondeLer(i) {
   });
   marca(certo);
   tocaAcorde(jogo.voz.map(n => n.midi));
+  // acende no pianinho as teclas exatas da partitura (mesma inversão), trazidas para a 1ª oitava dele
+  const desloca = INI + pc(jogo.voz[0].midi) - jogo.voz[0].midi;
+  const acesas = jogo.voz.map(n => n.midi + desloca);
+  teclasLer.forEach(t => t.el.classList.toggle('marca', acesas.includes(t.midi)));
+  $('proxLer').hidden = false;
   const inv = jogo.inversao ? `${ORD[jogo.inversao - 1]} inversão: ${nomeNota(jogo.voz[0])} no baixo` : 'posição fundamental';
   const r = $('retornoLer');
   if (certo) {
     r.className = 'retorno ok';
     r.innerHTML = `Isso! <small>${listaNotas(ac)} · ${inv}</small>`;
-    timer = setTimeout(() => jogo && rodada(), 1300);
+    timer = setTimeout(() => jogo && rodada(), AVANCO);
   } else {
     r.className = 'retorno erro';
     r.innerHTML = `Era ${ac.cifra} (${ac.nome}) <small>${listaNotas(ac)} · ${inv}</small>`;
-    $('proxLer').hidden = false;
+    $('proxLer').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 }
 
@@ -481,8 +547,7 @@ $('opcoes').onclick = ev => { const b = ev.target.closest('.op'); if (b) respond
 $('proxLer').onclick = () => jogo && rodada();
 $('ouvirLer').onclick = () => jogo && tocaAcorde(jogo.voz.map(n => n.midi));
 
-function desenhaPauta(voz, clave) {
-  const el = $('pauta');
+function desenhaPauta(el, voz, clave, pequena) {
   el.innerHTML = '';
   if (!window.Vex || !Vex.Flow) {
     el.innerHTML = '<div class="falha">Não deu para carregar a partitura. Confira a internet e recarregue a página.</div>';
@@ -490,8 +555,9 @@ function desenhaPauta(voz, clave) {
   }
   const VF = Vex.Flow;
   const largura = el.clientWidth || 360;
-  const esc = largura < 380 ? 1.45 : 1.6;
-  const lw = largura / esc, lh = 128;
+  const baixa = window.innerHeight < 760; // celular de tela baixa (iPhone SE): partitura menor
+  const esc = pequena ? 1.15 : baixa ? 1.2 : largura < 380 ? 1.45 : 1.6;
+  const lw = largura / esc, lh = 112;
   const r = new VF.Renderer(el, VF.Renderer.Backends.SVG);
   r.resize(largura, Math.round(lh * esc));
   const ctx = r.getContext();
@@ -508,10 +574,11 @@ function desenhaPauta(voz, clave) {
 
 // ================= modo Tocar =================
 const INI = 60, FIM = 83; // duas oitavas, de C4 a B5
-const teclas = [];        // { midi, el, preta }
+const teclas = [];        // piano do modo Tocar: { midi, el, preta }
+const teclasLer = [];     // pianinho do modo Ler, só para mostrar
+const AVANCO = 2000;      // depois de um acerto, passa sozinho para o próximo neste tempo (ms)
 
-function montaPiano() {
-  const piano = $('piano');
+function montaPiano(piano, teclas, aoApertar) {
   piano.innerHTML = '';
   teclas.length = 0;
   const brancas = [];
@@ -533,7 +600,8 @@ function montaPiano() {
       if (cfg.nomes || l === 0) b.textContent = LETRAS[l];
     }
     b.setAttribute('aria-label', preta ? `${LETRAS[NAT.indexOf(pc(m - 1))]}♯` : LETRAS[NAT.indexOf(pc(m))]);
-    b.onclick = () => aperta(m);
+    if (aoApertar) b.onclick = () => aoApertar(m);
+    else { b.tabIndex = -1; b.disabled = true; }
     piano.appendChild(b);
     teclas.push({ midi: m, el: b, preta });
   }
@@ -552,6 +620,7 @@ function rodadaTocar() {
   $('botoesTocar').hidden = false;
   $('conferir').disabled = true;
   $('proxTocar').hidden = true;
+  $('pautaTocar').hidden = true;
 }
 
 function aperta(m) {
@@ -591,11 +660,15 @@ function confere() {
   const r = $('retornoTocar');
   $('dicaTocar').hidden = true;
   $('botoesTocar').hidden = true;
+  $('proxTocar').hidden = false;
+  // o mesmo acorde escrito na partitura (clave de sol, posição fundamental)
+  $('pautaTocar').hidden = false;
+  desenhaPauta($('pautaTocar'), dispoe(ac, 0, 'treble'), 'treble', true);
   if (certo) {
     r.className = 'retorno ok';
     r.innerHTML = `Isso! <small>${listaNotas(ac)} (${listaNotasPT(ac)})</small>`;
     tocaAcorde([...jogo.sel].sort((a, b) => a - b));
-    timer = setTimeout(() => jogo && rodada(), 1500);
+    timer = setTimeout(() => jogo && rodada(), AVANCO);
   } else {
     // tecla fora do acorde: branca pelo nome, preta como sustenido da branca à esquerda
     const nomeTecla = m => NAT.includes(pc(m)) ? LETRAS[NAT.indexOf(pc(m))] : LETRAS[NAT.indexOf(pc(m - 1))] + '♯';
@@ -605,7 +678,7 @@ function confere() {
     r.className = 'retorno erro';
     r.innerHTML = `Quase: ${partes.join(' · ')} <small>${ac.cifra} = ${listaNotas(ac)} (${listaNotasPT(ac)})</small>`;
     $('legenda').hidden = false;
-    $('proxTocar').hidden = false;
+    $('proxTocar').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     tocaAcorde(ac.notas.map(n => raizMidi + (n.semi - ac.notas[0].semi)));
   }
 }
@@ -631,7 +704,7 @@ document.addEventListener('keydown', ev => {
   }
 });
 document.addEventListener('pointerdown', preparaAudio, { passive: true });
-window.addEventListener('resize', () => { if (jogo && jogo.modo === 'ler' && jogo.voz) desenhaPauta(jogo.voz, jogo.clave); });
+window.addEventListener('resize', () => { if (jogo && jogo.modo === 'ler' && jogo.voz) desenhaPauta($('pauta'), jogo.voz, jogo.clave); });
 
 desenhaAjustes();
 </script>
