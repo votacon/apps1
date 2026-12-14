@@ -201,6 +201,10 @@
   .sb.vivo .conta { cursor: pointer; transition: transform .14s cubic-bezier(.25, .8, .35, 1); }
   .sb-num { font: 700 21px "Zen Maru Gothic", system-ui, sans-serif; fill: var(--tinta); }
   .sem-numeros .sb-num { visibility: hidden; }
+  /* contas escondidas: ábaco invisível, ábaco vazio, leitura relâmpago */
+  .contas-invisiveis .conta path { opacity: 0; }
+  .contas-fantasma .conta path { opacity: .14; }
+  .sb.vivo .conta path { transition: opacity .35s; }
 
   @media (prefers-reduced-motion: reduce) {
     .sb.vivo .conta, .cartao, .passos li { transition: none; }
@@ -327,17 +331,45 @@ function gerarAnzan(L, comSub) {
   }
   return nums;
 }
+// níveis da Leitura relâmpago: quantos dígitos e quanto tempo o ábaco fica na tela
+const FOTO = [
+  { dig: 1, ms: 1000 }, { dig: 2, ms: 1000 }, { dig: 2, ms: 600 }, { dig: 3, ms: 900 }, { dig: 3, ms: 500 }, { dig: 4, ms: 800 },
+  { dig: 4, ms: 500 }, { dig: 5, ms: 700 }, { dig: 5, ms: 450 }, { dig: 6, ms: 600 }, { dig: 7, ms: 600 }, { dig: 7, ms: 400 },
+];
+const gerarFoto = L => sorteio(L.dig === 1 ? 1 : 10 ** (L.dig - 1), 10 ** L.dig - 1);
+
+// sobe de nível com 3 acertos seguidos, desce com 2 erros seguidos; devolve o aviso (ou "")
+function escada(E, certo, ultimo) {
+  let aviso = "";
+  if (certo) {
+    E.seguidos++; E.erros = 0;
+    if (E.seguidos >= 3 && E.nivel < ultimo) { E.nivel++; E.seguidos = 0; aviso = `Subiu para o nível ${E.nivel + 1}!`; }
+  } else {
+    E.seguidos = 0; E.erros++;
+    if (E.erros >= 2 && E.nivel > 0) { E.nivel--; E.erros = 0; aviso = `Voltou ao nível ${E.nivel + 1} para firmar a base`; }
+  }
+  E.melhor = Math.max(E.melhor || 0, E.nivel);
+  return aviso;
+}
 // </logica>
 
 // ---------- dados salvos no aparelho ----------
 const CHAVE = "soroban:v1";
+// as lições eram guardadas pelo número (1 a 10); agora pelo nome, para dar para inserir lições no meio
+const IDS_ANTIGOS = ["conheca", "numeros", "maiores", "direto", "amigo5-soma", "amigo5-tira", "amigo10-soma", "amigo10-tira", "juntos", "anzan"];
 const dados = (() => {
-  const base = { licoes: {}, ta: {},
-    anzan: { nivel: 0, melhor: 0, seguidos: 0, erros: 0 },
-    prefs: { som: true, numeros: true, abacoAnzan: true, subAnzan: false, soSomas: false, nivelZen: 0, nivelTA: 0 } };
+  const degrau = { nivel: 0, melhor: 0, seguidos: 0, erros: 0 };
+  const base = { licoes: {}, ta: {}, inv: {}, anzan: { ...degrau }, foto: { ...degrau },
+    prefs: { som: true, numeros: true, abacoAnzan: true, subAnzan: false, soSomas: false, nivelZen: 0, nivelTA: 0, nivelInv: 0, fantasma: false } };
   try {
     const s = JSON.parse(localStorage.getItem(CHAVE)) || {};
-    return { licoes: { ...s.licoes }, ta: { ...s.ta }, anzan: { ...base.anzan, ...s.anzan }, prefs: { ...base.prefs, ...s.prefs } };
+    const licoes = {};
+    for (const [k, v] of Object.entries(s.licoes || {})) {
+      const id = /^\d+$/.test(k) ? IDS_ANTIGOS[k - 1] : k;
+      if (id) licoes[id] = v;
+    }
+    return { licoes, ta: { ...s.ta }, inv: { ...s.inv }, anzan: { ...base.anzan, ...s.anzan }, foto: { ...base.foto, ...s.foto },
+      prefs: { ...base.prefs, ...s.prefs } };
   } catch { return base; }
 })();
 const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch {} };
@@ -540,6 +572,32 @@ async function piscar(palco, nums, ms, comAbaco, dig) {
   }
   return meu === sessao;
 }
+// o ábaco aparece por ms milissegundos e some (leitura relâmpago)
+async function relampago(palco, v, n, ms) {
+  const meu = sessao;
+  palco.innerHTML = `<div class="flash"><div class="flash-num aviso">Atenção…</div><div class="flash-sb"></div></div>`;
+  const sb = new Soroban(n, { escala: n <= 2 ? 1 : .9 });
+  sb.valor = v;
+  sb.el.classList.add("contas-invisiveis");
+  palco.querySelector(".flash-sb").append(sb.el);
+  await sleep(1100);
+  if (meu !== sessao) return false;
+  palco.querySelector(".flash-num").textContent = "";
+  sb.el.classList.remove("contas-invisiveis");
+  await sleep(ms);
+  if (meu !== sessao) return false;
+  sb.el.classList.add("contas-invisiveis"); // a moldura vazia fica um instante, para apagar a imagem
+  await sleep(350);
+  palco.innerHTML = "";
+  return meu === sessao;
+}
+function figuraNumero(v, n) {
+  const sb = new Soroban(n, { rotulos: "digitos", escala: n <= 2 ? .8 : .7 });
+  sb.valor = v;
+  const c = caixaSoroban(sb, false);
+  c.style.margin = "6px 0 10px";
+  return c;
+}
 const expressao = nums => nums.map((x, k) => k === 0 ? x : x < 0 ? ` − ${-x}` : ` + ${x}`).join("");
 
 // ---------- lições ----------
@@ -547,9 +605,12 @@ const M = (alvo, n = 1) => ({ tipo: "mostrar", alvo, n });
 const C = (a, op, b, n = 1) => ({ tipo: "conta", a, op, b, n });
 const L = (v, n) => ({ tipo: "ler", v, n });
 const A = nums => ({ tipo: "anzan", nums, ms: 1500 });
+const F = (v, n, ms) => ({ tipo: "foto", v, n, ms });
+const I = (a, op, b, n = 1) => ({ tipo: "cega", a, op, b, n });
+const V = (a, op, b, n = 1) => ({ tipo: "vazio", a, op, b, n });
 
 const LICOES = [
-  { titulo: "Conheça o soroban", resumo: "As partes do ábaco e quanto vale cada conta",
+  { id: "conheca", titulo: "Conheça o soroban", resumo: "As partes do ábaco e quanto vale cada conta",
     blocos: [
       { p: "O <b>soroban</b> é o ábaco japonês. É com ele que crianças no Japão treinam até fazer contas enormes de cabeça, em segundos: é o <b>anzan</b> que aparece nas competições." },
       { img: 0, n: 3, leg: "Um soroban zerado: nenhuma conta encostada na barra do meio." },
@@ -560,7 +621,7 @@ const LICOES = [
     ],
     ex: [M(2), M(5), M(8)] },
 
-  { titulo: "Os números de 0 a 9", resumo: "Cada algarismo numa haste, e o jeito de usar os dedos",
+  { id: "numeros", titulo: "Os números de 0 a 9", resumo: "Cada algarismo numa haste, e o jeito de usar os dedos",
     blocos: [
       { p: "Todo algarismo de 0 a 9 cabe numa haste só. De 0 a 4, só as contas de baixo:" },
       { img: 1234, n: 5, zeros: true },
@@ -571,7 +632,7 @@ const LICOES = [
     ],
     ex: [M(4), M(6), M(9), M(3), M(0)] },
 
-  { titulo: "Números maiores", resumo: "Cada haste é uma casa: unidades, dezenas, centenas",
+  { id: "maiores", titulo: "Números maiores", resumo: "Cada haste é uma casa: unidades, dezenas, centenas",
     blocos: [
       { p: "Cada haste é uma casa do número. Da direita para a esquerda: <b>unidades, dezenas, centenas</b>, milhares… Igual a escrever no papel." },
       { img: 427, n: 3, rot: ["C", "D", "U"], leg: "427: 4 centenas, 2 dezenas e 7 unidades." },
@@ -581,7 +642,7 @@ const LICOES = [
     ],
     ex: [L(58, 2), L(703, 3), M(42, 2), M(305, 3), M(1980, 4)] },
 
-  { titulo: "Somar e tirar direto", resumo: "Quando as contas estão livres, é só mexer",
+  { id: "direto", titulo: "Somar e tirar direto", resumo: "Quando as contas estão livres, é só mexer",
     blocos: [
       { p: "Para somar, você <b>encosta contas na barra</b>; para tirar, <b>afasta da barra</b>. Quando as contas de que você precisa estão livres, é só mexer: isso é a conta <b>direta</b>." },
       { seq: [[2, "Começa com 2"], [7, "+5: desce a de cima"], [9, "+2: sobe mais duas"]], n: 1 },
@@ -592,7 +653,7 @@ const LICOES = [
     ],
     ex: [C(1, "+", 3), C(2, "+", 7), C(8, "-", 6), C(12, "+", 35, 2), C(47, "-", 25, 2), C(56, "+", 31, 2)] },
 
-  { titulo: "Amigos do 5: somar", resumo: "Quando não cabe embaixo: desce o 5 e tira o amigo",
+  { id: "amigo5-soma", titulo: "Amigos do 5: somar", resumo: "Quando não cabe embaixo: desce o 5 e tira o amigo",
     blocos: [
       { p: "Tente 4 + 1: as quatro contas de baixo já estão na barra. Não sobra nenhuma. E agora?" },
       { img: 4, n: 1, leg: "4: não há conta de baixo livre." },
@@ -606,7 +667,7 @@ const LICOES = [
     ],
     ex: [C(4, "+", 1), C(3, "+", 3), C(2, "+", 4), C(4, "+", 4), C(3, "+", 2), C(24, "+", 13, 2)] },
 
-  { titulo: "Amigos do 5: tirar", resumo: "Quando não dá para tirar embaixo: sobe o amigo e afasta o 5",
+  { id: "amigo5-tira", titulo: "Amigos do 5: tirar", resumo: "Quando não dá para tirar embaixo: sobe o amigo e afasta o 5",
     blocos: [
       { p: "Agora o contrário: 5 − 1. Só a conta de cima está na barra; não há conta de baixo para tirar." },
       { p: "Tirar 1 é o mesmo que <b>somar 4 e tirar 5</b>. A regra: <b>se não dá para tirar embaixo, suba o amigo e afaste o 5</b>." },
@@ -616,7 +677,7 @@ const LICOES = [
     ],
     ex: [C(5, "-", 1), C(6, "-", 4), C(7, "-", 3), C(5, "-", 3), C(8, "-", 4), C(36, "-", 14, 2)] },
 
-  { titulo: "Amigos do 10: somar", resumo: "O vai-um do soroban: tira o amigo e soma 1 à esquerda",
+  { id: "amigo10-soma", titulo: "Amigos do 10: somar", resumo: "O vai-um do soroban: tira o amigo e soma 1 à esquerda",
     blocos: [
       { p: "E 9 + 1? A haste está cheia. Agora quem ajuda são os <b>amigos do 10</b>: pares que somam 10." },
       { amigos: [[1, 9], [2, 8], [3, 7], [4, 6], [5, 5]], titulo: "Amigos do 10" },
@@ -628,7 +689,7 @@ const LICOES = [
     ],
     ex: [C(9, "+", 1, 2), C(7, "+", 5, 2), C(8, "+", 3, 2), C(4, "+", 7, 2), C(8, "+", 4, 2), C(27, "+", 5, 2)] },
 
-  { titulo: "Amigos do 10: tirar", resumo: "O empresta-um: tira 1 da esquerda e soma o amigo",
+  { id: "amigo10-tira", titulo: "Amigos do 10: tirar", resumo: "O empresta-um: tira 1 da esquerda e soma o amigo",
     blocos: [
       { p: "Agora 10 − 1: a haste das unidades está vazia. Tirar 1 é o mesmo que <b>tirar 10 e somar 9</b>." },
       { p: "A regra: <b>se não dá para tirar, tire 1 da haste da esquerda e some o amigo do 10 aqui</b>." },
@@ -638,7 +699,7 @@ const LICOES = [
     ],
     ex: [C(10, "-", 1, 2), C(12, "-", 5, 2), C(11, "-", 3, 2), C(20, "-", 4, 2), C(15, "-", 8, 2), C(31, "-", 9, 2)] },
 
-  { titulo: "Os dois amigos juntos", resumo: "Quando o amigo do 10 precisa da ajuda do amigo do 5",
+  { id: "juntos", titulo: "Os dois amigos juntos", resumo: "Quando o amigo do 10 precisa da ajuda do amigo do 5",
     blocos: [
       { p: "Às vezes o amigo do 10 pede ajuda ao amigo do 5. Veja 5 + 6: o 6 não cabe, então é preciso tirar 4 (o amigo do 10 do 6)… mas só a de cima está na barra." },
       { p: "Tirar 4 do 5 é o caso da lição 6: sobe 1 e afasta o 5. Depois, soma 1 na esquerda:" },
@@ -651,15 +712,45 @@ const LICOES = [
     ],
     ex: [C(5, "+", 6, 2), C(7, "+", 7, 2), C(13, "-", 6, 2), C(8, "+", 6, 2), C(95, "+", 7, 3), C(102, "-", 7, 3)] },
 
-  { titulo: "Anzan: o soroban na cabeça", resumo: "Imaginar as contas e calcular sem o ábaco",
+  { id: "foto", titulo: "Fotografar o ábaco", resumo: "Ler o desenho inteiro de uma vez, sem contar conta por conta",
+    blocos: [
+      { p: "Para calcular de cabeça, primeiro é preciso <b>ver o ábaco de cabeça</b>. O primeiro passo é ler o desenho inteiro de uma vez, como uma foto, sem contar conta por conta." },
+      { p: "O segredo é olhar cada haste como uma <b>forma</b>, não como contas soltas. Com o tempo, o 7 vira um desenho que você reconhece na hora, como uma letra:" },
+      { seq: [[2, "duas embaixo"], [7, "o 5 e duas"], [9, "tudo encostado"]], n: 1 },
+      { p: "Nos números grandes, olhe para o meio do ábaco e deixe o olho pegar todas as hastes juntas. Os pontinhos da barra dizem onde estão as unidades e os milhares." },
+      { p: "Nos exercícios, o ábaco aparece por pouco tempo e some. Digite o número que você viu." },
+      { dica: "Depois desta lição, treine no modo <b>Leitura relâmpago</b>: o tempo na tela vai diminuindo e os números vão crescendo, até 7 dígitos." },
+    ],
+    ex: [F(7, 1, 1500), F(36, 2, 1300), F(58, 2, 1000), F(402, 3, 1300), F(2468, 4, 1500)] },
+
+  { id: "invisivel", titulo: "Ábaco invisível", resumo: "As contas somem da tela, mas continuam lá",
+    blocos: [
+      { p: "Agora as contas <b>somem da tela, mas continuam lá</b>. Você toca onde elas estariam, o ábaco guarda cada movimento e, no fim, mostra o que você fez." },
+      { p: "Para acertar, você precisa lembrar onde cada conta está: <b>encostada</b> na barra ou <b>afastada</b>. É exatamente essa imagem que o anzan usa, só que sem tela nenhuma." },
+      { seq: [[3, "o 3 que você vê"], [3, "o mesmo 3, invisível: as contas estão lá", true]], n: 1 },
+      { dica: "Vá devagar. Antes de cada toque, imagine onde a conta está. Se a imagem sumir, feche os olhos por um segundo e veja o ábaco de novo." },
+      { p: "Depois, o modo <b>Ábaco invisível</b> traz contas encadeadas, como no Treino Zen. Se estiver difícil, ligue as <b>contas fantasmas</b>: elas ficam bem clarinhas." },
+    ],
+    ex: [I(2, "+", 2), I(4, "+", 3), I(7, "-", 4), I(12, "+", 5, 2), I(9, "+", 3, 2)] },
+
+  { id: "vazio", titulo: "Ábaco vazio e dedos no ar", resumo: "Imaginar as contas sem tocar em nada",
+    blocos: [
+      { p: "Último degrau antes do anzan: o ábaco aparece <b>vazio</b> e você não toca em nada. Imagine as contas em cima da moldura, faça a conta na imaginação e digite o resultado." },
+      { p: "<b>Dedos no ar.</b> Quase todo mundo que faz anzan mexe os dedos enquanto calcula, como se tocasse num ábaco de verdade: o <b>polegar</b> sobe as contas de baixo, o <b>indicador</b> desce as de baixo e mexe a de cima. O movimento segura a imagem no lugar. Pode fazer à vontade." },
+      { dica: "Se a imagem se desfizer no meio da conta, comece de novo, mais devagar. A velocidade vem depois: primeiro a imagem precisa ficar nítida." },
+    ],
+    ex: [V(3, "+", 4), V(8, "-", 6), V(7, "+", 5, 2), V(24, "+", 13, 2), V(15, "-", 8, 2)] },
+
+  { id: "anzan", titulo: "Anzan: o soroban na cabeça", resumo: "Imaginar as contas e calcular sem o ábaco",
     blocos: [
       { p: "Quem treina muito começa a <b>ver o soroban de olhos fechados</b>. As contas se mexem na imaginação, do mesmo jeito que no ábaco de verdade. Isso é o <b>anzan</b> (暗算, \"conta no escuro\"). É assim que os campeões somam 15 números de 3 dígitos piscando na tela em poucos segundos." },
       { p: "O caminho até lá:" },
       { lista: [
-        "Faça os movimentos no ábaco até não precisar mais pensar na regra (lições 1 a 9 e o Treino Zen).",
-        "Treine com os números escondidos (botão do olho): leia o resultado nas próprias contas.",
-        "No modo <b>Anzan</b>, comece com 1 dígito, devagar e com o desenho do ábaco ligado.",
-        "Muita gente mexe os dedos no ar enquanto imagina. Pode fazer: ajuda.",
+        "Movimentos no ábaco até não precisar pensar na regra (lições 1 a 9 e o Treino Zen).",
+        "Ler o ábaco como uma foto (lição 10 e a Leitura relâmpago).",
+        "Fazer as contas com as contas invisíveis (lição 11 e o Ábaco invisível).",
+        "Imaginar em cima do ábaco vazio, mexendo os dedos no ar (lição 12).",
+        "No modo <b>Anzan</b>: comece com 1 dígito, devagar e com o desenho do ábaco ligado. Quando ficar fácil, desligue o desenho.",
         "Aos poucos: mais números, mais rápido, depois 2 e 3 dígitos.",
       ] },
       { p: "Teste agora: vão piscar três números, cada um com o desenho dele no ábaco. Vá juntando as contas na imaginação e digite a soma." },
@@ -675,9 +766,10 @@ function bloco(b) {
   if (b.seq) {
     const f = el(`<div class="seq"></div>`);
     const escala = b.n === 1 ? .75 : b.n === 2 ? .68 : .58;
-    b.seq.forEach(([v, leg], k) => {
+    b.seq.forEach(([v, leg, invisivel], k) => {
       const sb = new Soroban(b.n, { rotulos: "digitos", escala });
       sb.valor = v;
+      if (invisivel) sb.el.classList.add("contas-invisiveis");
       const q = el(`<div class="quadro" style="width:${Math.max(100, Math.round((G.PAD * 2 + b.n * G.RW) * escala))}px"><span><em>${k + 1}</em>${leg}</span></div>`);
       q.prepend(sb.el);
       f.append(q);
@@ -722,13 +814,13 @@ function montarExercicios(lista, aoFim) {
     box.querySelector(".fim").append(aoFim.navegacao);
   }
   function mostrar() {
-    feito = false; demo = false;
+    feito = false; demo = false; ferr.onclick = null;
     dizer(""); ol.hidden = true; ferr.innerHTML = "";
     pontos.innerHTML = lista.map((_, k) => `<i class="${k < i ? "feito" : k === i ? "agora" : ""}"></i>`).join("");
     const e = lista[i];
 
     if (e.tipo === "mostrar" || e.tipo === "conta") {
-      if (!sb || sb.n !== e.n) {
+      if (!sb || sb.n !== e.n || sb.cego) {
         sb = new Soroban(e.n, { vivo: true, rotulos: "digitos", escala: escalaViva(e.n) });
         area.innerHTML = ""; area.append(caixaSoroban(sb, false));
       }
@@ -742,7 +834,7 @@ function montarExercicios(lista, aoFim) {
         const plano = planejar(e.a, e.op, e.b);
         alvo = plano.r;
         sb.valor = e.a;
-        ins.innerHTML = `O ábaco mostra <b>${e.a}</b>. Faça <b>${sinal(e.op)} ${e.b}</b>.`;
+        ins.innerHTML = `O ábaco mostra <b>${e.a}</b>. Faça <b>${sinal(e.op)}&nbsp;${e.b}</b>.`;
         ferr.innerHTML = `<button class="btn" data-x="dica">💡 Dica</button><button class="btn" data-x="demo">▶ Mostrar como</button><button class="btn ico" data-x="volta" aria-label="Voltar ao começo" title="Voltar ao começo">↺</button>`;
         ferr.onclick = async ev => {
           const x = ev.target.closest("[data-x]")?.dataset.x;
@@ -773,6 +865,85 @@ function montarExercicios(lista, aoFim) {
       });
       const c = caixaSoroban(st, false); c.style.marginBottom = "14px";
       area.append(c, tk.el);
+      return;
+    }
+    if (e.tipo === "foto") {
+      ins.innerHTML = "O ábaco aparece rapidinho e some. Que número era?";
+      const palco = el(`<div class="palco" style="min-height:300px"></div>`);
+      area.append(palco);
+      palco.innerHTML = `<button class="btn pri grande">Mostrar</button>`;
+      palco.firstElementChild.onclick = async () => {
+        if (!(await relampago(palco, e.v, e.n, e.ms))) return;
+        const tk = teclado(v => {
+          if (feito) return;
+          palco.innerHTML = "";
+          palco.append(figuraNumero(e.v, e.n));
+          if (v === e.v) { acertou(); return; }
+          dizer(`Era ${e.v}; você digitou ${v}.`, "erro"); sino(false);
+          const outro = el(`<button class="btn pri">Tentar outro número</button>`);
+          outro.onclick = () => { lista[i] = { ...e, v: gerarFoto({ dig: e.n }) }; mostrar(); };
+          palco.append(outro);
+        });
+        palco.append(tk.el);
+      };
+      return;
+    }
+    if (e.tipo === "cega") {
+      const r = planejar(e.a, e.op, e.b).r;
+      sb = new Soroban(e.n, { vivo: true, escala: escalaViva(e.n) });
+      sb.cego = true;
+      area.append(caixaSoroban(sb, false));
+      const preparar = () => {
+        sb.valor = e.a; sb.travado = true; sb.el.classList.remove("contas-invisiveis");
+        ins.innerHTML = `Guarde a imagem do <b>${e.a}</b>. Depois as contas somem e você faz <b>${sinal(e.op)}&nbsp;${e.b}</b>.`;
+        ferr.innerHTML = `<button class="btn pri" data-x="esconder">Esconder e começar</button>`;
+      };
+      ferr.onclick = ev => {
+        const x = ev.target.closest("[data-x]")?.dataset.x;
+        if (!x || feito) return;
+        if (x === "esconder") {
+          sb.el.classList.add("contas-invisiveis"); sb.travado = false;
+          ins.innerHTML = `Faça <b>${sinal(e.op)}&nbsp;${e.b}</b> tocando onde as contas estariam.`;
+          ferr.innerHTML = `<button class="btn pri" data-x="conferir">Conferir</button>`;
+        }
+        if (x === "conferir") {
+          sb.travado = true; sb.el.classList.remove("contas-invisiveis");
+          if (sb.valor === r) { ferr.innerHTML = ""; acertou(); return; }
+          dizer(`Ficou ${sb.valor}; o certo é ${r}. Veja onde as contas pararam.`, "erro"); sino(false);
+          ferr.innerHTML = `<button class="btn" data-x="de-novo">Tentar de novo</button>`;
+        }
+        if (x === "de-novo") { dizer(""); preparar(); }
+      };
+      preparar();
+      return;
+    }
+    if (e.tipo === "vazio") {
+      const plano = planejar(e.a, e.op, e.b);
+      const st = new Soroban(e.n, { escala: .9 });
+      st.valor = e.a;
+      const caixa = caixaSoroban(st, false);
+      caixa.style.marginBottom = "14px";
+      area.append(caixa);
+      let erros = 0;
+      ins.innerHTML = `Guarde a imagem do <b>${e.a}</b> no ábaco.`;
+      ferr.innerHTML = `<button class="btn pri" data-x="guardei">Guardei</button>`;
+      ferr.onclick = ev => {
+        if (!ev.target.closest("[data-x]")) return;
+        ferr.innerHTML = "";
+        st.el.classList.add("contas-invisiveis");
+        ins.innerHTML = `O ábaco tinha <b>${e.a}</b>. De cabeça, em cima dele: <b>${sinal(e.op)}&nbsp;${e.b}</b>. Quanto ficou?`;
+        const tk = teclado(v => {
+          if (feito) return;
+          if (v === plano.r) { st.valor = plano.r; st.el.classList.remove("contas-invisiveis"); tk.el.remove(); acertou(); return; }
+          erros++; sino(false); tk.sacudir(); tk.limpar();
+          if (erros === 1) dizer(`Não é ${v}. Imagine de novo, devagar, mexendo os dedos.`, "erro");
+          else {
+            dizer(`Não é ${v}. Veja o passo a passo e tente de novo.`, "erro");
+            ol.innerHTML = plano.passos.map(p => `<li class="visto">${p.t}</li>`).join(""); ol.hidden = false;
+          }
+        });
+        area.append(tk.el);
+      };
       return;
     }
     if (e.tipo === "anzan") {
@@ -869,8 +1040,8 @@ function tela(html) { raiz.innerHTML = html; window.scrollTo(0, 0); }
 const $ = s => raiz.querySelector(s);
 
 function telaInicio() {
-  const feitas = LICOES.filter((_, k) => dados.licoes[k + 1]).length;
-  const prox = LICOES.findIndex((_, k) => !dados.licoes[k + 1]);
+  const feitas = LICOES.filter(L => dados.licoes[L.id]).length;
+  const prox = LICOES.findIndex(L => !dados.licoes[L.id]);
   const recordes = Object.values(dados.ta);
   const A = dados.anzan;
   tela(topo("", "") + `
@@ -884,12 +1055,14 @@ function telaInicio() {
     <a class="cartao" href="#/${prox < 0 ? "licoes" : "licao/" + (prox + 1)}">
       <span class="selo">学</span>
       <span class="txt"><b>Aprender</b>
-        <small>${prox < 0 ? "Todas as 10 lições feitas. Reveja quando quiser." : feitas ? `Continue: lição ${prox + 1}, ${LICOES[prox].titulo.toLowerCase()}` : "10 lições curtas, do zero ao cálculo mental"}</small>
-        <span class="barra"><i style="width:${feitas * 10}%"></i></span></span>
+        <small>${prox < 0 ? "Todas as lições feitas. Reveja quando quiser." : feitas ? `Continue: lição ${prox + 1}, ${LICOES[prox].titulo.toLowerCase()}` : `${LICOES.length} lições curtas, do zero ao cálculo mental`}</small>
+        <span class="barra"><i style="width:${Math.round(100 * feitas / LICOES.length)}%"></i></span></span>
     </a>
     <div class="modos">
       <a class="cartao" href="#/zen"><span class="selo tinta">禅</span><span class="txt"><b>Treino Zen</b><small>Sem relógio, com dicas. Contas encadeadas no ábaco.</small></span></a>
       <a class="cartao" href="#/tempo"><span class="selo tinta">速</span><span class="txt"><b>Time Attack</b><small>${recordes.length ? `Seu melhor: ${Math.max(...recordes)} contas em 60 s` : "Quantas contas você faz em 60 segundos?"}</small></span></a>
+      <a class="cartao" href="#/foto"><span class="selo tinta">写</span><span class="txt"><b>Leitura relâmpago</b><small>O ábaco aparece por um instante: que número era? Nível ${dados.foto.nivel + 1} de ${FOTO.length}.</small></span></a>
+      <a class="cartao" href="#/invisivel"><span class="selo tinta">影</span><span class="txt"><b>Ábaco invisível</b><small>As contas somem e você faz a conta mesmo assim</small></span></a>
       <a class="cartao" href="#/anzan"><span class="selo tinta">暗</span><span class="txt"><b>Anzan</b><small>Os números piscam e você soma de cabeça. Nível ${A.nivel + 1} de ${ANZAN.length}.</small></span></a>
       <a class="cartao" href="#/licoes"><span class="selo tinta">書</span><span class="txt"><b>Lista de lições</b><small>${feitas} de ${LICOES.length} feitas</small></span></a>
       <a class="cartao" href="#/livre"><span class="selo tinta">珠</span><span class="txt"><b>Ábaco livre</b><small>Um soroban de 7 hastes para brincar</small></span></a>
@@ -903,7 +1076,7 @@ function telaInicio() {
 function telaLicoes() {
   tela(topo("Lições") + `<p class="sub">Faça em ordem: cada uma usa o que veio antes. Leva poucos minutos cada.</p><div class="lista" id="lista"></div>`);
   $("#lista").innerHTML = LICOES.map((L, k) => `<a class="cartao" href="#/licao/${k + 1}">
-    <span class="num ${dados.licoes[k + 1] ? "feito" : ""}">${dados.licoes[k + 1] ? "済" : k + 1}</span>
+    <span class="num ${dados.licoes[L.id] ? "feito" : ""}">${dados.licoes[L.id] ? "済" : k + 1}</span>
     <span class="txt"><b>${L.titulo}</b><small>${L.resumo}</small></span></a>`).join("");
 }
 
@@ -912,7 +1085,7 @@ function telaLicao(k) {
   if (!L) { location.hash = "#/licoes"; return; }
   tela(topo(`Lição ${k} de ${LICOES.length}`, "#/licoes") + `<article class="licao"><h2>${L.titulo}</h2><div id="blocos"></div></article>`);
   $("#blocos").append(...L.blocos.map(bloco));
-  const fim = () => { dados.licoes[k] = true; salvar(); };
+  const fim = () => { dados.licoes[L.id] = true; salvar(); };
   fim.navegacao = el(k < LICOES.length
     ? `<div class="ferr"><a class="btn" href="#/licoes">Lições</a><a class="btn pri" href="#/licao/${k + 1}">Próxima lição →</a></div>`
     : `<div class="ferr"><a class="btn" href="#/zen">Treino Zen</a><a class="btn pri" href="#/anzan">Ir para o Anzan →</a></div>`);
@@ -993,67 +1166,163 @@ function telaTempo() {
   config();
 }
 
-function telaAnzan() {
-  const A = dados.anzan, P = dados.prefs;
-  tela(topo("Anzan") + `<div id="cfg"><p class="sub">Os números piscam um de cada vez. Some de cabeça, imaginando as contas do ábaco, e digite o total.</p>
-      <div id="niveis"></div><p class="nivel-desc" id="desc"></p>
-      <label class="troca"><span>Mostrar o ábaco junto<small>Ajuda a formar a imagem na cabeça</small></span><input type="checkbox" id="abaco"></label>
-      <label class="troca"><span>Com subtração<small>Os números negativos aparecem em vermelho</small></span><input type="checkbox" id="sub"></label></div>
+// tela com níveis que sobem e descem sozinhos (Anzan e Leitura relâmpago)
+function telaEscada(c) {
+  const E = c.estado;
+  tela(topo(c.titulo) + `<div id="cfg"><p class="sub">${c.sub}</p><div id="niveis"></div><p class="nivel-desc" id="desc"></p>${c.extras || ""}</div>
     <div class="palco" id="palco"></div><p class="seguidos" id="seg"></p>`);
   const palco = $("#palco"), cfg = $("#cfg"), seg = $("#seg");
-  const descreve = L => `${L.dig} ${L.dig > 1 ? "dígitos" : "dígito"} · ${L.qtd} números · ${(L.ms / 1000).toLocaleString("pt-BR")} s cada`;
   let chips;
   function montarChips() {
-    const novo = chipsNiveis(ANZAN, A.nivel, k => { A.nivel = k; A.seguidos = 0; A.erros = 0; salvar(); pronto(); }, (_, k) => k + 1);
+    const novo = chipsNiveis(c.niveis, E.nivel, k => { E.nivel = k; E.seguidos = 0; E.erros = 0; salvar(); pronto(); }, (_, k) => k + 1);
     (chips || $("#niveis")).replaceWith(novo); chips = novo;
   }
-  $("#abaco").checked = P.abacoAnzan; $("#sub").checked = P.subAnzan;
-  $("#abaco").onchange = e => { P.abacoAnzan = e.target.checked; salvar(); };
-  $("#sub").onchange = e => { P.subAnzan = e.target.checked; salvar(); };
-
   function pronto(aviso = "") {
     cfg.hidden = false; seg.hidden = false;
-    $("#desc").textContent = `Nível ${A.nivel + 1}: ${descreve(ANZAN[A.nivel])}`;
-    seg.innerHTML = A.nivel < ANZAN.length - 1
-      ? `${[0, 1, 2].map(k => `<i class="${k < A.seguidos ? "cheio" : ""}"></i>`).join("")}<br>3 acertos seguidos sobem o nível`
-      : "Nível máximo. Isso já é nível de competição!";
+    $("#desc").textContent = `Nível ${E.nivel + 1}: ${c.descreve(c.niveis[E.nivel])}`;
+    seg.innerHTML = E.nivel < c.niveis.length - 1
+      ? `${[0, 1, 2].map(k => `<i class="${k < E.seguidos ? "cheio" : ""}"></i>`).join("")}<br>3 acertos seguidos sobem o nível`
+      : c.textoMax;
     palco.innerHTML = `<div>${aviso ? `<p class="medalha">${aviso}</p><br>` : ""}<button class="btn pri grande">Começar</button></div>`;
-    palco.querySelector("button").onclick = () => rodada(gerarAnzan(ANZAN[A.nivel], P.subAnzan), true);
+    palco.querySelector("button").onclick = () => rodada(c.gerar(c.niveis[E.nivel]), true);
   }
-  async function rodada(nums, vale) {
-    const N = ANZAN[A.nivel];
+  async function rodada(item, vale) {
+    const L = c.niveis[E.nivel];
     cfg.hidden = true; seg.hidden = true;
-    if (!(await piscar(palco, nums, N.ms, P.abacoAnzan, N.dig))) return;
-    const soma = nums.reduce((a, b) => a + b, 0);
-    const tk = teclado(v => resposta(nums, soma, v, vale));
+    if (!(await c.mostrar(palco, item, L))) return;
+    const tk = teclado(v => resposta(item, L, v, vale));
     palco.innerHTML = ""; palco.append(tk.el);
   }
-  function resposta(nums, soma, v, vale) {
-    const certo = v === soma;
+  function resposta(item, L, v, vale) {
+    const certoV = c.resposta(item), certo = v === certoV;
     sino(certo);
     let aviso = "";
     if (vale) {
-      if (certo) {
-        A.seguidos++; A.erros = 0;
-        if (A.seguidos >= 3 && A.nivel < ANZAN.length - 1) { A.nivel++; A.seguidos = 0; aviso = `Subiu para o nível ${A.nivel + 1}!`; }
-      } else {
-        A.seguidos = 0; A.erros++;
-        if (A.erros >= 2 && A.nivel > 0) { A.nivel--; A.erros = 0; aviso = `Voltou ao nível ${A.nivel + 1} para firmar a base`; }
-      }
-      A.melhor = Math.max(A.melhor, A.nivel);
+      aviso = escada(E, certo, c.niveis.length - 1);
       salvar();
       if (aviso) montarChips();
     }
     palco.innerHTML = `<div class="resultado ${certo ? "ok" : "erro"}">
-      <div class="grande">${certo ? soma : "Quase"}</div>
-      ${certo ? "" : `<p>Você disse <b>${v}</b>; era <b>${soma}</b>.</p>`}
-      <p class="expr">${expressao(nums)} = <b>${soma}</b></p>
+      <div class="grande">${certo ? certoV : "Quase"}</div>
+      ${certo ? "" : `<p>Você disse <b>${v}</b>; era <b>${certoV}</b>.</p>`}
+      <div class="explica"></div>
       <div class="ferr"><button class="btn" id="rever">Ver de novo</button><button class="btn pri" id="prox">Próximo</button></div></div>`;
-    $("#rever").onclick = () => rodada(nums, false);
+    const ex = c.explica(item, L);
+    palco.querySelector(".explica").append(typeof ex === "string" ? el(`<p class="expr">${ex}</p>`) : ex);
+    $("#rever").onclick = () => rodada(item, false); // rever não conta para subir de nível
     $("#prox").onclick = () => pronto(aviso);
   }
+  c.aoMontar?.();
   montarChips();
   pronto();
+}
+
+function telaAnzan() {
+  const P = dados.prefs;
+  const soma = nums => nums.reduce((a, b) => a + b, 0);
+  telaEscada({
+    titulo: "Anzan", estado: dados.anzan, niveis: ANZAN,
+    sub: "Os números piscam um de cada vez. Some de cabeça, imaginando as contas do ábaco, e digite o total.",
+    extras: `<label class="troca"><span>Mostrar o ábaco junto<small>Ajuda a formar a imagem na cabeça</small></span><input type="checkbox" id="abaco"></label>
+      <label class="troca"><span>Com subtração<small>Os números negativos aparecem em vermelho</small></span><input type="checkbox" id="sub"></label>`,
+    aoMontar() {
+      $("#abaco").checked = P.abacoAnzan; $("#sub").checked = P.subAnzan;
+      $("#abaco").onchange = e => { P.abacoAnzan = e.target.checked; salvar(); };
+      $("#sub").onchange = e => { P.subAnzan = e.target.checked; salvar(); };
+    },
+    descreve: L => `${L.dig} ${L.dig > 1 ? "dígitos" : "dígito"} · ${L.qtd} números · ${(L.ms / 1000).toLocaleString("pt-BR")} s cada`,
+    textoMax: "Nível máximo. Isso já é nível de competição!",
+    gerar: L => gerarAnzan(L, P.subAnzan),
+    mostrar: (palco, nums, L) => piscar(palco, nums, L.ms, P.abacoAnzan, L.dig),
+    resposta: soma,
+    explica: nums => `${expressao(nums)} = <b>${soma(nums)}</b>`,
+  });
+}
+
+function telaFoto() {
+  telaEscada({
+    titulo: "Leitura relâmpago", estado: dados.foto, niveis: FOTO,
+    sub: "O ábaco aparece por um instante e some. Leia o desenho inteiro de uma vez, como uma foto, e digite o número.",
+    descreve: L => `${L.dig} ${L.dig > 1 ? "dígitos" : "dígito"} · ${(L.ms / 1000).toLocaleString("pt-BR")} s na tela`,
+    textoMax: "Nível máximo: 7 dígitos num piscar de olhos!",
+    gerar: gerarFoto,
+    mostrar: (palco, v, L) => relampago(palco, v, L.dig, L.ms),
+    resposta: v => v,
+    explica: (v, L) => figuraNumero(v, L.dig),
+  });
+}
+
+function telaInvisivel() {
+  const P = dados.prefs;
+  tela(topo("Ábaco invisível") + `<p class="sub">As contas somem, mas continuam lá. Toque onde elas estariam, faça a conta e confira.</p>
+    <div id="niveis"></div><p class="nivel-desc" id="desc"></p>
+    <label class="troca"><span>Só somas</span><input type="checkbox" id="soSomas"></label>
+    <label class="troca"><span>Contas fantasmas<small>Ficam bem clarinhas: bom para começar</small></span><input type="checkbox" id="fantasma"></label>
+    <div id="area"></div><p class="contador" id="cont"></p>`);
+  const area = $("#area"), cont = $("#cont");
+  $("#soSomas").checked = P.soSomas;
+  $("#fantasma").checked = P.fantasma;
+
+  function iniciar() {
+    const meu = ++sessao;
+    const N = NIVEIS[P.nivelInv], chave = P.nivelInv + (P.soSomas ? "s" : "");
+    $("#desc").textContent = N.desc;
+    let t = 0, atual = null, seguidos = 0, estado = "fazendo";
+    const sb = new Soroban(N.n, { vivo: true, escala: escalaViva(N.n) });
+    const box = el(`<div class="treino"><div class="alvo"><small></small><b>&nbsp;</b></div><div class="lugar"></div>
+      <div class="ferr"><button class="btn pri" data-x="conferir">Conferir</button>
+      <button class="btn ico" data-x="volta" aria-label="Voltar ao começo desta conta" title="Voltar ao começo desta conta">↺</button></div>
+      <p class="msg" aria-live="polite"></p></div>`);
+    box.querySelector(".lugar").replaceWith(caixaSoroban(sb, false));
+    const antes = box.querySelector(".alvo small"), conta = box.querySelector(".alvo b");
+    const msg = box.querySelector(".msg"), botao = box.querySelector('[data-x="conferir"]');
+    const placar = () => {
+      cont.textContent = `${seguidos} ${seguidos === 1 ? "acerto seguido" : "acertos seguidos"} · recorde neste nível: ${dados.inv[chave] || 0}`;
+    };
+    const esconder = () => {
+      sb.el.classList.remove("contas-invisiveis", "contas-fantasma");
+      sb.el.classList.add(P.fantasma ? "contas-fantasma" : "contas-invisiveis");
+    };
+    function nova() {
+      let p = proxima(t, N, P.soSomas), aviso = "";
+      if (p.op === "zero") { t = 0; sb.valor = 0; p = proxima(0, N, P.soSomas); aviso = "Ábaco zerado: conta nova"; }
+      atual = p; estado = "fazendo";
+      antes.textContent = aviso || (t ? `no ábaco: ${t}` : "comece do zero");
+      conta.textContent = `${sinal(p.op)} ${p.b}`;
+      msg.textContent = ""; msg.className = "msg"; botao.textContent = "Conferir";
+      esconder(); sb.travado = false;
+    }
+    box.querySelector(".ferr").addEventListener("click", e => {
+      const x = e.target.closest("[data-x]")?.dataset.x;
+      if (!x || !atual) return;
+      if (x === "volta") { if (estado === "fazendo") sb.valor = t; return; }
+      if (estado === "errou") {
+        estado = "esperando"; t = atual.r; sb.valor = t;
+        msg.textContent = "Assim fica o certo. Seguimos daqui."; msg.className = "msg";
+        setTimeout(() => meu === sessao && nova(), 1400);
+        return;
+      }
+      if (estado !== "fazendo") return;
+      sb.travado = true;
+      sb.el.classList.remove("contas-invisiveis", "contas-fantasma");
+      if (sb.valor === atual.r) {
+        estado = "esperando"; t = atual.r; seguidos++;
+        if (seguidos > (dados.inv[chave] || 0)) { dados.inv[chave] = seguidos; salvar(); }
+        msg.textContent = "Certo! ✓"; msg.className = "msg ok"; sino(true); placar();
+        setTimeout(() => meu === sessao && nova(), 1300);
+      } else {
+        estado = "errou"; seguidos = 0; placar(); sino(false);
+        msg.textContent = `Ficou ${sb.valor}; o certo é ${atual.r}.`; msg.className = "msg erro";
+        botao.textContent = "Mostrar o certo";
+      }
+    });
+    area.innerHTML = ""; area.append(box);
+    placar(); nova();
+  }
+  $("#niveis").replaceWith(chipsNiveis(NIVEIS, P.nivelInv, k => { P.nivelInv = k; salvar(); iniciar(); }, N => N.nome));
+  $("#soSomas").onchange = e => { P.soSomas = e.target.checked; salvar(); iniciar(); };
+  $("#fantasma").onchange = e => { P.fantasma = e.target.checked; salvar(); iniciar(); };
+  iniciar();
 }
 
 function telaLivre() {
@@ -1082,7 +1351,7 @@ document.addEventListener("click", e => {
 function navegar() {
   sessao++;
   const [rota, arg] = location.hash.replace(/^#\/?/, "").split("/");
-  ({ licoes: telaLicoes, licao: () => telaLicao(Number(arg)), zen: telaZen, tempo: telaTempo, anzan: telaAnzan, livre: telaLivre }[rota] || telaInicio)();
+  ({ licoes: telaLicoes, licao: () => telaLicao(Number(arg)), zen: telaZen, tempo: telaTempo, anzan: telaAnzan, foto: telaFoto, invisivel: telaInvisivel, livre: telaLivre }[rota] || telaInicio)();
 }
 window.addEventListener("hashchange", navegar);
 navegar();
