@@ -175,6 +175,18 @@
   .seguidos i.cheio { background: var(--hanko); }
   .expr { font-size: 1.05rem; word-break: break-word; margin: 6px 0; }
 
+  /* ---------- multiplicar e dividir ---------- */
+  .conta-div { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px;
+    font-size: 1.7rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .quoc { display: inline-flex; gap: 4px; }
+  .quoc i { font-style: normal; width: 1.25em; height: 1.45em; display: grid; place-items: center; border-radius: 8px;
+    border: 2px dashed var(--linha); color: var(--hanko); }
+  .quoc i:not(:empty) { border-style: solid; border-color: var(--hanko); }
+  .quoc i.agora { border-color: var(--hanko); background: color-mix(in srgb, var(--hanko) 10%, transparent); }
+  .problema { font-size: clamp(2.6rem, 13vw, 4rem); font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; margin-bottom: 14px; }
+  .parte { font-size: .82rem; color: var(--apagado); text-transform: uppercase; letter-spacing: .08em; margin: 14px 0 0; }
+  .parte:first-child { margin-top: 0; }
+
   /* ---------- teclado ---------- */
   .teclado { width: 100%; max-width: 320px; margin: 0 auto; }
   .visor { text-align: center; font-size: 2.6rem; font-weight: 900; min-height: 1.4em; font-variant-numeric: tabular-nums; }
@@ -184,6 +196,8 @@
     background: var(--cartao); color: var(--tinta); cursor: pointer; touch-action: manipulation; }
   .teclas button:active { transform: translateY(2px); }
   .teclas .ok { background: var(--hanko); color: #fff8ee; border-color: var(--hanko2); font-size: 1.2rem; }
+  .teclas.cinco { grid-template-columns: repeat(5, 1fr); max-width: 340px; margin: 14px auto 0; }
+  .teclas.cinco button { min-height: 52px; }
   .treme { animation: treme .35s; }
   @keyframes treme { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
 
@@ -351,6 +365,63 @@ function escada(E, certo, ultimo) {
   E.melhor = Math.max(E.melhor || 0, E.nivel);
   return aviso;
 }
+
+// ---------- multiplicar e dividir ----------
+const naCasa = p => (p && p % 3 === 0 ? "nos " : "nas ") + (NOMES_CASA[p] || "haste " + (p + 1));
+const dois = x => String(x).padStart(2, "0");
+
+// a × b em pedaços: cada algarismo de a vezes cada algarismo de b, da esquerda para a direita.
+// O produto (sempre com dois algarismos) termina na casa i + j. Pedaços com zero são pulados.
+function pedacosMult(a, b) {
+  const da = String(a).split("").map(Number), db = String(b).split("").map(Number), pc = [];
+  da.forEach((x, ia) => db.forEach((y, ib) => {
+    const i = da.length - 1 - ia, j = db.length - 1 - ib;
+    if (!x || !y) return;
+    const fa = x * 10 ** i, fb = y * 10 ** j, v = x * y * 10 ** (i + j);
+    const conta = fa !== x || fb !== y ? `${fa} × ${fb}: ` : "";
+    pc.push({ v, p: i + j, t: `${conta}${x} × ${y} = ${dois(x * y)}, terminando ${naCasa(i + j)}. Some ${v}.` });
+  }));
+  return pc;
+}
+
+// a ÷ d casa por casa: em cada casa p do quociente, "quantas vezes o d cabe em X?" (qd),
+// e tira-se qd × d terminando na casa p (sub). antes/depois = o que o ábaco mostra.
+function passosDiv(a, d) {
+  const k = String(Math.floor(a / d)).length, et = [];
+  let resto = a;
+  for (let p = k - 1; p >= 0; p--) {
+    const X = Math.floor(resto / 10 ** p), qd = Math.floor(X / d), sub = qd * d * 10 ** p;
+    et.push({ p, X, qd, sub, antes: resto, depois: resto - sub });
+    resto -= sub;
+  }
+  return et;
+}
+
+// contas do modo "Multiplicar e dividir" no ábaco
+const semZeroFinal = (lo, hi) => { let x; do x = sorteio(lo, hi); while (x % 10 === 0); return x; };
+const NIVEIS_MD = [
+  { nome: "× 1 dígito", desc: "um número de 2 ou 3 dígitos vezes 1 dígito", tipo: "mult", a: [12, 999], b: [2, 9] },
+  { nome: "× 2 dígitos", desc: "2 dígitos vezes 2 dígitos", tipo: "mult", a: [11, 99], b: [11, 99] },
+  { nome: "÷ 1 dígito", desc: "divisões exatas por 1 dígito", tipo: "div", q: [11, 199], d: [2, 9] },
+  { nome: "÷ 2 dígitos", desc: "divisões exatas por 2 dígitos", tipo: "div", q: [3, 99], d: [11, 99] },
+];
+function gerarContaMD(N) {
+  if (N.tipo === "mult") return { tipo: "mult", a: semZeroFinal(...N.a), b: semZeroFinal(...N.b) };
+  const d = semZeroFinal(...N.d), q = semZeroFinal(...N.q);
+  return { tipo: "div", a: q * d, d };
+}
+
+// níveis do Anzan de multiplicar e dividir: a, b = dígitos dos fatores; q, d = dígitos do resultado e do divisor
+const ANZAN_MD = [
+  { op: "×", a: 1, b: 1 }, { op: "÷", q: 1, d: 1 }, { op: "×", a: 2, b: 1 }, { op: "÷", q: 2, d: 1 }, { op: "×", a: 3, b: 1 },
+  { op: "÷", q: 3, d: 1 }, { op: "×", a: 2, b: 2 }, { op: "÷", q: 2, d: 2 }, { op: "×", a: 3, b: 2 }, { op: "÷", q: 3, d: 2 },
+];
+const numDig = dig => dig === 1 ? sorteio(2, 9) : semZeroFinal(10 ** (dig - 1) + 1, 10 ** dig - 1);
+function gerarMD(L) {
+  if (L.op === "×") { const a = numDig(L.a), b = numDig(L.b); return { op: "×", a, b, r: a * b }; }
+  const d = numDig(L.d), q = numDig(L.q);
+  return { op: "÷", a: q * d, b: d, r: q };
+}
 // </logica>
 
 // ---------- dados salvos no aparelho ----------
@@ -359,8 +430,8 @@ const CHAVE = "soroban:v1";
 const IDS_ANTIGOS = ["conheca", "numeros", "maiores", "direto", "amigo5-soma", "amigo5-tira", "amigo10-soma", "amigo10-tira", "juntos", "anzan"];
 const dados = (() => {
   const degrau = { nivel: 0, melhor: 0, seguidos: 0, erros: 0 };
-  const base = { licoes: {}, ta: {}, inv: {}, anzan: { ...degrau }, foto: { ...degrau },
-    prefs: { som: true, numeros: true, abacoAnzan: true, subAnzan: false, soSomas: false, nivelZen: 0, nivelTA: 0, nivelInv: 0, fantasma: false } };
+  const base = { licoes: {}, ta: {}, inv: {}, anzan: { ...degrau }, foto: { ...degrau }, anzanMD: { ...degrau },
+    prefs: { som: true, numeros: true, abacoAnzan: true, subAnzan: false, soSomas: false, nivelZen: 0, nivelTA: 0, nivelInv: 0, fantasma: false, nivelMD: 0 } };
   try {
     const s = JSON.parse(localStorage.getItem(CHAVE)) || {};
     const licoes = {};
@@ -369,7 +440,7 @@ const dados = (() => {
       if (id) licoes[id] = v;
     }
     return { licoes, ta: { ...s.ta }, inv: { ...s.inv }, anzan: { ...base.anzan, ...s.anzan }, foto: { ...base.foto, ...s.foto },
-      prefs: { ...base.prefs, ...s.prefs } };
+      anzanMD: { ...base.anzanMD, ...s.anzanMD }, prefs: { ...base.prefs, ...s.prefs } };
   } catch { return base; }
 })();
 const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch {} };
@@ -608,9 +679,11 @@ const A = nums => ({ tipo: "anzan", nums, ms: 1500 });
 const F = (v, n, ms) => ({ tipo: "foto", v, n, ms });
 const I = (a, op, b, n = 1) => ({ tipo: "cega", a, op, b, n });
 const V = (a, op, b, n = 1) => ({ tipo: "vazio", a, op, b, n });
+const X = (a, b) => ({ tipo: "mult", a, b });
+const D = (a, d) => ({ tipo: "div", a, d });
 
 const LICOES = [
-  { id: "conheca", titulo: "Conheça o soroban", resumo: "As partes do ábaco e quanto vale cada conta",
+  { id: "conheca", parte: "Parte 1 · Somar, tirar e o anzan", titulo: "Conheça o soroban", resumo: "As partes do ábaco e quanto vale cada conta",
     blocos: [
       { p: "O <b>soroban</b> é o ábaco japonês. É com ele que crianças no Japão treinam até fazer contas enormes de cabeça, em segundos: é o <b>anzan</b> que aparece nas competições." },
       { img: 0, n: 3, leg: "Um soroban zerado: nenhuma conta encostada na barra do meio." },
@@ -741,7 +814,7 @@ const LICOES = [
     ],
     ex: [V(3, "+", 4), V(8, "-", 6), V(7, "+", 5, 2), V(24, "+", 13, 2), V(15, "-", 8, 2)] },
 
-  { id: "anzan", titulo: "Anzan: o soroban na cabeça", resumo: "Imaginar as contas e calcular sem o ábaco",
+  { id: "anzan", atalho: ["#/anzan", "Ir para o Anzan"], titulo: "Anzan: o soroban na cabeça", resumo: "Imaginar as contas e calcular sem o ábaco",
     blocos: [
       { p: "Quem treina muito começa a <b>ver o soroban de olhos fechados</b>. As contas se mexem na imaginação, do mesmo jeito que no ábaco de verdade. Isso é o <b>anzan</b> (暗算, \"conta no escuro\"). É assim que os campeões somam 15 números de 3 dígitos piscando na tela em poucos segundos." },
       { p: "O caminho até lá:" },
@@ -756,13 +829,56 @@ const LICOES = [
       { p: "Teste agora: vão piscar três números, cada um com o desenho dele no ábaco. Vá juntando as contas na imaginação e digite a soma." },
     ],
     ex: [A([2, 1, 5]), A([3, 4, 2]), A([6, 3, 4])] },
+
+  { id: "mult1", parte: "Parte 2 · Multiplicar e dividir", titulo: "Multiplicar por 1 dígito", resumo: "A tabuada com dois algarismos e a conta em pedaços",
+    blocos: [
+      { p: "No soroban, multiplicar é <b>somar pedaços</b>. 23 × 4 é o mesmo que 20 × 4 mais 3 × 4: 80 + 12 = 92. Cada pedaço sai da tabuada, e somar você já sabe." },
+      { p: "<b>A regra dos dois algarismos.</b> Todo produto da tabuada é lido com dois algarismos: 3 × 4 = 12, e 2 × 4 = <b>08</b>, com zero na frente. Assim cada pedaço ocupa sempre duas hastes e você não erra o lugar." },
+      { amigos: [["2 × 4", "08"], ["3 × 3", "09"], ["3 × 4", "12"], ["7 × 8", "56"]], titulo: "Sempre dois algarismos", sinal: "=" },
+      { p: "<b>Onde entra cada pedaço.</b> O produto termina na casa do algarismo que você multiplicou. O 2 do 23 vale 20: o 08 termina nas <b>dezenas</b>. O 3 está nas unidades: o 12 termina nas <b>unidades</b>." },
+      { seq: [[0, "ábaco vazio"], [80, "2 × 4 = 08, terminando nas dezenas"], [92, "3 × 4 = 12, terminando nas unidades: 92"]], n: 3 },
+      { p: "Comece pelo algarismo da esquerda, como nas somas. Depois de cada pedaço, o ábaco já mostra a conta até ali." },
+      { dica: "Aqui no app, os dois números ficam escritos na tela e o ábaco guarda só o resultado. No soroban de verdade, os números também são marcados nas contas, mais à esquerda; a ideia dos pedaços é a mesma." },
+    ],
+    ex: [X(12, 3), X(23, 4), X(41, 6), X(35, 7), X(68, 3), X(213, 4)] },
+
+  { id: "mult2", titulo: "Multiplicar por 2 dígitos", resumo: "Quatro pedaços, e os zeros dizem a haste",
+    blocos: [
+      { p: "Com dois algarismos dos dois lados, são <b>quatro pedaços</b>. 23 × 14 = 20 × 10 + 20 × 4 + 3 × 10 + 3 × 4." },
+      { p: "<b>Conte os zeros</b> para achar a haste. 20 × 10 tem dois zeros: o 02 termina nas <b>centenas</b>. 20 × 4 e 3 × 10 têm um zero: terminam nas <b>dezenas</b>. 3 × 4 não tem zero: termina nas <b>unidades</b>." },
+      { seq: [[200, "20 × 10: 02 nas centenas"], [280, "20 × 4: 08 nas dezenas"], [310, "3 × 10: 03 nas dezenas"], [322, "3 × 4: 12 nas unidades = 322"]], n: 3 },
+      { p: "A ordem: pegue o primeiro algarismo do número de cima e multiplique pelos dois do de baixo, da esquerda para a direita. Depois, o segundo algarismo." },
+      { dica: "Pedaço com zero não conta: em 20 × 13, só há dois pedaços, 20 × 10 e 20 × 3." },
+    ],
+    ex: [X(12, 13), X(21, 14), X(23, 12), X(15, 15), X(34, 21), X(46, 23)] },
+
+  { id: "div1", titulo: "Dividir por 1 dígito", resumo: "Quantas vezes cabe? Anote e tire",
+    blocos: [
+      { p: "Dividir é o contrário de multiplicar: em vez de somar pedaços, você <b>tira pedaços</b>. O ábaco começa com o número a ser dividido e vai esvaziando. O resultado, o <b>quociente</b>, vai sendo anotado ao lado." },
+      { p: "Em cada casa, da esquerda para a direita, pergunte: <b>quantas vezes o divisor cabe aqui?</b> Anote a resposta no quociente e tire do ábaco essa quantidade de vezes o divisor." },
+      { p: "Exemplo: 84 ÷ 4. Quantas vezes o 4 cabe no 8 das dezenas? 2. Anote 2 e tire 2 × 4 = 8 das dezenas. Sobra 4: o 4 cabe 1 vez. Anote 1 e tire 4. Quociente: <b>21</b>." },
+      { seq: [[84, "84"], [4, "anota 2, tira 8 das dezenas"], [0, "anota 1, tira 4: 21"]], n: 2 },
+      { p: "Se o divisor não cabe no primeiro algarismo, junte dois: em 156 ÷ 4, o 4 não cabe no 1, então pergunte quantas vezes ele cabe no 15." },
+      { dica: "Se o divisor não cabe numa casa do meio, o quociente ganha um <b>0</b> ali e você passa para a próxima. Exemplo: 412 ÷ 4 = 103." },
+    ],
+    ex: [D(84, 4), D(96, 3), D(72, 6), D(156, 4), D(412, 4), D(738, 6)] },
+
+  { id: "div2", titulo: "Dividir por 2 dígitos", resumo: "Estimar pelo primeiro algarismo e conferir",
+    blocos: [
+      { p: "Com divisor de dois algarismos, a pergunta é a mesma; só fica mais difícil de adivinhar. O truque é <b>estimar</b> pelos primeiros algarismos e depois conferir." },
+      { p: "Exemplo: 156 ÷ 12. Quantas vezes o 12 cabe no 15? Uma. Anote 1 e tire 12 (na verdade 120). Sobra 36. Quantas vezes o 12 cabe no 36? Pense em 3 ÷ 1 = 3 e confira: 3 × 12 = 36. Anote 3. Quociente: <b>13</b>." },
+      { seq: [[156, "156"], [36, "anota 1, tira 120"], [0, "anota 3, tira 36: 13"]], n: 3 },
+      { p: "Às vezes a estimativa passa do ponto. Em 252 ÷ 36, o 3 cabe 8 vezes no 25, mas 8 × 36 = 288, mais que 252. Tente um a menos: 7 × 36 = 252. Certo!" },
+      { dica: "Para tirar 3 × 12 do ábaco, tire em dois pedaços: 3 × 1 = 03 nas dezenas e 3 × 2 = 06 nas unidades. É a multiplicação das lições 14 e 15, só que tirando." },
+    ],
+    ex: [D(156, 12), D(168, 14), D(276, 23), D(252, 36), D(851, 37), D(1058, 46)] },
 ];
 
 function bloco(b) {
   if (b.p) return el(`<p>${b.p}</p>`);
   if (b.dica) return el(`<div class="dica">${b.dica}</div>`);
   if (b.lista) return el(`<ol>${b.lista.map(x => `<li>${x}</li>`).join("")}</ol>`);
-  if (b.amigos) return el(`<div class="amigos"><b>${b.titulo}</b><div>${b.amigos.map(([x, y]) => `<span class="par">${x}<em>+</em>${y}</span>`).join("")}</div></div>`);
+  if (b.amigos) return el(`<div class="amigos"><b>${b.titulo}</b><div>${b.amigos.map(([x, y]) => `<span class="par">${x}<em>${b.sinal || "+"}</em>${y}</span>`).join("")}</div></div>`);
   if (b.seq) {
     const f = el(`<div class="seq"></div>`);
     const escala = b.n === 1 ? .75 : b.n === 2 ? .68 : .58;
@@ -854,6 +970,8 @@ function montarExercicios(lista, aoFim) {
 
     sb = null;
     area.innerHTML = "";
+    if (e.tipo === "mult") { exercicioMult(e, ui); return; }
+    if (e.tipo === "div") { exercicioDiv(e, ui); return; }
     if (e.tipo === "ler") {
       ins.innerHTML = "Que número está no ábaco?";
       const st = new Soroban(e.n, { escala: .9 });
@@ -967,8 +1085,108 @@ function montarExercicios(lista, aoFim) {
       pronto();
     }
   }
+  const ui = { area, ins, ferr, ol, dizer, acertou, ativo: () => !feito };
   mostrar();
   return box;
+}
+
+// ---------- multiplicar e dividir no ábaco (usado nas lições e no modo) ----------
+// ui: {area, ins, ferr, ol, dizer(texto, tipo), acertou(), ativo()}
+const BOTOES_AJUDA = `<button class="btn" data-x="dica">💡 Dica</button><button class="btn" data-x="demo">▶ Mostrar como</button><button class="btn ico" data-x="volta" aria-label="Voltar ao começo" title="Voltar ao começo">↺</button>`;
+const ajudaPassos = (ol, linhas) => { ol.innerHTML = linhas.map(t => `<li class="visto">${t}</li>`).join(""); ol.hidden = false; };
+
+function exercicioMult(e, ui) {
+  const r = e.a * e.b, pecas = pedacosMult(e.a, e.b);
+  const n = String(e.a).length + String(e.b).length;
+  const sb = new Soroban(n, { vivo: true, rotulos: "digitos", escala: escalaViva(n) });
+  ui.area.innerHTML = ""; ui.area.append(caixaSoroban(sb, false));
+  ui.ins.innerHTML = `Calcule <b>${e.a}&nbsp;×&nbsp;${e.b}</b> no ábaco, somando um pedaço de cada vez.`;
+  let demo = false;
+  // para a demonstração: um passo por pedaço, com todos os movimentos da soma dele
+  const passosDemo = () => {
+    let acc = 0;
+    return pecas.map(pc => { const pl = planejar(acc, "+", pc.v); acc = pl.r; return { t: pc.t, m: pl.passos.flatMap(x => x.m) }; });
+  };
+  ui.ferr.innerHTML = BOTOES_AJUDA;
+  ui.ferr.onclick = async ev => {
+    const x = ev.target.closest("[data-x]")?.dataset.x;
+    if (!x || demo || !ui.ativo()) return;
+    if (x === "dica") ajudaPassos(ui.ol, pecas.map(pc => pc.t));
+    if (x === "volta") sb.valor = 0;
+    if (x === "demo") {
+      demo = true; ui.dizer("Olhe o ábaco…");
+      if (await demonstrar(sb, 0, passosDemo(), ui.ol)) { demo = false; ui.dizer("Agora é a sua vez."); }
+    }
+  };
+  sb.aoMudar = v => { if (!demo && ui.ativo() && v === r) { sb.travado = true; ui.acertou(); } };
+}
+
+function exercicioDiv(e, ui) {
+  const meu = sessao, q = e.a / e.d, et = passosDiv(e.a, e.d);
+  const n = String(e.a).length;
+  const sb = new Soroban(n, { vivo: true, rotulos: "digitos", escala: escalaViva(n) });
+  sb.valor = e.a;
+  const cab = el(`<div class="conta-div"><span>${e.a}&nbsp;÷&nbsp;${e.d}&nbsp;=</span><span class="quoc">${et.map(() => "<i></i>").join("")}</span></div>`);
+  const caixas = [...cab.querySelectorAll(".quoc i")];
+  const escolha = el(`<div class="teclas cinco">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(k => `<button data-q="${k}">${k}</button>`).join("")}</div>`);
+  ui.area.innerHTML = ""; ui.area.append(cab, caixaSoroban(sb, false), escolha);
+  let k = 0, fase = "", demo = false;
+
+  function escolher() {
+    const s = et[k];
+    fase = "escolher"; sb.travado = true; escolha.hidden = false;
+    ui.ferr.innerHTML = ""; ui.ol.hidden = true;
+    caixas.forEach((c, j) => c.classList.toggle("agora", j === k));
+    ui.ins.innerHTML = `Quantas vezes o <b>${e.d}</b> cabe em <b>${s.X}</b>?`;
+  }
+  function tirar() {
+    const s = et[k];
+    fase = "tirar"; sb.travado = false; escolha.hidden = true;
+    ui.ins.innerHTML = `Tire <b>${s.qd}&nbsp;×&nbsp;${e.d} = ${s.qd * e.d}</b>, terminando ${naCasa(s.p)}${s.p ? ` (são ${s.sub})` : ""}.`;
+    ui.ferr.innerHTML = BOTOES_AJUDA;
+  }
+  function avancar() {
+    k++; ui.dizer("");
+    if (k < et.length) { escolher(); return; }
+    fase = "fim"; sb.travado = true; ui.ferr.innerHTML = "";
+    ui.ins.innerHTML = `<b>${e.a} ÷ ${e.d} = ${q}</b>`;
+    ui.acertou();
+  }
+  escolha.onclick = ev => {
+    const b = ev.target.closest("[data-q]");
+    if (!b || fase !== "escolher" || !ui.ativo()) return;
+    const c = Number(b.dataset.q), s = et[k];
+    if (c === s.qd) {
+      caixas[k].textContent = c; caixas[k].classList.remove("agora"); clique();
+      if (c) { ui.dizer(""); tirar(); return; }
+      fase = "espera"; escolha.hidden = true;
+      ui.dizer(`O ${e.d} não cabe em ${s.X}: o quociente ganha um 0 aqui.`);
+      setTimeout(() => meu === sessao && avancar(), 1600);
+      return;
+    }
+    sino(false);
+    ui.dizer(c > s.qd
+      ? `Passou: ${c} × ${e.d} = ${c * e.d}, mais que ${s.X}.`
+      : `Cabe mais: ${c} × ${e.d} = ${c * e.d}, e sobram ${s.X - c * e.d}, onde o ${e.d} ainda cabe.`, "erro");
+  };
+  ui.ferr.onclick = async ev => {
+    const x = ev.target.closest("[data-x]")?.dataset.x, s = et[k];
+    if (!x || demo || fase !== "tirar" || !ui.ativo()) return;
+    const plano = planejar(s.antes, "-", s.sub);
+    if (x === "dica") ajudaPassos(ui.ol, plano.passos.map(p => p.t));
+    if (x === "volta") sb.valor = s.antes;
+    if (x === "demo") {
+      demo = true; ui.dizer("Olhe o ábaco…");
+      if (await demonstrar(sb, s.antes, plano.passos, ui.ol)) { demo = false; ui.dizer("Agora é a sua vez."); }
+    }
+  };
+  sb.aoMudar = v => {
+    if (fase !== "tirar" || demo || v !== et[k].depois) return;
+    fase = "espera"; sb.travado = true; ui.ferr.innerHTML = ""; ui.ol.hidden = true;
+    ui.dizer("✓", "ok");
+    setTimeout(() => meu === sessao && avancar(), 600);
+  };
+  escolher();
 }
 
 // ---------- treino encadeado (Zen e Time Attack) ----------
@@ -1064,6 +1282,8 @@ function telaInicio() {
       <a class="cartao" href="#/foto"><span class="selo tinta">写</span><span class="txt"><b>Leitura relâmpago</b><small>O ábaco aparece por um instante: que número era? Nível ${dados.foto.nivel + 1} de ${FOTO.length}.</small></span></a>
       <a class="cartao" href="#/invisivel"><span class="selo tinta">影</span><span class="txt"><b>Ábaco invisível</b><small>As contas somem e você faz a conta mesmo assim</small></span></a>
       <a class="cartao" href="#/anzan"><span class="selo tinta">暗</span><span class="txt"><b>Anzan</b><small>Os números piscam e você soma de cabeça. Nível ${A.nivel + 1} de ${ANZAN.length}.</small></span></a>
+      <a class="cartao" href="#/md"><span class="selo tinta">乗</span><span class="txt"><b>Multiplicar e dividir</b><small>No ábaco, com dicas. Sem relógio.</small></span></a>
+      <a class="cartao" href="#/anzan-md"><span class="selo tinta">掛</span><span class="txt"><b>Anzan ×÷</b><small>Multiplicação e divisão de cabeça. Nível ${dados.anzanMD.nivel + 1} de ${ANZAN_MD.length}.</small></span></a>
       <a class="cartao" href="#/licoes"><span class="selo tinta">書</span><span class="txt"><b>Lista de lições</b><small>${feitas} de ${LICOES.length} feitas</small></span></a>
       <a class="cartao" href="#/livre"><span class="selo tinta">珠</span><span class="txt"><b>Ábaco livre</b><small>Um soroban de 7 hastes para brincar</small></span></a>
     </div>
@@ -1075,7 +1295,7 @@ function telaInicio() {
 
 function telaLicoes() {
   tela(topo("Lições") + `<p class="sub">Faça em ordem: cada uma usa o que veio antes. Leva poucos minutos cada.</p><div class="lista" id="lista"></div>`);
-  $("#lista").innerHTML = LICOES.map((L, k) => `<a class="cartao" href="#/licao/${k + 1}">
+  $("#lista").innerHTML = LICOES.map((L, k) => `${L.parte ? `<h3 class="parte">${L.parte}</h3>` : ""}<a class="cartao" href="#/licao/${k + 1}">
     <span class="num ${dados.licoes[L.id] ? "feito" : ""}">${dados.licoes[L.id] ? "済" : k + 1}</span>
     <span class="txt"><b>${L.titulo}</b><small>${L.resumo}</small></span></a>`).join("");
 }
@@ -1086,9 +1306,10 @@ function telaLicao(k) {
   tela(topo(`Lição ${k} de ${LICOES.length}`, "#/licoes") + `<article class="licao"><h2>${L.titulo}</h2><div id="blocos"></div></article>`);
   $("#blocos").append(...L.blocos.map(bloco));
   const fim = () => { dados.licoes[L.id] = true; salvar(); };
+  const atalho = L.atalho ? `<a class="btn" href="${L.atalho[0]}">${L.atalho[1]}</a>` : "";
   fim.navegacao = el(k < LICOES.length
-    ? `<div class="ferr"><a class="btn" href="#/licoes">Lições</a><a class="btn pri" href="#/licao/${k + 1}">Próxima lição →</a></div>`
-    : `<div class="ferr"><a class="btn" href="#/zen">Treino Zen</a><a class="btn pri" href="#/anzan">Ir para o Anzan →</a></div>`);
+    ? `<div class="ferr"><a class="btn" href="#/licoes">Lições</a>${atalho}<a class="btn pri" href="#/licao/${k + 1}">Próxima lição →</a></div>`
+    : `<div class="ferr"><a class="btn" href="#/md">Treinar no ábaco</a><a class="btn pri" href="#/anzan-md">Anzan ×÷ →</a></div>`);
   $(".licao").append(montarExercicios(L.ex, fim));
 }
 
@@ -1191,7 +1412,8 @@ function telaEscada(c) {
     cfg.hidden = true; seg.hidden = true;
     if (!(await c.mostrar(palco, item, L))) return;
     const tk = teclado(v => resposta(item, L, v, vale));
-    palco.innerHTML = ""; palco.append(tk.el);
+    if (!c.manter) palco.innerHTML = "";
+    palco.append(tk.el);
   }
   function resposta(item, L, v, vale) {
     const certoV = c.resposta(item), certo = v === certoV;
@@ -1325,6 +1547,55 @@ function telaInvisivel() {
   iniciar();
 }
 
+function telaMD() {
+  const P = dados.prefs;
+  tela(topo("Multiplicar e dividir") + `<p class="sub">Contas no ábaco, sem relógio. Use a dica e o “Mostrar como” sempre que precisar.</p>
+    <div id="niveis"></div><p class="nivel-desc" id="desc"></p>
+    <section class="exer"><p class="ins"></p><div class="area"></div><div class="ferr"></div><p class="msg" aria-live="polite"></p><ol class="passos" hidden></ol></section>
+    <p class="contador" id="cont"></p>`);
+  const [ins, area, ferr, msg, ol] = [".ins", ".area", ".ferr", ".msg", ".passos"].map(s => $(s));
+  const cont = $("#cont");
+  let feito = false, acertos = 0;
+  const dizer = (texto, tipo = "") => { msg.textContent = texto; msg.className = "msg " + tipo; };
+  const ui = { area, ins, ferr, ol, dizer, ativo: () => !feito,
+    acertou() {
+      if (feito) return;
+      feito = true; acertos++; dizer("Isso! ✓", "ok"); sino(true);
+      cont.textContent = `${acertos} ${acertos === 1 ? "conta feita" : "contas feitas"} nesta sessão`;
+      const meu = sessao;
+      setTimeout(() => meu === sessao && nova(), 1300);
+    } };
+  function nova() {
+    feito = false; ferr.onclick = null; ferr.innerHTML = ""; ol.hidden = true; dizer("");
+    const e = gerarContaMD(NIVEIS_MD[P.nivelMD]);
+    (e.tipo === "mult" ? exercicioMult : exercicioDiv)(e, ui);
+  }
+  function iniciar() {
+    sessao++; acertos = 0;
+    $("#desc").textContent = NIVEIS_MD[P.nivelMD].desc;
+    cont.textContent = "Uma conta de cada vez.";
+    nova();
+  }
+  $("#niveis").replaceWith(chipsNiveis(NIVEIS_MD, P.nivelMD, k => { P.nivelMD = k; salvar(); iniciar(); }, N => N.nome));
+  iniciar();
+}
+
+function telaAnzanMD() {
+  const dig = x => `${x} ${x > 1 ? "dígitos" : "dígito"}`;
+  telaEscada({
+    titulo: "Anzan ×÷", estado: dados.anzanMD, niveis: ANZAN_MD, manter: true,
+    sub: "A conta aparece na tela. Resolva de cabeça, imaginando o ábaco e os pedaços, e digite o resultado.",
+    descreve: L => L.op === "×" ? `multiplicar ${dig(L.a)} por ${dig(L.b)}` : `dividir por ${dig(L.d)}, resultado de ${dig(L.q)}`,
+    textoMax: "Nível máximo: divisões por 2 dígitos de cabeça!",
+    gerar: gerarMD,
+    mostrar: async (palco, it) => { palco.innerHTML = `<div class="problema">${it.a}&nbsp;${it.op}&nbsp;${it.b}</div>`; return true; },
+    resposta: it => it.r,
+    explica: it => it.op === "×"
+      ? `${it.a} × ${it.b} = <b>${it.r}</b>${(pc => pc.length > 1 ? `<br>${pc.map(x => x.v).join(" + ")}` : "")(pedacosMult(it.a, it.b))}`
+      : `${it.a} ÷ ${it.b} = <b>${it.r}</b>, porque ${it.r} × ${it.b} = ${it.a}`,
+  });
+}
+
 function telaLivre() {
   tela(topo("Ábaco livre") + `<p class="sub">Brinque à vontade. Experimente montar números e fazer contas com as regras das lições.</p>
     <div class="valor-livre" id="valor">0</div><div id="lugar"></div>
@@ -1351,7 +1622,7 @@ document.addEventListener("click", e => {
 function navegar() {
   sessao++;
   const [rota, arg] = location.hash.replace(/^#\/?/, "").split("/");
-  ({ licoes: telaLicoes, licao: () => telaLicao(Number(arg)), zen: telaZen, tempo: telaTempo, anzan: telaAnzan, foto: telaFoto, invisivel: telaInvisivel, livre: telaLivre }[rota] || telaInicio)();
+  ({ licoes: telaLicoes, licao: () => telaLicao(Number(arg)), zen: telaZen, tempo: telaTempo, anzan: telaAnzan, foto: telaFoto, invisivel: telaInvisivel, md: telaMD, "anzan-md": telaAnzanMD, livre: telaLivre }[rota] || telaInicio)();
 }
 window.addEventListener("hashchange", navegar);
 navegar();
