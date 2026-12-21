@@ -10,3 +10,4 @@ Coleção de mini ferramentas/páginas HTML, publicadas pelo GitHub Pages em htt
 - Pensar primeiro no celular: `viewport` configurado, botões grandes, funcionar com tela de ~400px.
 - Nada de segredos (chaves de API, senhas) no código: o repositório é público.
 - Repositório pessoal: push direto na `main`.
+- **Push logo depois de cada commit**, sem esperar pedido. Aqui o CI é só a publicação do GitHub Pages, que é rápida. Esta exceção à regra geral de "push só quando eu pedir" vale **só neste projeto**.
