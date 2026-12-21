@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12161c" media="(prefers-color-scheme: dark)">
+<title>Cheat sheet · Soroban e anzan</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap">
+<style>
+  :root {
+    --fundo: #ffffff; --texto: #4a4a4a; --forte: #1c1c1c; --apagado: #8c8c8c; --linha: #e6e6e6;
+    --azul: #1f5fa8; --azul-escuro: #17487f; --azul-claro: #eaf1fa; --azul-medio: #9dbde3;
+    --realce: #e8912d;
+    --conta-vazia: #ffffff; --conta-vazia-borda: #c9c9c9; --moldura: #bdbdbd; --haste: #d4d4d4;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: #12161c; --texto: #c3c9d1; --forte: #f2f4f7; --apagado: #848c97; --linha: #262d37;
+      --azul: #6ea8ec; --azul-escuro: #a8cbf5; --azul-claro: #1a2636; --azul-medio: #3a5a83;
+      --realce: #f0a64a;
+      --conta-vazia: #12161c; --conta-vazia-borda: #4a525e; --moldura: #4f5864; --haste: #39414c;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 64px; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--fundo); color: var(--texto);
+    font: 400 1.0625rem/1.6 "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  b, strong { color: var(--forte); font-weight: 700; }
+  .az { color: var(--azul); font-style: normal; }
+  main { max-width: 780px; margin: 0 auto; padding: 0 20px 80px; }
+
+  /* topo */
+  .voltar { display: inline-flex; align-items: center; gap: 6px; padding: 18px 0 0; color: var(--apagado);
+    text-decoration: none; font-weight: 600; font-size: .95rem; min-height: 44px; }
+  .voltar:hover { color: var(--azul); }
+  header.capa { padding: 28px 0 8px; }
+  .kicker { font-size: .8rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--azul); margin: 0 0 8px; }
+  h1 { font-size: clamp(2.1rem, 7vw, 3rem); line-height: 1.05; font-weight: 800; color: var(--forte); margin: 0 0 14px; letter-spacing: -.02em; }
+  .lede { font-size: 1.2rem; line-height: 1.5; margin: 0; max-width: 34em; }
+
+  /* sumário fixo */
+  nav.sumario { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--fundo) 92%, transparent);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--linha);
+    margin: 28px -20px 0; padding: 10px 20px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  nav.sumario::-webkit-scrollbar { display: none; }
+  nav.sumario a { flex: none; text-decoration: none; color: var(--texto); font-weight: 600; font-size: .92rem;
+    padding: 7px 12px; border-radius: 999px; border: 1px solid var(--linha); white-space: nowrap; }
+  nav.sumario a span { color: var(--apagado); font-weight: 700; margin-right: 4px; }
+  nav.sumario a.ativo { background: var(--azul); border-color: var(--azul); color: #fff; }
+  nav.sumario a.ativo span { color: rgba(255,255,255,.7); }
+
+  /* cola rápida */
+  .cola { margin: 36px 0 8px; padding: 22px 22px 18px; background: var(--azul-claro); border-left: 5px solid var(--azul); border-radius: 4px 14px 14px 4px; }
+  .cola h2 { margin: 0 0 12px; font-size: 1.05rem; letter-spacing: .08em; text-transform: uppercase; color: var(--azul); }
+  .cola ol { margin: 0; padding: 0; list-style: none; counter-reset: c; }
+  .cola li { counter-increment: c; position: relative; padding: 0 0 10px 38px; font-size: 1.08rem; line-height: 1.45; }
+  .cola li::before { content: counter(c); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--azul); color: #fff; font-weight: 700; font-size: .88rem; display: grid; place-items: center; }
+
+  /* seções */
+  section { padding: 56px 0 8px; border-bottom: 1px solid var(--linha); }
+  section:last-of-type { border-bottom: 0; }
+  .num { font-size: .85rem; font-weight: 800; color: var(--azul); letter-spacing: .1em; margin: 0 0 6px; }
+  .num small { color: var(--apagado); font-weight: 600; letter-spacing: .02em; margin-left: 8px; text-transform: none; }
+  h2 { font-size: clamp(1.5rem, 5vw, 1.9rem); line-height: 1.15; font-weight: 800; color: var(--forte); margin: 0 0 16px; letter-spacing: -.01em; }
+  h3 { font-size: 1.12rem; color: var(--forte); margin: 32px 0 8px; font-weight: 700; }
+  p { margin: 0 0 14px; }
+  .regra { font-size: 1.25rem; line-height: 1.4; color: var(--forte); font-weight: 600; margin: 18px 0; padding-left: 16px; border-left: 3px solid var(--azul); }
+  .nota { color: var(--apagado); font-size: .98rem; }
+  .nota b { color: var(--texto); }
+
+  /* desenho do soroban */
+  svg.sb { display: block; max-width: 100%; height: auto; overflow: visible; }
+  .sb .moldura { fill: none; stroke: var(--moldura); stroke-width: 2.5; }
+  .sb .barra { fill: var(--moldura); }
+  .sb .haste { stroke: var(--haste); stroke-width: 2; }
+  .sb .ponto { fill: var(--fundo); }
+  .sb .conta { fill: var(--conta-vazia); stroke: var(--conta-vazia-borda); stroke-width: 1.4; }
+  .sb .conta.on { fill: var(--azul); stroke: var(--azul); }
+  .sb .conta.mudou { stroke: var(--realce); stroke-width: 3; }
+  .sb .rot { fill: var(--apagado); font: 700 13px "Source Sans 3", sans-serif; text-anchor: middle; }
+  .sb .anot { fill: var(--texto); font: 600 14px "Source Sans 3", sans-serif; }
+  .sb .anot.az { fill: var(--azul); }
+  .sb .guia { stroke: var(--apagado); stroke-width: 1; stroke-dasharray: 2 3; }
+  .sb.fantasma .conta.on { fill: var(--azul-medio); stroke: var(--azul-medio); opacity: .45; }
+  .sb.fantasma .conta:not(.on) { opacity: .35; }
+  .sb.vazio .conta { display: none; }
+  .sb.imaginado .moldura, .sb.imaginado .barra, .sb.imaginado .haste, .sb.imaginado .conta { display: none; }
+  .sb.imaginado .nuvem { display: block; }
+  .sb .nuvem { display: none; fill: none; stroke: var(--azul); stroke-width: 2; stroke-dasharray: 5 5; }
+  .sb .nuvem-tx { display: none; }
+  .sb.imaginado .nuvem-tx { display: block; fill: var(--azul); font: 800 34px "Source Sans 3", sans-serif; text-anchor: middle; }
+
+  figure { margin: 20px 0; }
+  figcaption { font-size: .95rem; color: var(--apagado); margin-top: 8px; }
+  .lado { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-end; margin: 20px 0; }
+  .lado figure { margin: 0; }
+
+  /* 0 a 9 */
+  .digitos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px 8px; margin: 22px 0; justify-items: center; }
+  .digitos .d { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .digitos .d b { font-size: 1.35rem; }
+  .digitos .d small { color: var(--apagado); font-size: .82rem; white-space: nowrap; }
+  .digitos .sep { grid-column: 1 / -1; height: 1px; background: var(--linha); width: 100%; }
+
+  /* sequência de passos */
+  .seq { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 8px; margin: 14px 0 24px; }
+  .passo { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px 10px; border: 1px solid var(--linha);
+    border-radius: 12px; }
+  .passo:last-child { border-color: var(--azul-medio); }
+  .passo .leg { display: flex; gap: 7px; align-items: flex-start; font-size: .92rem; line-height: 1.3; width: 100%; }
+  .passo .leg i { flex: none; font-style: normal; width: 20px; height: 20px; border-radius: 50%; background: var(--azul); color: #fff;
+    font-size: .75rem; font-weight: 700; display: grid; place-items: center; margin-top: 1px; }
+  .exemplo { font-weight: 700; color: var(--forte); font-size: 1.05rem; margin: 26px 0 0; }
+  .exemplo span { color: var(--apagado); font-weight: 600; font-size: .95rem; }
+
+  /* pares de amigos */
+  .pares { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 22px; }
+  .par { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; background: var(--azul-claro);
+    color: var(--azul-escuro); font-weight: 700; font-size: 1.1rem; }
+  .par em { font-style: normal; color: var(--apagado); font-weight: 600; }
+  .rotulo { font-size: .8rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--apagado); margin: 18px 0 0; }
+
+  /* matriz das 4 regras */
+  .matriz { width: 100%; border-collapse: separate; border-spacing: 6px; margin: 18px -6px; table-layout: fixed; }
+  .matriz th { font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; color: var(--apagado); font-weight: 700; text-align: left; padding: 4px 6px; }
+  .matriz th.lin { width: 22%; vertical-align: middle; color: var(--azul); }
+  .matriz td { background: var(--azul-claro); border-radius: 10px; padding: 14px; vertical-align: top; font-size: 1.05rem; line-height: 1.35; color: var(--forte); font-weight: 600; }
+  .matriz td small { display: block; margin-top: 6px; color: var(--apagado); font-weight: 400; font-size: .9rem; }
+
+  /* fluxo de decisão */
+  .fluxo { margin: 22px 0; display: grid; gap: 0; }
+  .fluxo .no { border: 2px solid var(--linha); border-radius: 12px; padding: 12px 16px; font-weight: 600; color: var(--forte); }
+  .fluxo .no.pergunta { border-color: var(--azul); }
+  .fluxo .ramo { display: grid; grid-template-columns: 64px 1fr; align-items: center; min-height: 40px; }
+  .fluxo .ramo span { font-size: .85rem; font-weight: 700; color: var(--azul); text-transform: uppercase; letter-spacing: .06em;
+    border-left: 2px solid var(--azul-medio); margin-left: 22px; padding: 8px 0 8px 10px; }
+  .fluxo .ramo.sub { margin-left: 64px; }
+  .fluxo .ramo > .fim { padding: 8px 0; }
+  .fluxo .fim { color: var(--texto); font-weight: 400; }
+  .fluxo .fim b { color: var(--azul); }
+
+  /* degraus do anzan */
+  .degraus { list-style: none; margin: 24px 0; padding: 0; display: grid; gap: 0; }
+  .degraus li { display: grid; grid-template-columns: 86px 1fr; gap: 16px; padding: 18px 0; border-top: 1px solid var(--linha); align-items: start; }
+  .degraus li:first-child { border-top: 0; }
+  .degraus .fig { display: flex; justify-content: center; }
+  .degraus h4 { margin: 0 0 4px; font-size: 1.1rem; color: var(--forte); }
+  .degraus h4 span { color: var(--azul); margin-right: 6px; }
+  .degraus p { margin: 0 0 6px; font-size: 1rem; }
+  .degraus .onde { font-size: .88rem; color: var(--apagado); }
+
+  /* tabela de pedaços */
+  .tabela { width: 100%; border-collapse: collapse; margin: 16px 0 22px; font-size: 1rem; }
+  .tabela th { text-align: left; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--apagado); font-weight: 700; padding: 8px 8px; border-bottom: 2px solid var(--linha); }
+  .tabela td { padding: 10px 8px; border-bottom: 1px solid var(--linha); }
+  .tabela td.forte { color: var(--forte); font-weight: 700; }
+  .tabela td.az { color: var(--azul); font-weight: 700; }
+  .tabela tr.total td { border-bottom: 0; font-weight: 800; color: var(--forte); font-size: 1.1rem; }
+
+  /* ciclo da divisão */
+  .ciclo { counter-reset: k; list-style: none; padding: 0; margin: 18px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .ciclo li { counter-increment: k; border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px; font-weight: 600; color: var(--forte); line-height: 1.3; }
+  .ciclo li::before { content: counter(k); display: block; color: var(--azul); font-weight: 800; font-size: 1.4rem; line-height: 1; margin-bottom: 6px; }
+  .ciclo li small { display: block; font-weight: 400; color: var(--apagado); margin-top: 4px; font-size: .9rem; }
+
+  .caixa { border: 1px solid var(--linha); border-radius: 12px; padding: 14px 16px; margin: 14px 0; }
+  .caixa b:first-child { color: var(--azul); }
+
+  footer { margin-top: 48px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 22px; border-radius: 12px;
+    font-weight: 700; text-decoration: none; font-size: 1.02rem; border: 2px solid var(--azul); color: var(--azul); }
+  .btn.pri { background: var(--azul); color: #fff; }
+
+  @media (max-width: 480px) {
+    body { font-size: 1.03rem; }
+    .matriz th.lin { width: 25%; font-size: .72rem; }
+    .matriz td { padding: 11px; font-size: .98rem; }
+    .degraus li { grid-template-columns: 64px 1fr; gap: 12px; }
+    .digitos { gap: 14px 4px; }
+  }
+  @media print {
+    nav.sumario, footer, .voltar { display: none; }
+    section { break-inside: avoid-page; padding-top: 28px; }
+    body { font-size: 11pt; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <a class="voltar" href="../">← Cheat sheets</a>
+
+  <header class="capa">
+    <p class="kicker">Cheat sheet · Soroban</p>
+    <h1>O soroban e o anzan numa página só</h1>
+    <p class="lede">As 17 lições do app em regras curtas e desenhos. Dá para revisar em cinco minutos, sem abrir lição nenhuma.</p>
+  </header>
+
+  <nav class="sumario" aria-label="Seções">
+    <a href="#abaco"><span>01</span>O ábaco</a>
+    <a href="#digitos"><span>02</span>0 a 9</a>
+    <a href="#casas"><span>03</span>Casas</a>
+    <a href="#direto"><span>04</span>Direto</a>
+    <a href="#amigos"><span>05</span>Amigos</a>
+    <a href="#juntos"><span>06</span>Juntos</a>
+    <a href="#anzan"><span>07</span>Anzan</a>
+    <a href="#multiplicar"><span>08</span>Multiplicar</a>
+    <a href="#dividir"><span>09</span>Dividir</a>
+  </nav>
+
+  <div class="cola">
+    <h2>Se lembrar só disto</h2>
+    <ol>
+      <li><b>Só vale o que encosta na barra.</b> A conta de cima vale 5; cada uma de baixo vale 1.</li>
+      <li><b>Comece pela esquerda</b>, a casa maior, na ordem em que se lê.</li>
+      <li>Em cada haste, pergunte: <b>cabe?</b> Se cabe, mexe direto. Se não cabe, chame o amigo.</li>
+      <li><b>Amigo do 5</b> resolve na própria haste; <b>amigo do 10</b> usa a haste da esquerda.</li>
+      <li><b>Multiplicar é somar pedaços</b> da tabuada, sempre com dois algarismos (2 × 4 = 08).</li>
+      <li><b>Dividir é perguntar quantas vezes cabe</b>, anotar e tirar.</li>
+    </ol>
+  </div>
+
+  <!-- 01 -->
+  <section id="abaco">
+    <p class="num">01 <small>Lição 1</small></p>
+    <h2>Em cima vale <em class="az">5</em>, embaixo vale <em class="az">1</em>, e só conta o que encosta na barra</h2>
+    <p>O soroban tem <b>hastes</b> em pé e uma <b>barra</b> atravessada. Cada haste tem 1 conta em cima e 4 embaixo.</p>
+    <figure><div class="sb" data-v="7" data-n="1" data-escala="1.35" data-anot="1"></div>
+      <figcaption>O 7: a conta de cima (5) e duas de baixo (1 + 1) encostadas na barra. As contas afastadas não valem nada.</figcaption></figure>
+    <p class="nota">Os <b>pontinhos na barra</b> marcam a haste das unidades (a da direita) e, de três em três, os milhares. Eles ajudam o olho a não se perder nos números grandes.</p>
+  </section>
+
+  <!-- 02 -->
+  <section id="digitos">
+    <p class="num">02 <small>Lição 2</small></p>
+    <h2>De 0 a 4, só as contas de baixo. De 5 a 9, <em class="az">o 5 mais as de baixo</em></h2>
+    <div class="digitos" id="grade09"></div>
+    <h3>Os dedos</h3>
+    <p>O <b>polegar</b> só sobe as contas de baixo. O <b>indicador</b> desce as de baixo e mexe a de cima.</p>
+  </section>
+
+  <!-- 03 -->
+  <section id="casas">
+    <p class="num">03 <small>Lição 3</small></p>
+    <h2>Cada haste é uma casa do número, e <em class="az">haste vazia é zero</em></h2>
+    <p>Da direita para a esquerda: unidades, dezenas, centenas, milhares… Igual a escrever no papel.</p>
+    <div class="lado">
+      <figure><div class="sb" data-v="427" data-n="3" data-rot="CDU" data-escala="1.2"></div><figcaption>427 = 4 centenas, 2 dezenas e 7 unidades</figcaption></figure>
+      <figure><div class="sb" data-v="305" data-n="3" data-rot="CDU" data-escala="1.2"></div><figcaption>305: sem a haste vazia, viraria 35</figcaption></figure>
+    </div>
+    <p class="regra">Leia da esquerda para a direita, como um número escrito.</p>
+    <p class="nota">Com o tempo, você lê o desenho inteiro de uma vez, sem contar conta por conta. É essa imagem que depois vai morar na sua cabeça.</p>
+  </section>
+
+  <!-- 04 -->
+  <section id="direto">
+    <p class="num">04 <small>Lição 4</small></p>
+    <h2>Somar é <em class="az">encostar</em> contas na barra; tirar é <em class="az">afastar</em></h2>
+    <p>Quando as contas de que você precisa estão livres, é só mexer. Isso é a conta <b>direta</b>. As contas com borda laranja são as que acabaram de se mexer.</p>
+    <p class="exemplo">2 + 5 + 2</p>
+    <div class="seq" data-n="1" data-passos='[[2,"começa com 2"],[7,"+5: desce a de cima"],[9,"+2: sobe mais duas"]]'></div>
+    <p class="exemplo">12 + 35 <span>· comece pela esquerda</span></p>
+    <div class="seq" data-n="2" data-passos='[[12,"12"],[42,"+30: três nas dezenas"],[47,"+5: a de cima nas unidades"]]'></div>
+    <p class="exemplo">8 − 6 <span>· tirar é o mesmo, ao contrário</span></p>
+    <div class="seq" data-n="1" data-passos='[[8,"8"],[2,"−6: afasta o 5 e uma de baixo"]]'></div>
+  </section>
+
+  <!-- 05 -->
+  <section id="amigos">
+    <p class="num">05 <small>Lições 5 a 8</small></p>
+    <h2>Quando não cabe, você chama um amigo: <em class="az">são só 4 regras</em></h2>
+    <p>Amigos são pares de números que, juntos, dão 5 ou 10. Somar um número é o mesmo que somar 5 (ou 10) e tirar o amigo dele.</p>
+
+    <p class="rotulo">Amigos do 5</p>
+    <div class="pares"><span class="par">1<em>+</em>4</span><span class="par">2<em>+</em>3</span></div>
+    <p class="rotulo">Amigos do 10</p>
+    <div class="pares"><span class="par">1<em>+</em>9</span><span class="par">2<em>+</em>8</span><span class="par">3<em>+</em>7</span><span class="par">4<em>+</em>6</span><span class="par">5<em>+</em>5</span></div>
+
+    <table class="matriz">
+      <thead><tr><th></th><th>Somar</th><th>Tirar</th></tr></thead>
+      <tbody>
+        <tr><th class="lin">Amigo do 5</th>
+          <td>Desce o 5 e tira o amigo<small>Não cabe embaixo</small></td>
+          <td>Sobe o amigo e afasta o 5<small>Não dá para tirar embaixo</small></td></tr>
+        <tr><th class="lin">Amigo do 10</th>
+          <td>Tira o amigo aqui e soma 1 à esquerda<small>É o vai-um</small></td>
+          <td>Tira 1 da esquerda e soma o amigo aqui<small>É o empresta-um</small></td></tr>
+      </tbody>
+    </table>
+
+    <h3>Qual amigo chamar?</h3>
+    <div class="fluxo">
+      <div class="no pergunta">As contas livres desta haste dão conta?</div>
+      <div class="ramo"><span>Sim</span><div class="fim">Mexe <b>direto</b>.</div></div>
+      <div class="ramo"><span>Não</span><div class="no pergunta">A haste vai passar de 9 (ao somar) ou precisa de mais do que tem (ao tirar)?</div></div>
+      <div class="ramo sub"><span>Sim</span><div class="fim">Chame o <b>amigo do 10</b>: a haste da esquerda entra na conta.</div></div>
+      <div class="ramo sub"><span>Não</span><div class="fim">Chame o <b>amigo do 5</b>: resolve aqui mesmo, com a conta de cima.</div></div>
+    </div>
+    <p class="nota">Este fluxo é um resumo meu das lições 5 a 8. Nas lições, a pergunta é uma só: <b>cabe?</b></p>
+
+    <h3>As 4 regras em ação</h3>
+    <p class="exemplo">4 + 1 <span>· amigo do 5, somar</span></p>
+    <div class="seq" data-n="1" data-passos='[[4,"4: nada livre embaixo"],[9,"desce o 5"],[5,"tira 4 (amigo do 1)"]]'></div>
+    <p class="exemplo">7 − 3 <span>· amigo do 5, tirar</span></p>
+    <div class="seq" data-n="1" data-passos='[[7,"7: só duas embaixo"],[9,"sobe 2 (amigo do 3)"],[4,"afasta o 5"]]'></div>
+    <p class="exemplo">7 + 5 <span>· amigo do 10, somar</span></p>
+    <div class="seq" data-n="2" data-passos='[[7,"7: o 5 não cabe"],[2,"tira 5 (amigo do 5)"],[12,"soma 1 à esquerda"]]'></div>
+    <p class="exemplo">12 − 5 <span>· amigo do 10, tirar</span></p>
+    <div class="seq" data-n="2" data-passos='[[12,"12: não há 5 para tirar"],[2,"tira 1 da esquerda"],[7,"soma 5 aqui"]]'></div>
+    <p class="nota">Com a prática, os dois movimentos viram um gesto só. É assim que o vai-um acontece no soroban: sem papel e sem guardar nada na cabeça. Ele fica nas contas.</p>
+  </section>
+
+  <!-- 06 -->
+  <section id="juntos">
+    <p class="num">06 <small>Lição 9</small></p>
+    <h2>Às vezes o amigo do 10 <em class="az">pede ajuda</em> ao amigo do 5</h2>
+    <p>Não precisa decorar os casos. Em cada haste, pergunte de novo: <b>cabe?</b> Se o passo do amigo também não couber, chame o outro amigo para esse passo.</p>
+    <p class="exemplo">5 + 6 <span>· para tirar 4 do 5, sobe 1 e afasta o 5</span></p>
+    <div class="seq" data-n="2" data-passos='[[5,"5"],[6,"sobe 1"],[1,"afasta o 5"],[11,"soma 1 à esquerda"]]'></div>
+    <p class="exemplo">13 − 6 <span>· o 4 não cabe embaixo: desce o 5 e tira 1</span></p>
+    <div class="seq" data-n="2" data-passos='[[13,"13"],[3,"tira 1 da esquerda"],[8,"desce o 5"],[7,"tira 1"]]'></div>
+    <p class="exemplo">95 + 7 <span>· o vai-um pode andar várias casas</span></p>
+    <div class="seq" data-n="3" data-passos='[[95,"95"],[92,"unidades: tira 3 (sobe 2, afasta o 5)"],[2,"dezenas cheias: tira 9"],[102,"soma 1 nas centenas"]]'></div>
+  </section>
+
+  <!-- 07 -->
+  <section id="anzan">
+    <p class="num">07 <small>Lições 10 a 13</small></p>
+    <h2>Do ábaco para a cabeça em <em class="az">4 degraus</em></h2>
+    <p>O <b>anzan</b> (暗算, “conta no escuro”) é ver o soroban de olhos fechados e mexer as contas na imaginação, do mesmo jeito que no ábaco de verdade.</p>
+    <ol class="degraus">
+      <li><div class="fig"><div class="sb" data-v="7" data-n="1"></div></div>
+        <div><h4><span>1</span>Fotografe o ábaco</h4>
+          <p>Leia cada haste como uma <b>forma</b>, não como contas soltas: o 7 vira um desenho que você reconhece na hora, como uma letra. Nos números grandes, olhe para o meio e deixe o olho pegar todas as hastes juntas.</p>
+          <p class="onde">Lição 10 · modo Leitura relâmpago</p></div></li>
+      <li><div class="fig"><div class="sb fantasma" data-v="7" data-n="1"></div></div>
+        <div><h4><span>2</span>Calcule com as contas invisíveis</h4>
+          <p>As contas somem da tela, mas continuam lá. Antes de cada toque, imagine onde a conta está. Se a imagem sumir, feche os olhos por um segundo e veja o ábaco de novo.</p>
+          <p class="onde">Lição 11 · modo Ábaco invisível (as contas fantasmas ajudam)</p></div></li>
+      <li><div class="fig"><div class="sb vazio" data-v="7" data-n="1"></div></div>
+        <div><h4><span>3</span>Imagine no ábaco vazio, com os dedos no ar</h4>
+          <p>Imagine as contas na moldura vazia e mexa os dedos como se tocasse nelas: o polegar sobe as de baixo; o indicador desce as de baixo e mexe a de cima. O movimento segura a imagem no lugar.</p>
+          <p class="onde">Lição 12</p></div></li>
+      <li><div class="fig"><div class="sb imaginado" data-v="7" data-n="1"></div></div>
+        <div><h4><span>4</span>Anzan: só a imaginação</h4>
+          <p>Comece com 1 dígito, devagar e com o desenho do ábaco ligado. Quando ficar fácil, desligue o desenho. Depois, aos poucos: mais números, mais rápido, e então 2 e 3 dígitos.</p>
+          <p class="onde">Lição 13 · modos Anzan e Anzan ×÷</p></div></li>
+    </ol>
+    <p class="regra">Se a imagem se desfizer no meio da conta, recomece mais devagar. Primeiro a imagem fica nítida; a velocidade vem depois.</p>
+  </section>
+
+  <!-- 08 -->
+  <section id="multiplicar">
+    <p class="num">08 <small>Lições 14 e 15</small></p>
+    <h2>Multiplicar é <em class="az">somar pedaços</em> da tabuada</h2>
+    <p>23 × 4 é o mesmo que 20 × 4 mais 3 × 4, ou seja, 80 + 12 = 92. Cada pedaço sai da tabuada, e somar você já sabe.</p>
+
+    <div class="caixa"><b>Regra dos dois algarismos.</b> Todo produto da tabuada tem dois algarismos: 3 × 4 = <b>12</b> e 2 × 4 = <b>08</b>, com zero na frente. Assim cada pedaço ocupa sempre duas hastes e você não erra o lugar.</div>
+    <div class="caixa"><b>Onde o pedaço termina.</b> Conte os zeros dos dois números do pedaço. Nenhum zero: termina nas <b>unidades</b>. Um zero: nas <b>dezenas</b>. Dois zeros: nas <b>centenas</b>.</div>
+
+    <p class="exemplo">23 × 4</p>
+    <div class="seq" data-n="3" data-passos='[[0,"ábaco vazio"],[80,"2 × 4 = 08, terminando nas dezenas"],[92,"3 × 4 = 12, terminando nas unidades"]]'></div>
+
+    <p class="exemplo">23 × 14 <span>· quatro pedaços</span></p>
+    <table class="tabela">
+      <thead><tr><th>Pedaço</th><th>Produto</th><th>Zeros</th><th>Termina nas</th><th>Ábaco</th></tr></thead>
+      <tbody>
+        <tr><td>20 × 10</td><td class="forte">02</td><td>2</td><td class="az">centenas</td><td>200</td></tr>
+        <tr><td>20 × 4</td><td class="forte">08</td><td>1</td><td class="az">dezenas</td><td>280</td></tr>
+        <tr><td>3 × 10</td><td class="forte">03</td><td>1</td><td class="az">dezenas</td><td>310</td></tr>
+        <tr><td>3 × 4</td><td class="forte">12</td><td>0</td><td class="az">unidades</td><td>322</td></tr>
+        <tr class="total"><td colspan="4">Resultado</td><td>322</td></tr>
+      </tbody>
+    </table>
+    <p><b>A ordem:</b> o primeiro algarismo de cima vezes os dois de baixo, da esquerda para a direita. Depois, o segundo algarismo de cima.</p>
+    <p class="nota"><b>Pedaço com zero não conta:</b> em 20 × 13, só há dois pedaços, 20 × 10 e 20 × 3.</p>
+  </section>
+
+  <!-- 09 -->
+  <section id="dividir">
+    <p class="num">09 <small>Lições 16 e 17</small></p>
+    <h2>Dividir é perguntar <em class="az">quantas vezes cabe</em>, anotar e tirar</h2>
+    <p>O ábaco começa com o número a ser dividido e vai esvaziando. O resultado (o <b>quociente</b>) vai sendo anotado ao lado.</p>
+    <ol class="ciclo">
+      <li>Quantas vezes o divisor cabe aqui?<small>Da esquerda para a direita</small></li>
+      <li>Anote a resposta no quociente</li>
+      <li>Tire do ábaco essa resposta × o divisor</li>
+      <li>Passe para a próxima casa</li>
+    </ol>
+    <p class="exemplo">84 ÷ 4 = 21</p>
+    <div class="seq" data-n="2" data-passos='[[84,"84"],[4,"4 cabe 2 vezes no 8: anota 2, tira 8"],[0,"cabe 1 vez no 4: anota 1, tira 4"]]'></div>
+
+    <h3>Os três casos especiais</h3>
+    <div class="caixa"><b>Não cabe no primeiro algarismo?</b> Junte dois. Em 156 ÷ 4, o 4 não cabe no 1: pergunte quantas vezes ele cabe no 15.</div>
+    <div class="caixa"><b>Não cabe numa casa do meio?</b> O quociente ganha um <b>0</b> ali e você passa para a próxima. Exemplo: 412 ÷ 4 = 103.</div>
+    <div class="caixa"><b>Divisor de dois algarismos?</b> Estime pelos primeiros algarismos e confira. Se a estimativa passou do ponto, tente um a menos. Em 252 ÷ 36, o 3 cabe 8 vezes no 25, mas 8 × 36 = 288, que passa de 252. Com 7: 7 × 36 = 252. Certo!</div>
+
+    <p class="exemplo">156 ÷ 12 = 13</p>
+    <div class="seq" data-n="3" data-passos='[[156,"156"],[36,"12 cabe 1 vez no 15: anota 1, tira 120"],[0,"3 ÷ 1 = 3; confere 3 × 12 = 36: anota 3"]]'></div>
+    <p class="nota"><b>Para tirar 3 × 12 do ábaco</b>, tire em dois pedaços: 3 × 1 = 03 nas dezenas e 3 × 2 = 06 nas unidades. É a multiplicação da seção 08, só que tirando.</p>
+
+    <footer>
+      <a class="btn pri" href="../../soroban/">Treinar no app Soroban →</a>
+      <a class="btn" href="../">Todas as cheat sheets</a>
+    </footer>
+  </section>
+</main>
+
+<script>
+// ---------- desenho do soroban (SVG) ----------
+// Cada haste: 1 conta de cima (vale 5) e 4 de baixo (valem 1). "on" = encostada na barra.
+const G = { RW: 30, BW: 26, BH: 12, PAD: 10, TOPO: 6, BARRA: 38, BARRA_H: 6, BASE: 112, H: 118 };
+
+function estadoHaste(d) { return { cima: d >= 5, baixo: d % 5 }; }
+function algarismos(v, n) { return String(v).padStart(n, "0").slice(-n).split("").map(Number); }
+
+function conta(cx, cy, classe) {
+  const w = G.BW / 2, h = G.BH / 2 - .5, c = 5;
+  const pts = [[cx - w, cy], [cx - w + c, cy - h], [cx + w - c, cy - h], [cx + w, cy], [cx + w - c, cy + h], [cx - w + c, cy + h]];
+  return `<polygon class="${classe}" points="${pts.map(p => p.join(",")).join(" ")}"/>`;
+}
+
+// v: valor; n: hastes; ops: { rot: "CDU" | "digitos" | null, anterior: valor do passo anterior, anot: bool }
+function soroban(v, n, ops = {}) {
+  const dig = algarismos(v, n);
+  const ant = ops.anterior == null ? null : algarismos(ops.anterior, n);
+  const larg = G.PAD * 2 + n * G.RW;
+  const extraDir = ops.anot ? 165 : 0;
+  const extraBaixo = ops.rot ? 22 : 0;
+  const W = larg + extraDir, H = G.H + extraBaixo;
+  let s = `<rect class="moldura" x="1.25" y="1.25" width="${larg - 2.5}" height="${G.H - 2.5}" rx="5"/>`;
+  for (let i = 0; i < n; i++) {
+    const cx = G.PAD + G.RW * i + G.RW / 2;
+    s += `<line class="haste" x1="${cx}" y1="${G.TOPO}" x2="${cx}" y2="${G.BASE}"/>`;
+  }
+  s += `<rect class="barra" x="2" y="${G.BARRA}" width="${larg - 4}" height="${G.BARRA_H}"/>`;
+  for (let i = 0; i < n; i++) {
+    const cx = G.PAD + G.RW * i + G.RW / 2;
+    const e = estadoHaste(dig[i]);
+    const ea = ant ? estadoHaste(ant[i]) : null;
+    if ((n - 1 - i) % 3 === 0) s += `<circle class="ponto" cx="${cx}" cy="${G.BARRA + G.BARRA_H / 2}" r="1.6"/>`;
+    // conta de cima
+    const cyCima = e.cima ? G.BARRA - 1 - G.BH / 2 : G.TOPO + 2 + G.BH / 2;
+    const mudouCima = ea && ea.cima !== e.cima;
+    s += conta(cx, cyCima, `conta${e.cima ? " on" : ""}${mudouCima ? " mudou" : ""}`);
+    // contas de baixo
+    for (let k = 0; k < 4; k++) {
+      const on = k < e.baixo;
+      const cy = on ? G.BARRA + G.BARRA_H + 1 + G.BH / 2 + k * G.BH : G.BASE - 1 - G.BH / 2 - (3 - k) * G.BH;
+      const mudou = ea && (k < ea.baixo) !== on;
+      s += conta(cx, cy, `conta${on ? " on" : ""}${mudou ? " mudou" : ""}`);
+    }
+    if (ops.rot) {
+      const r = ops.rot === "digitos" ? dig[i] : ops.rot[i];
+      s += `<text class="rot" x="${cx}" y="${G.H + 16}">${r}</text>`;
+    }
+  }
+  // nuvem do "só na imaginação"
+  s += `<rect class="nuvem" x="3" y="3" width="${larg - 6}" height="${G.H - 6}" rx="14"/><text class="nuvem-tx" x="${larg / 2}" y="${G.H / 2 + 12}">?</text>`;
+  if (ops.anot) {
+    const x0 = larg + 8, x1 = larg + 26;
+    const linha = (y, tx, az) => `<line class="guia" x1="${x0}" y1="${y}" x2="${x1 - 4}" y2="${y}"/><text class="anot${az ? " az" : ""}" x="${x1}" y="${y + 5}">${tx}</text>`;
+    s += linha(G.TOPO + 4 + G.BH, "em cima: vale 5", true);
+    s += linha(G.BARRA + G.BARRA_H / 2, "a barra");
+    s += linha(G.BARRA + G.BARRA_H + 1 + G.BH, "embaixo: 1 cada", true);
+    s += linha(G.BASE - 14, "afastadas: 0");
+  }
+  const esc = ops.escala || 1;
+  return `<svg class="sb ${ops.classe || ""}" viewBox="${ops.anot ? -2 : 0} 0 ${W} ${H}" width="${Math.round(W * esc)}" height="${Math.round(H * esc)}" role="img" aria-label="Soroban mostrando ${v}">${s}</svg>`;
+}
+
+// figuras soltas: <div class="sb" data-v data-n data-rot data-escala data-anot>
+document.querySelectorAll("div.sb").forEach(d => {
+  const ops = { escala: +d.dataset.escala || 1, anot: !!d.dataset.anot, classe: [...d.classList].filter(c => c !== "sb").join(" ") };
+  if (d.dataset.rot) ops.rot = d.dataset.rot;
+  d.outerHTML = soroban(+d.dataset.v, +d.dataset.n, ops);
+});
+
+// os algarismos de 0 a 9
+const grade = document.getElementById("grade09");
+const formula = ["nada", "1", "1 + 1", "1 + 1 + 1", "4 de baixo", "só o 5", "5 + 1", "5 + 2", "5 + 3", "5 + 4"];
+grade.innerHTML = [0, 1, 2, 3, 4].map(d => `<div class="d">${soroban(d, 1)}<b>${d}</b><small>${formula[d]}</small></div>`).join("")
+  + `<div class="sep"></div>`
+  + [5, 6, 7, 8, 9].map(d => `<div class="d">${soroban(d, 1)}<b class="az">${d}</b><small>${formula[d]}</small></div>`).join("");
+
+// sequências de passos, com as contas que se mexeram em destaque
+document.querySelectorAll(".seq").forEach(box => {
+  const n = +box.dataset.n;
+  const passos = JSON.parse(box.dataset.passos);
+  const escala = n === 1 ? 1 : n === 2 ? .9 : .82;
+  box.innerHTML = passos.map(([v, leg], k) =>
+    `<div class="passo">${soroban(v, n, { escala, rot: "digitos", anterior: k ? passos[k - 1][0] : null })}<div class="leg"><i>${k + 1}</i><span>${leg}</span></div></div>`
+  ).join("");
+});
+
+// sumário: marca a seção que está na tela
+const links = [...document.querySelectorAll("nav.sumario a")];
+const porId = Object.fromEntries(links.map(a => [a.getAttribute("href").slice(1), a]));
+const obs = new IntersectionObserver(entradas => {
+  entradas.forEach(e => {
+    if (!e.isIntersecting) return;
+    links.forEach(a => a.classList.remove("ativo"));
+    const a = porId[e.target.id];
+    a.classList.add("ativo");
+    a.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+  });
+}, { rootMargin: "-30% 0px -60% 0px" });
+document.querySelectorAll("section[id]").forEach(s => obs.observe(s));
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12161c" media="(prefers-color-scheme: dark)">
+<title>Cheat Sheets</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&display=swap">
+<style>
+  :root {
+    --fundo: #ffffff; --texto: #4a4a4a; --forte: #1c1c1c; --apagado: #8c8c8c; --linha: #e6e6e6;
+    --azul: #1f5fa8; --azul-claro: #eaf1fa;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: #12161c; --texto: #c3c9d1; --forte: #f2f4f7; --apagado: #848c97; --linha: #262d37;
+      --azul: #6ea8ec; --azul-claro: #1a2636;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); -webkit-text-size-adjust: 100%;
+    font: 400 1.0625rem/1.6 "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 780px; margin: 0 auto; padding: 0 20px 80px; }
+  .voltar { display: inline-flex; align-items: center; min-height: 44px; padding-top: 18px; color: var(--apagado);
+    text-decoration: none; font-weight: 600; font-size: .95rem; }
+  .voltar:hover { color: var(--azul); }
+  .kicker { font-size: .8rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--azul); margin: 28px 0 8px; }
+  h1 { font-size: clamp(2.1rem, 7vw, 3rem); line-height: 1.05; font-weight: 800; color: var(--forte); margin: 0 0 14px; letter-spacing: -.02em; }
+  .lede { font-size: 1.2rem; line-height: 1.5; margin: 0 0 36px; max-width: 32em; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+  a.folha { display: grid; grid-template-columns: 64px 1fr auto; gap: 16px; align-items: center; padding: 18px;
+    border: 1px solid var(--linha); border-radius: 16px; text-decoration: none; color: inherit; transition: border-color .15s, transform .15s; }
+  a.folha:hover { border-color: var(--azul); transform: translateY(-1px); }
+  .marca { width: 64px; height: 64px; border-radius: 14px; background: var(--azul-claro); color: var(--azul);
+    display: grid; place-items: center; font-size: 1.9rem; font-weight: 800; }
+  .folha h2 { margin: 0 0 2px; font-size: 1.3rem; color: var(--forte); line-height: 1.2; }
+  .folha p { margin: 0; font-size: 1rem; }
+  .folha small { display: block; margin-top: 6px; color: var(--apagado); font-size: .88rem; font-weight: 600; }
+  .ir { color: var(--azul); font-size: 1.4rem; font-weight: 700; }
+  .rodape { margin-top: 40px; color: var(--apagado); font-size: .95rem; }
+</style>
+</head>
+<body>
+<main>
+  <a class="voltar" href="../">← Todos os apps</a>
+  <p class="kicker">Cheat sheets</p>
+  <h1>Colas para revisar em poucos minutos</h1>
+  <p class="lede">Cada cola junta numa página só o que as lições de um app ensinam: as regras, os desenhos e os exemplos.</p>
+  <ul id="lista"></ul>
+  <p class="rodape">Cada cola abre direto no celular e também sai bem impressa.</p>
+</main>
+<script>
+  // Para adicionar uma cola: crie cheat-sheets/nome/index.html e acrescente uma linha aqui.
+  const folhas = [
+    { pasta: "soroban", titulo: "Soroban e anzan", marca: "暗",
+      descricao: "O ábaco, os amigos do 5 e do 10, o caminho até o anzan, multiplicar e dividir.",
+      detalhe: "17 lições · 9 seções" },
+  ];
+  document.getElementById("lista").innerHTML = folhas.map(f => `<li><a class="folha" href="${f.pasta}/">
+    <span class="marca">${f.marca}</span>
+    <span><h2>${f.titulo}</h2><p>${f.descricao}</p><small>${f.detalhe}</small></span>
+    <span class="ir" aria-hidden="true">→</span></a></li>`).join("");
+</script>
+</body>
+</html>
