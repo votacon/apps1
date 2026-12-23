@@ -733,7 +733,7 @@ function focoAtual() {
   if (el.matches('textarea, input')) f.pos = el.selectionStart;
   return f;
 }
-// chamar ANTES de mudar os blocos
+// guarda a foto dos blocos como estão agora; depois da mudança, o desfazer voltaria para o estado já mudado
 function marcar(p = atual(), foco = focoAtual()) {
   if (!p) return;
   const h = pilhas(p);
