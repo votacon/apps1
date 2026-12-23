@@ -148,6 +148,8 @@
   .alvo small { color: var(--apagado); font-size: .92rem; display: block; min-height: 1.4em; }
   .alvo b { display: block; font-size: 3.2rem; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .alvo.ok b { color: var(--ok); animation: pulo .3s; }
+  .alvo.rev small { color: var(--hanko); font-weight: 700; }
+  .alvo.rev b { font-size: 2.1rem; }
   @keyframes pulo { 50% { transform: scale(1.12); } }
   .hud { display: flex; justify-content: space-between; align-items: baseline; font-weight: 900; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
   .hud small { font-weight: 500; color: var(--apagado); font-size: .9rem; }
@@ -592,6 +594,71 @@ async function demonstrar(sb, inicio, passos, ol) {
   if (meu !== sessao) return false;
   sb.valor = inicio; sb.travado = false;
   return true;
+}
+
+// ---------- contas anteriores: rever o gabarito ----------
+// Guarda as contas já feitas no treino. "‹ Anterior" mostra uma delas com o passo a passo
+// e pode repetir os movimentos no ábaco. Enquanto isso a conta atual espera:
+// ao fechar, o ábaco e o texto voltam exatamente como estavam.
+function revisao(box, sb, ganchos = {}) {
+  const meu = sessao, hist = [];
+  const alvo = box.querySelector(".alvo"), antes = alvo.querySelector("small"), conta = alvo.querySelector("b");
+  const ferr = box.querySelector(".ferr"), olTreino = box.querySelector(".passos");
+  const abrir = el(`<button class="btn" hidden>‹ Anterior</button>`);
+  const barra = el(`<div class="ferr" hidden>
+    <button class="btn ico" data-r="ant" aria-label="Conta mais antiga" title="Conta mais antiga">‹</button>
+    <button class="btn" data-r="demo">▶ Ver no ábaco</button>
+    <button class="btn ico" data-r="nova" aria-label="Conta mais nova" title="Conta mais nova">›</button>
+    <button class="btn pri larga" data-r="fechar">Voltar à conta atual</button></div>`);
+  const ol = el(`<ol class="passos" hidden></ol>`);
+  ferr.prepend(abrir); ferr.after(barra); barra.after(ol);
+  let k = -1, demo = false, antesDeAbrir = null;
+
+  function mostrar() {
+    const c = hist[k], atras = hist.length - k;
+    antes.textContent = `${atras === 1 ? "conta anterior" : `${atras} contas atrás`} · o ábaco mostrava ${c.inicio}`;
+    conta.textContent = `${c.inicio} ${sinal(c.op)} ${c.b} = ${c.r}`;
+    ol.innerHTML = c.passos.map(p => `<li class="visto">${p.t}</li>`).join("");
+    sb.valor = c.r; sb.travado = true;
+    barra.querySelector('[data-r="ant"]').disabled = k === 0;
+    barra.querySelector('[data-r="nova"]').disabled = k === hist.length - 1;
+  }
+  abrir.onclick = e => {
+    e.stopPropagation();
+    if (!hist.length || ganchos.pode?.() === false) return;
+    antesDeAbrir = { valor: sb.valor, travado: sb.travado, antes: antes.textContent, conta: conta.textContent, olTreino: olTreino?.hidden };
+    k = hist.length - 1;
+    alvo.classList.add("rev"); ferr.hidden = true; barra.hidden = false; ol.hidden = false;
+    if (olTreino) olTreino.hidden = true;
+    ganchos.abrir?.();
+    mostrar();
+  };
+  barra.addEventListener("click", async e => {
+    const r = e.target.closest("[data-r]")?.dataset.r;
+    if (!r || demo) return;
+    if (r === "ant" && k > 0) { k--; mostrar(); }
+    if (r === "nova" && k < hist.length - 1) { k++; mostrar(); }
+    if (r === "demo") {
+      demo = true;
+      barra.querySelectorAll("button").forEach(b => b.disabled = true);
+      if (!await demonstrar(sb, hist[k].inicio, hist[k].passos, ol) || meu !== sessao) return;
+      demo = false; mostrar();
+      barra.querySelector('[data-r="demo"]').disabled = barra.querySelector('[data-r="fechar"]').disabled = false;
+    }
+    if (r === "fechar") {
+      const a = antesDeAbrir;
+      alvo.classList.remove("rev"); ferr.hidden = false; barra.hidden = true; ol.hidden = true;
+      if (olTreino) olTreino.hidden = a.olTreino;
+      antes.textContent = a.antes; conta.textContent = a.conta;
+      sb.valor = a.valor; sb.travado = a.travado;
+      ganchos.fechar?.();
+    }
+  });
+  return {
+    // c = { inicio, op, b, r, passos }: guarde quando a conta acabar
+    guardar(c) { hist.push(c); if (hist.length > 30) hist.shift(); abrir.hidden = false; },
+    aberta: () => !barra.hidden,
+  };
 }
 
 // ---------- teclado numérico ----------
@@ -1200,6 +1267,7 @@ function treinador(N, soSomas, op) {
   box.querySelector(".lugar").replaceWith(caixaSoroban(sb));
   const alvo = box.querySelector(".alvo"), antes = alvo.querySelector("small"), conta = alvo.querySelector("b"), ol = box.querySelector(".passos");
   let t = 0, atual = null, demo = false, travar = true;
+  const rev = op.revisao ? revisao(box, sb, { pode: () => !demo && !travar }) : null;
 
   function nova() {
     let p = proxima(t, N, soSomas), aviso = "";
@@ -1211,6 +1279,7 @@ function treinador(N, soSomas, op) {
   }
   sb.aoMudar = v => {
     if (demo || travar || !atual || v !== atual.r) return;
+    rev?.guardar({ inicio: t, ...atual });
     travar = true; t = atual.r;
     alvo.classList.add("ok"); sino(true);
     op.aoAcertar?.();
@@ -1326,7 +1395,7 @@ function telaZen() {
     sessao++;
     acertos = 0; cont.textContent = "Respire. Uma conta de cada vez.";
     desc.textContent = NIVEIS[P.nivelZen].desc;
-    const tr = treinador(NIVEIS[P.nivelZen], P.soSomas, { dicas: true, aoAcertar() { acertos++; cont.textContent = `${acertos} ${acertos === 1 ? "conta feita" : "contas feitas"} nesta sessão`; } });
+    const tr = treinador(NIVEIS[P.nivelZen], P.soSomas, { dicas: true, revisao: true, aoAcertar() { acertos++; cont.textContent = `${acertos} ${acertos === 1 ? "conta feita" : "contas feitas"} nesta sessão`; } });
     area.innerHTML = ""; area.append(tr.el); tr.comecar();
   }
   $("#niveis").replaceWith(chipsNiveis(NIVEIS, P.nivelZen, k => { P.nivelZen = k; salvar(); iniciar(); }, N => N.nome));
@@ -1496,6 +1565,11 @@ function telaInvisivel() {
       <button class="btn ico" data-x="volta" aria-label="Voltar ao começo desta conta" title="Voltar ao começo desta conta">↺</button></div>
       <p class="msg" aria-live="polite"></p></div>`);
     box.querySelector(".lugar").replaceWith(caixaSoroban(sb, false));
+    const rev = revisao(box, sb, {
+      pode: () => estado === "fazendo",
+      abrir: () => sb.el.classList.remove("contas-invisiveis", "contas-fantasma"),
+      fechar: () => esconder(),
+    });
     const antes = box.querySelector(".alvo small"), conta = box.querySelector(".alvo b");
     const msg = box.querySelector(".msg"), botao = box.querySelector('[data-x="conferir"]');
     const placar = () => {
@@ -1525,6 +1599,7 @@ function telaInvisivel() {
         return;
       }
       if (estado !== "fazendo") return;
+      rev.guardar({ inicio: t, ...atual });
       sb.travado = true;
       sb.el.classList.remove("contas-invisiveis", "contas-fantasma");
       if (sb.valor === atual.r) {
