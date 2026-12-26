@@ -1,0 +1,102 @@
+/* Visual comum dos jogos de juntos/. Público: pessoas com demência.
+   Letra de 22px ou mais, contraste de texto de 7:1 ou mais, fundo liso atrás do que se lê,
+   sem azul em botões, sem itálico. Movimento só como resposta a um toque, nunca enquanto a pessoa pensa. */
+:root {
+  --fundo: #fffaf0; --texto: #1f1b16; --verde: #14532d; --cartao: #ffffff; --linha: #6b6255;
+  --folha: #cfe6c3; --sol: #ffd35c; --rosa: #f9cdd3; --ceu: #d3ebf5; --barro: #f3c7a6; --lilas: #ddd0f0;
+  --tom: var(--folha); /* cor clara de cada jogo; o jogo passa em "cor" */
+  --titulo: "Baloo 2", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--fundo); color: var(--texto); -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  font: 400 1.375rem/1.35 "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+a:focus-visible, button:focus-visible { outline: 4px solid var(--texto); outline-offset: 3px; }
+h1, h2 { font-family: var(--titulo); font-weight: 800; line-height: 1.1; margin: 0; text-wrap: balance; }
+
+/* moldura do jogo: topo, frase, palco e canteiro, nessa ordem, sempre no mesmo lugar */
+.j-jogo { max-width: 640px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column;
+  padding: max(6px, env(safe-area-inset-top)) 16px 0; overflow-x: clip; }
+.j-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 64px; }
+.j-topo a { display: inline-flex; align-items: center; min-height: 56px; padding-right: 12px; color: var(--verde); font-weight: 700; }
+.j-topo button { min-height: 56px; padding: 6px 18px; border-radius: 999px; border: 3px solid var(--texto); background: var(--sol); font-weight: 700; }
+.j-topo button:active { transform: translateY(2px); }
+.j-frase { font-family: var(--titulo); font-size: 1.75rem; font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance;
+  margin: 4px 0 12px; min-height: 2.3em; display: grid; place-items: center; outline: none; }
+.j-palco { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; min-width: 0; padding-bottom: 12px; }
+
+/* canteiro: um broto por etapa; cada acerto abre uma flor */
+.j-canteiro { margin: 0 -16px; padding: 0 12px max(8px, env(safe-area-inset-bottom)); display: flex; justify-content: center; align-items: flex-end;
+  background: linear-gradient(transparent 58px, #7a4a2b 58px, #63391f); }
+.j-canteiro svg { flex: 1 1 0; min-width: 0; max-width: 54px; height: 72px; overflow: visible; }
+
+.j-flor .j-petalas { transform-box: view-box; transform-origin: 30px 28px; }
+.j-flor .j-talo { transform-box: view-box; transform-origin: 30px 90px; }
+.j-flor.broto .j-petalas { transform: scale(0); }
+.j-flor.broto .j-talo { transform: scaleY(.42); }
+.j-flor .j-botaozinho { opacity: 0; }
+.j-flor.broto .j-botaozinho { opacity: 1; }
+.j-flor .j-petalas { transition: transform .7s cubic-bezier(.2, 1.5, .4, 1) .15s; }
+.j-flor .j-talo { transition: transform .4s ease-out; }
+
+/* peças de tocar: use em qualquer botão do palco */
+.j-peca { position: relative; min-width: 0; min-height: 64px; padding: 12px 8px; border-radius: 22px; border: 3px solid var(--linha); background: var(--cartao);
+  font-weight: 700; box-shadow: 0 5px 0 #d9cdb8; transition: opacity .3s, transform .15s, box-shadow .15s; }
+.j-peca:active { transform: translateY(4px); box-shadow: 0 1px 0 #d9cdb8; }
+.j-peca .j-figura { display: block; font-size: 3.5rem; line-height: 1.1; }
+/* a dica precisa saltar aos olhos: contorno grosso, fundo amarelo e uma mão apontando */
+.j-peca.dica { border-color: var(--texto); background: #ffe9a8; box-shadow: 0 0 0 5px var(--sol), 0 5px 0 5px #c98f00; z-index: 2; }
+.j-peca.dica::before { content: "👇"; content: "👇" / ""; position: absolute; left: 50%; top: -30px; translate: -50% 0; font-size: 2.2rem; line-height: 1; pointer-events: none; }
+.j-peca.apagado { opacity: .35; box-shadow: none; pointer-events: none; }
+.j-peca.certo { border-color: var(--verde); background: #e3f3dc; box-shadow: 0 0 0 4px var(--verde); }
+
+.j-botao { display: grid; place-items: center; width: 100%; min-height: 76px; padding: 10px 16px; border: 0; border-radius: 22px; background: var(--verde); color: #fff;
+  font-size: 1.625rem; font-weight: 700; text-align: center; text-decoration: none; box-shadow: 0 6px 0 #0a3119; }
+.j-botao:active { transform: translateY(4px); box-shadow: 0 2px 0 #0a3119; }
+.j-botao small { display: block; font-size: 1.375rem; font-weight: 400; line-height: 1.25; }
+.j-botao.claro { background: var(--cartao); color: var(--verde); border: 3px solid var(--verde); box-shadow: 0 6px 0 #b9d2bd; }
+
+/* abertura */
+.j-abre { flex: 1; display: flex; flex-direction: column; gap: 16px; padding-bottom: 24px; }
+.j-capa { position: relative; flex: 1; min-height: 170px; max-height: 300px; border-radius: 30px; background: var(--tom); display: grid; place-items: center; font-size: 6.5rem; line-height: 1; overflow: hidden; }
+.j-capa > svg { position: absolute; inset: 0; width: 100%; height: 100%; } /* solto, para não esticar a capa */
+.j-abre h1 { font-size: 2.5rem; }
+.j-abre p { margin: 0; }
+.j-som { align-self: center; min-height: 56px; padding: 6px 22px; background: none; border: 0; text-decoration: underline; text-underline-offset: 5px; color: var(--verde); font-weight: 700; }
+
+/* festa do final */
+.j-fim { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 10px 0 24px; text-align: center; }
+.j-cena { position: relative; flex: 1; min-height: 220px; border-radius: 30px; overflow: hidden; background: linear-gradient(#bfe3f3, #fdf1cf 72%); }
+.j-cena .j-sol { position: absolute; left: 50%; top: 20px; width: 92px; height: 92px; margin-left: -46px; border-radius: 50%; background: #ffc83d; box-shadow: 0 0 0 16px #ffdc7f88, 0 0 0 36px #ffe9ac77; animation: j-nasce 1.4s cubic-bezier(.2, .8, .3, 1) both; }
+.j-cena .j-morro { position: absolute; left: -10%; right: -10%; bottom: -70px; height: 150px; border-radius: 50% 50% 0 0; background: #6fae62; }
+.j-cena .j-canteirao { position: absolute; left: 8px; right: 8px; bottom: 14px; display: flex; justify-content: center; }
+.j-cena .j-canteirao svg { flex: 1 1 0; min-width: 0; max-width: 72px; height: 112px; overflow: visible; transform-origin: 50% 100%; animation: j-brota .8s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(.3s + var(--i) * 90ms); }
+.j-cena .j-canteirao svg:nth-child(even) { margin-bottom: 14px; }
+.j-fim h1 { font-size: 2.75rem; }
+.j-fim p { margin: 0; }
+.j-fim > :not(.j-cena) { position: relative; z-index: 60; } /* as pétalas caem por trás do texto e dos botões */
+@keyframes j-nasce { from { transform: translateY(150px); } }
+@keyframes j-brota { from { transform: scaleY(0); } }
+.j-petala { position: fixed; z-index: 50; pointer-events: none; border-radius: 80% 10% 80% 10%; }
+
+.j-so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-height: 620px) {
+  .j-topo { min-height: 58px; }
+  .j-frase { font-size: 1.5rem; margin-bottom: 8px; }
+  .j-palco { gap: 10px; }
+  .j-canteiro svg { height: 54px; }
+  .j-canteiro { background: linear-gradient(transparent 44px, #7a4a2b 44px, #63391f); }
+  .j-peca .j-figura { font-size: 2.75rem; }
+  .j-capa { min-height: 90px; font-size: 4.5rem; }
+  .j-abre, .j-fim { gap: 10px; padding-bottom: 14px; }
+  .j-abre h1, .j-fim h1 { font-size: 2rem; }
+  .j-botao { min-height: 64px; padding: 6px 12px; }
+  .j-cena { min-height: 170px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

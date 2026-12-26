@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffaf0">
+<title>Quebra-Cabeça</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@700;800&display=swap">
+<link rel="stylesheet" href="../base.css">
+<style>
+  .guardado { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .j-palco svg, .quadro svg { display: block; }
+  .j-capa { position: relative; }
+  .j-capa svg { position: absolute; inset: 0; }
+
+  /* --sobra: tudo o que ocupa a altura da tela além do tabuleiro; --peca: altura do botão de cada peça */
+  .j-palco.calmo { --sobra: 432px; --peca: 156px; --lado: 0px; }
+  .j-palco.desafio { --sobra: 364px; --peca: 88px; --lado: 86px; }
+  .mesa { display: flex; justify-content: center; align-items: flex-start; gap: 10px; }
+  .tabuleiro { position: relative; flex: none; width: min(100% - var(--lado), max(186px, (100dvh - var(--sobra)) * 5 / 6)); aspect-ratio: 5 / 6; border-radius: 6px; background: #fffdf7; outline: 7px solid #b98246; box-shadow: 0 0 0 9px #7a4e2b, 0 9px 0 7px #d9cdb8; margin: 9px; }
+  .tabuleiro > svg { position: absolute; }
+  .fundo, .vaga { inset: 0; width: 100%; height: 100%; }
+  .vaga { z-index: 2; pointer-events: none; overflow: visible; }
+  .voando { z-index: 3; }
+  .borda { transition: opacity .7s; }
+  .pronto .borda { opacity: 0; }
+
+  .opcoes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; }
+  .desafio .opcoes { gap: 6px; }
+  .opcoes .j-peca { height: var(--peca); padding: 3px; display: grid; place-items: center; }
+  .desafio .opcoes .j-peca { padding: 0; border-width: 2px; border-radius: 16px; }
+  .opcoes svg { width: 100%; height: 100%; min-height: 0; }
+  .opcoes .usada svg { visibility: hidden; }
+
+  .modelo { flex: none; width: 76px; padding: 4px 0 6px; margin-top: 2px; border: 3px solid var(--texto); border-radius: 16px; background: var(--cartao); font-weight: 700; line-height: 1.1; box-shadow: 0 5px 0 #d9cdb8; }
+  .modelo svg { width: 62px; margin: 0 auto 5px; border-radius: 6px; }
+  .modelo:active { transform: translateY(4px); box-shadow: 0 1px 0 #d9cdb8; }
+  dialog { width: min(100vw - 20px, 600px); max-width: none; max-height: none; padding: 14px; border: 0; border-radius: 26px; background: var(--fundo); color: inherit; }
+  dialog::backdrop { background: #1f1b16cc; }
+  dialog svg { width: min(100%, (100dvh - 150px) * 5 / 6); margin: 0 auto 14px; border-radius: 14px; }
+
+  /* festa: a cena pronta vira um quadro na parede */
+  .quadro { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, #fff3cf, #f3c98f); }
+  .quadro > svg.tela { position: absolute; inset: 8px 0 10px; width: 100%; height: calc(100% - 18px); filter: drop-shadow(0 6px 5px #5b371d66); }
+  .quadro .canto { position: absolute; bottom: -4px; display: flex; width: 48px; }
+  .quadro .canto .j-flor { flex: none; width: 32px; height: 52px; margin-right: -14px; align-self: flex-end; overflow: visible; }
+  .quadro .canto .j-flor:nth-child(2) { height: 84px; }
+  .quadro .raios { animation: girar 9s linear 2; }
+  .quadro .asas, .quadro .fumaca, .quadro .chama, .quadro .barco { transform-box: fill-box; transform-origin: 50% 100%; }
+  .quadro .asas { transform-origin: center; animation: bater .4s ease-in-out 24 alternate; }
+  .quadro .fumaca { animation: subir 2.4s ease-in-out 6 alternate; }
+  .quadro .chama { animation: tremular .5s ease-in-out 24 alternate; }
+  .quadro .barco { animation: balancar 2s ease-in-out 6 alternate; }
+  @keyframes girar { to { transform: rotate(60deg); } }
+  @keyframes bater { to { transform: scaleX(.4); } }
+  @keyframes subir { to { transform: translateY(-5px) scale(1.05); opacity: .7; } }
+  @keyframes tremular { to { transform: scale(1.04, .9) skewX(3deg); } }
+  @keyframes balancar { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+
+  @media (min-height: 830px) { /* tela alta: as quatro peças do desafio cabem maiores, em duas fileiras */
+    .j-palco.desafio { --peca: min(160px, (100dvh - 830px) / 2.5 + 98px); --sobra: calc(288px + 2 * var(--peca)); }
+    .desafio .opcoes { grid-auto-flow: row; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .j-palco.calmo { --peca: 180px; --sobra: 456px; }
+  }
+  @media (max-height: 620px) {
+    .j-palco.calmo { --sobra: 345px; --peca: 112px; }
+    .j-palco.desafio { --sobra: 292px; --peca: 70px; }
+  }
+</style>
+</head>
+<body>
+<script src="../base.js"></script>
+<script>
+  // ---------- pincéis: pedaços de desenho usados pelas cenas ----------
+  // As cenas têm 300 x 360. O "acaso" tem semente fixa, para a peça e a figura saírem sempre idênticas.
+  const acaso = s => () => (s = s * 16807 % 2147483647) / 2147483647;
+  const vezes = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
+  const n1 = v => Math.round(v * 10) / 10;
+  const degrade = (id, ...cores) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${cores.map((c, i) => `<stop offset="${n1(i / (cores.length - 1))}" stop-color="${c}"/>`).join("")}</linearGradient>`;
+  const clarao = (id, cor) => `<radialGradient id="${id}"><stop offset="0" stop-color="${cor}" stop-opacity=".95"/><stop offset="1" stop-color="${cor}" stop-opacity="0"/></radialGradient>`;
+  const risco = (d, cor, l = 2, mais = "") => `<path d="${d}" fill="none" stroke="${cor}" stroke-width="${l}" stroke-linecap="round" stroke-linejoin="round" ${mais}/>`;
+  const forma = (d, cor, mais = "") => `<path d="${d}" fill="${cor}" ${mais}/>`;
+  const bola = (x, y, r) => `M${n1(x - r)} ${n1(y)}a${n1(r)} ${n1(r)} 0 1 0 ${n1(2 * r)} 0a${n1(r)} ${n1(r)} 0 1 0 ${n1(-2 * r)} 0`;
+  const folha = (x, y, ang, c, l) => { // folha pontuda que sai de (x, y)
+    const [a, b] = [Math.cos(ang), Math.sin(ang)], [fx, fy] = [x + a * c, y + b * c], [mx, my] = [x + a * c * .45, y + b * c * .45];
+    return `M${n1(x)} ${n1(y)}Q${n1(mx - b * l)} ${n1(my + a * l)} ${n1(fx)} ${n1(fy)}Q${n1(mx + b * l)} ${n1(my - a * l)} ${n1(x)} ${n1(y)}Z`;
+  };
+  // copa de árvore: camadas de bolinhas, da cor mais escura (embaixo) à mais clara (no alto)
+  function copa(x, y, rx, ry, cores, semente, n = 26, r = 13) {
+    const a = acaso(semente);
+    return cores.map((cor, k) => { const f = k / cores.length;
+      return forma(vezes(Math.round(n * (1 + f)), () => { const ang = a() * 6.283, d = Math.sqrt(a());
+        return bola(x + Math.cos(ang) * d * rx * (1 - f * .12) - f * rx * .1, y + Math.sin(ang) * d * ry * (1 - f * .2) - f * ry * .22, r * (1 - f * .72) * (.65 + a() * .6)); }), cor); }).join("");
+  }
+  function capim(x, y, larg, alt, n, cor, h, semente) {
+    const a = acaso(semente);
+    return risco(vezes(n, () => { const px = x + a() * larg, py = y + a() * alt, t = h * (.6 + a() * .7), v = (a() - .5) * h * .8; return `M${n1(px)} ${n1(py)}q${n1(v * .2)} ${n1(-t * .6)} ${n1(v)} ${n1(-t)}`; }), cor, 1.6);
+  }
+  const florzinha = (x, y, r, cor, miolo = "#ffd23e") => forma(vezes(5, i => bola(x + Math.cos(i * 1.257 - 1.57) * r * .62, y + Math.sin(i * 1.257 - 1.57) * r * .62, r * .5)), cor) + `<circle cx="${x}" cy="${y}" r="${n1(r * .34)}" fill="${miolo}"/>`;
+  const flores = (n, x, y, larg, alt, r, cores, semente, miolo) => { const a = acaso(semente); return vezes(n, i => florzinha(n1(x + a() * larg), n1(y + a() * alt), n1(r * (.75 + a() * .5)), cores[i % cores.length], miolo)); };
+  const girassolzinho = (x, y, r) => forma(vezes(13, i => folha(x, y, i * .483, r, r * .42)), "#f7a81b") + forma(vezes(13, i => folha(x, y, i * .483 + .24, r * .86, r * .36)), "#ffc93c") + `<circle cx="${x}" cy="${y}" r="${n1(r * .42)}" fill="#6b3d17"/><circle cx="${x}" cy="${y}" r="${n1(r * .24)}" fill="#8f5522"/>`;
+  const nuvem = (x, y, s, sombra = "#dbe9f2", cor = "#fff") => `<g transform="translate(${x} ${y}) scale(${s})">${forma(bola(-26, 6, 13) + bola(-8, 3, 18) + bola(14, 4, 16) + bola(32, 8, 11) + "M-34 6v13h70v-13z", sombra)}${forma(bola(-27, 2, 12) + bola(-9, -4, 17) + bola(13, -1, 15) + bola(31, 4, 10) + "M-32 0v11h66v-11z", cor)}</g>`;
+  const passaros = (lista, cor = "#3b4a57") => risco(lista.map(([x, y, s]) => `M${x - 8 * s} ${y - 3 * s}q${4 * s} ${-4 * s} ${8 * s} ${3 * s}q${4 * s} ${-7 * s} ${8 * s} ${-3 * s}`).join(""), cor, 1.8);
+  const borboleta = (x, y, s, cor, escura) => `<g transform="translate(${x} ${y}) rotate(-18) scale(${s})"><g class="asas">${forma("M0 0Q-12 -15 -15 -5Q-15 2 0 1ZM0 0Q12 -15 15 -5Q15 2 0 1Z", cor)}${forma("M0 1Q-12 2 -9 9Q-4 12 0 2ZM0 1Q12 2 9 9Q4 12 0 2Z", escura)}</g>${risco("M0 -5V7M0 -5q-2 -4 -5 -5M0 -5q2 -4 5 -5", "#33241a", 1.6)}</g>`;
+  const galinha = (x, y, s, cor, asa, vira = 1) => `<g transform="translate(${x} ${y}) scale(${s * vira} ${s})"><ellipse cx="0" cy="22" rx="20" ry="4" fill="#0002"/>${risco("M-3 10V21M-3 21l5 1M5 10V21M5 21l5 1", "#e08a1e", 2.2)}
+    ${forma("M-16 2Q-25 -12 -16 -20Q-12 -8 -3 -7Q5 -8 7 -18Q9 -26 15 -25Q21 -23 20 -14Q21 4 9 10Q-7 14 -16 2Z", cor)}${forma("M-16 -20Q-12 -8 -3 -7L-13 0Q-22 -10 -16 -20Z", asa)}${forma("M-9 -2Q1 -8 10 -1Q3 9 -7 5Z", asa)}
+    ${forma(bola(12, -26, 2.8) + bola(16, -27, 2.8) + bola(18, -12, 2.4), "#e0352f")}${forma("M20 -20l7 2.5l-7 2.5z", "#f2a322")}<circle cx="16" cy="-19" r="1.5" fill="#222"/></g>`;
+  const pintinho = (x, y, vira = 1) => `<g transform="translate(${x} ${y}) scale(${vira} 1)">${risco("M-1 5v5M3 5v5", "#e08a1e", 1.4)}${forma(bola(0, 1, 6.5) + bola(5, -6, 4.6), "#ffd43b")}${forma("M-5 0q5 -3 7 1q-3 4 -7 -1z", "#f0b400")}${forma("M9 -7l4 1.4l-4 1.6z", "#f08c1a")}<circle cx="6" cy="-7" r="1" fill="#222"/></g>`;
+  // folha de palmeira ou samambaia: nervura curva com folíolos dos dois lados
+  function palma(x, y, ang, comp, cai, cor, larg = 13, l = 2.6, passo = Math.round(comp / 5.2)) {
+    const fx = x + Math.cos(ang) * comp, fy = y + Math.sin(ang) * comp + cai, mx = x + Math.cos(ang) * comp * .55, my = y + Math.sin(ang) * comp * .55 - cai * .35;
+    const p = t => [(1 - t) ** 2 * x + 2 * t * (1 - t) * mx + t * t * fx, (1 - t) ** 2 * y + 2 * t * (1 - t) * my + t * t * fy];
+    let d = `M${n1(x)} ${n1(y)}Q${n1(mx)} ${n1(my)} ${n1(fx)} ${n1(fy)}`;
+    for (let i = 1; i <= passo; i++) { const t = i / passo, [a, b] = p(t), [c, e] = p(Math.max(0, t - .05)), dir = Math.atan2(b - e, a - c), tam = larg * Math.sin(Math.PI * (.12 + t * .8));
+      for (const lado of [-1, 1]) d += `M${n1(a)} ${n1(b)}l${n1(Math.cos(dir + lado * .85) * tam)} ${n1(Math.sin(dir + lado * .85) * tam + tam * .25)}`; }
+    return risco(d, cor, l);
+  }
+  // telhado de barro: um polígono coberto por fileiras de telhas
+  function telhado(id, pontos, x, y, larg, alt, cor = "#d2693c", sombra = "#a94a27", luz = "#ea8f5c") {
+    let fileiras = "", brilhos = "";
+    for (let j = 0; j * 8 < alt + 8; j++) for (let i = -1; i * 9 < larg + 9; i++) { const px = x + i * 9 + (j % 2) * 4.5, py = y + j * 8; fileiras += `M${n1(px)} ${py}q4.5 9 9 0`; if ((i * 7 + j * 3) % 5 === 0) brilhos += `M${n1(px + 2)} ${py - 3}h4`; }
+    return `<clipPath id="${id}"><path d="${pontos}"/></clipPath>${forma(pontos, cor)}<g clip-path="url(#${id})">${risco(fileiras, sombra, 1.7)}${risco(brilhos, luz, 2.6)}</g>${risco(pontos, "#7d3419", 2)}`;
+  }
+  const sol = (p, x, y, r) => `<circle cx="${x}" cy="${y}" r="${r * 3}" fill="url(#${p}luz)"/><g class="raios" style="transform-origin:${x}px ${y}px">${risco(vezes(12, i => { const a = i * .5236; return `M${n1(x + Math.cos(a) * r * 1.35)} ${n1(y + Math.sin(a) * r * 1.35)}L${n1(x + Math.cos(a) * r * (i % 2 ? 1.6 : 1.85))} ${n1(y + Math.sin(a) * r * (i % 2 ? 1.6 : 1.85))}`; }), "#ffc93c", 3.4)}</g><circle cx="${x}" cy="${y}" r="${r}" fill="#ffd24a"/><circle cx="${x - r * .2}" cy="${y - r * .2}" r="${n1(r * .72)}" fill="#ffe07a"/>`;
+  const fumaca = (lista, cor = "#fff") => `<g class="fumaca">${lista.map(([x, y, r, o]) => `<path d="${bola(x, y, r) + bola(x + r * .8, y + r * .3, r * .7) + bola(x - r * .7, y + r * .35, r * .65)}" fill="${cor}" opacity="${o}"/>`).join("")}</g>`;
+
+  // ---------- cenas ----------
+  // desenho(p) devolve o miolo de um <svg>; p vai na frente de cada id, para a mesma cena poder aparecer duas vezes na página
+  function sitio(p) {
+    return `<defs>${degrade(p + "ceu", "#7cc5ec", "#c9e8f1", "#ffe6bd")}${degrade(p + "chao", "#a3cf5f", "#5c9a3a")}${degrade(p + "terra", "#f0d2a0", "#d9a86c")}${clarao(p + "luz", "#fff0b0")}${clarao(p + "fogo", "#ff9a2e")}</defs>
+      <rect width="300" height="180" fill="url(#${p}ceu)"/>${sol(p, 48, 42, 20)}${nuvem(182, 26, .62)}${passaros([[84, 86, .9], [160, 62, .9], [174, 54, .7]])}
+      ${forma("M0 118Q36 82 78 106T168 92T250 104T300 86V200H0Z", "#8db9c2")}${forma("M0 130Q50 104 104 126T210 118T300 116V210H0Z", "#79ad83")}
+      ${forma("M0 140Q56 112 120 140T300 134V230H0Z", "#86bb58")}
+      ${vezes(6, j => forma(vezes(13, i => bola(-4 + i * 9.4 + j * 3, 137 + j * 8.4 - Math.sin(i * .28 + .25) * 13, 4.1)), j % 2 ? "#3f7f3c" : "#4d9145"))}
+      <rect y="196" width="300" height="164" fill="url(#${p}chao)"/>
+      ${forma("M144 232Q138 280 78 360H236Q188 290 184 232Z", `url(#${p}terra)`)}${risco("M120 330h10M170 300h8M184 344h12M150 272h7M112 350h7M160 326h9", "#b98246", 3)}
+      ${risco("M232 206H300M232 219H300", "#fff6e2", 4.5)}${risco("M238 198V230M256 198V230M292 198V230", "#fff6e2", 6)}${risco("M241 199V230M259 199V230M295 199V230", "#c9b68f", 1.6)}
+      ${forma("M262 236Q270 170 260 78L282 76Q280 170 292 236Q276 230 262 236Z", "#7a4e2b")}${forma("M276 80Q275 170 288 234L292 236Q280 170 282 76Z", "#5b371d")}${risco("M268 110Q250 88 236 84M276 100Q288 84 300 78", "#7a4e2b", 7)}
+      ${copa(262, 40, 50, 42, ["#2c6b34", "#3f8a3d", "#63ab48", "#94cb5c"], 11, 24, 17)}
+      ${[[226, 74], [244, 88], [282, 84], [262, 60], [238, 40], [290, 40]].map(([x, y]) => risco(`M${x} ${y - 12}v8`, "#5b371d", 1.6) + `<ellipse cx="${x}" cy="${y}" rx="6.4" ry="8" fill="#f2882b"/><ellipse cx="${x - 2}" cy="${y - 2}" rx="3" ry="4.4" fill="#ffc04d"/>`).join("")}
+      ${fumaca([[127, 80, 5, .95], [130, 66, 7, .85], [124, 48, 9, .72], [128, 25, 12, .55]])}
+      <path d="M118 88h18v36h-18z" fill="#b65a38"/>${risco("M118 97h18M118 106h18M127 88v9M122 97v9M131 97v9M127 106v9", "#8b3f24", 1.3)}<path d="M114 84h26v6h-26z" fill="#8b3f24"/>
+      <path d="M94 158H232V234H94Z" fill="#fff9ec"/><path d="M94 158H232V170H94Z" fill="#dccfb2"/><path d="M94 217H232V234H94Z" fill="#2e7fb8"/><path d="M94 217H232V220H94Z" fill="#69aedb"/>
+      ${telhado(p + "tel", "M110 114H216L246 164H80Z", 78, 116, 170, 50)}<path d="M108 111h110v6h-110z" fill="#ea8f5c"/>
+      <path d="M150 180h30v54h-30z" fill="#1f5f8f"/><path d="M153 183h24v24h-24z" fill="#3a2a22"/><path d="M153 209h24v25h-24z" fill="#3b93cf"/>${risco("M157 213h16v17h-16z", "#1f5f8f", 1.6)}<circle cx="173" cy="221" r="1.6" fill="#ffd24a"/>${risco("M165 183v6", "#ffd9a0", 1.4)}${forma("M160 194q0 -6 5 -6t5 6z", "#ffbf1f")}<circle cx="165" cy="195" r="2" fill="#fff6cf"/><path d="M144 234h42v5h-42z" fill="#b9a583"/>
+      ${[104, 194].map((x, k) => `<path d="M${x} 180h26v25h-26z" fill="#5b4330"/>${forma(`M${x} 180h26v4q-6 12 -11 14q-2 -8 -2 -14q0 8 -3 14q-7 -4 -10 -14z`, k ? "#ffd7dd" : "#fff3c9")}${risco(`M${x + 13} 180v25`, "#fff", 1.6)}<path d="M${x - 9} 178h9v29h-9zM${x + 26} 178h9v29h-9z" fill="#3b93cf"/>${risco(`M${x - 7} 184h5M${x - 7} 190h5M${x - 7} 196h5M${x + 28} 184h5M${x + 28} 190h5M${x + 28} 196h5`, "#1f5f8f", 1.6)}<path d="M${x - 3} 205h32v7h-32z" fill="#a5582f"/>${flores(7, x - 1, 200, 28, 5, 4.6, k ? ["#ff7fa3", "#fff"] : ["#e8364f", "#ff6b57"], 7 + k)}`).join("")}
+      ${risco("M10 172V236M88 168V236", "#7a4e2b", 6)}${telhado(p + "pux", "M2 158L98 150V166L-4 178Z", -8, 150, 110, 28, "#c65f35")}
+      <path d="M16 204h64v34h-64z" fill="#c4472f"/><path d="M12 198h72v8h-72z" fill="#f3e2c3"/><path d="M12 204h72v3h-72z" fill="#c9ad7d"/>${risco("M16 216h64M16 227h64M30 207v9M64 207v9M72 216v11M22 216v11", "#93301e", 1.2)}
+      <circle cx="46" cy="224" r="19" fill="url(#${p}fogo)"/><path d="M34 238v-14q0 -10 12 -10t12 10v14z" fill="#33170f"/>${forma("M38 238q-3 -10 4 -16q1 5 4 6q0 -7 5 -10q-1 8 4 12q2 5 -1 8z", "#ff7a1a", 'class="chama"')}${forma("M42 238q-1 -6 4 -9q3 5 5 5q1 3 -1 4z", "#ffd84a")}
+      <path d="M22 186h22v10q0 3 -3 3h-16q-3 0 -3 -3z" fill="#3c4046"/><path d="M19 184h28v4h-28z" fill="#5b616a"/><circle cx="33" cy="182" r="2.4" fill="#22252a"/>${forma("M56 199q-3 -16 10 -16t10 16z", "#4a90b8")}${risco("M60 184q6 -11 13 0", "#33424d", 2)}${risco("M76 192l7 -6", "#4a90b8", 4)}
+      ${forma("M0 262Q44 252 92 268L84 360H0Z", "#7c4c2b")}${vezes(4, j => risco(`M0 ${279 + j * 22}Q44 ${270 + j * 22} 88 ${284 + j * 22}`, "#5f371d", 4))}
+      ${vezes(3, j => vezes(4 - (j === 2 ? 2 : 0), i => { const x = 10 + i * 23, y = 273 + j * 23 + Math.sin(i) * 2; return j === 1 ? risco(`M${x} ${y}q-6 -9 -9 -12M${x} ${y}q0 -10 0 -15M${x} ${y}q6 -9 9 -12`, "#5fb548", 3) + `<ellipse cx="${x}" cy="${y + 2}" rx="4.4" ry="4" fill="#f27a22"/>` : forma(vezes(7, k => folha(x, y, 3.6 + k * .37, 13, 6)), "#58a63c") + forma(vezes(5, k => folha(x, y + 1, 3.8 + k * .46, 8.6, 4.4)), "#a5dd63"); }))}
+      <g transform="translate(66 330)"><ellipse cx="0" cy="17" rx="22" ry="4" fill="#0003"/><path d="M-13 -9h25v26h-25z" fill="#3aa0a6"/><path d="M-13 -9h25v6h-25z" fill="#7fd0d0"/>${risco("M12 8l13 -14", "#3aa0a6", 5)}${risco("M21 -10l8 8", "#287a80", 5)}${risco("M-13 -4q-13 8 0 17", "#287a80", 3.4)}${risco("M-8 -9q7 -13 15 0", "#287a80", 3)}</g>
+      ${galinha(262, 254, .95, "#b5482a", "#234b3e", -1)}${galinha(152, 306, 1.35, "#fffaf0", "#e4d2b2")}${pintinho(112, 326)}${pintinho(134, 340)}${pintinho(184, 336, -1)}
+      ${capim(204, 262, 96, 26, 34, "#4c8a30", 10, 5)}${capim(92, 246, 46, 10, 14, "#4c8a30", 9, 8)}
+      ${risco("M222 360Q224 330 226 304M256 360Q254 320 250 292M284 360Q284 330 282 312", "#3a7a2c", 4)}${forma(folha(224, 340, -2.6, 20, 8) + folha(224, 334, -.4, 20, 8) + folha(254, 330, -2.7, 20, 8) + folha(254, 324, -.4, 20, 8) + folha(284, 342, -2.7, 19, 8) + folha(283, 338, -.5, 17, 8), "#4f9a3b")}
+      ${girassolzinho(226, 302, 15)}${girassolzinho(250, 288, 17)}${girassolzinho(282, 308, 16)}${capim(204, 346, 96, 16, 30, "#3a7a2c", 13, 21)}${flores(9, 206, 340, 90, 16, 5.5, ["#ff7fa3", "#fff", "#c76be0"], 31)}
+      ${borboleta(208, 262, .8, "#ffb42e", "#f07c1f")}`;
+  }
+
+  function praia(p) {
+    const veu = (x, y, w) => `M${x} ${y}q${w / 4} -3 ${w / 2} 0t${w / 2} 0`;
+    return `<defs>${degrade(p + "ceu", "#58b9e6", "#a9def0", "#ffeccb")}${degrade(p + "mar", "#1f8fb8", "#2fb3bf", "#8fe0d2")}${degrade(p + "areia", "#fbe3ae", "#eec07c")}${degrade(p + "morro", "#3f8d63", "#2b6a57")}${clarao(p + "luz", "#fff3bd")}</defs>
+      <rect width="300" height="160" fill="url(#${p}ceu)"/>${sol(p, 246, 40, 19)}${nuvem(196, 82, .62, "#d3e8f0")}${nuvem(138, 24, .5, "#d3e8f0")}${passaros([[168, 50, 1], [186, 42, .8], [154, 62, .7]])}
+      ${risco("M34 42Q26 56 36 64T30 84", "#fff7e6", 1.5)}${forma("M31 56l-7 -3v8zM31 56l7 -4v8z", "#ffbf1f")}${forma("M36 70l-7 -3v8zM36 70l7 -4v8z", "#3f9a4b")}${forma("M36 8L52 26L34 44L20 24Z", "#e8455f")}${forma("M36 8L52 26L35 25ZM34 44L20 24L35 25Z", "#ffbf1f")}${risco("M36 8L34 44M20 24L52 26", "#7d3419", 1.4)}
+      ${forma("M196 152Q208 140 216 118Q226 86 244 86Q260 88 266 118Q274 140 300 146V160H196Z", `url(#${p}morro)`)}${forma("M244 86Q260 88 266 118Q274 140 300 146V160H262Q252 120 244 86Z", "#24594c")}${risco("M226 112q4 14 -2 30M236 98q2 20 0 46M250 104q4 18 4 40", "#6fb283", 2)}
+      ${forma("M0 156V132Q24 118 52 132Q78 128 96 146L112 156Z", "#5f9f7c")}${forma("M0 156V146Q30 134 60 148L80 156Z", "#3f8062")}
+      <rect y="152" width="300" height="94" fill="url(#${p}mar)"/>${risco("M224 157h44M230 163h34M226 169h26M236 175h26M232 181h16", "#ffeeb0", 2.6)}
+      ${risco(veu(8, 166, 40) + veu(104, 170, 30) + veu(190, 172, 26) + veu(20, 184, 50) + veu(196, 200, 34) + veu(254, 206, 40) + veu(92, 206, 36), "#a6ebe6", 2)}${risco(veu(66, 176, 28) + veu(120, 212, 44) + veu(6, 204, 34) + veu(210, 190, 22), "#157a9c", 2)}
+      <g transform="translate(26 14) scale(.88)"><g class="barco"><path d="M122 196h70q-4 17 -16 18h-38q-12 -1 -16 -18z" fill="#c93a32"/><path d="M122 196h70l-1.6 6h-66.8z" fill="#fff7e6"/>${risco("M156 196V104", "#6b4223", 3.4)}${forma("M160 108Q190 150 188 190H160Z", "#fffaf0")}${forma("M160 142q17 0 23 6q4 14 5 20q-12 -6 -28 -5z", "#ff9b3d")}${forma("M152 116Q130 156 130 190H152Z", "#ffd35c")}${forma("M156 104l-15 -5l15 -5z", "#2f9e5b")}
+      ${risco("M116 218q18 5 40 0t44 0", "#d9f7f0", 2.6)}</g></g>
+      ${forma("M0 234Q50 222 104 236T210 232T300 226V360H0Z", "#fff")}${forma("M0 240Q50 229 104 243T210 239T300 233V360H0Z", "#cdeedd")}${forma("M0 246Q50 236 104 249T210 246T300 240V360H0Z", "#dcb273")}${forma("M0 252Q50 243 104 255T210 253T300 247V360H0Z", `url(#${p}areia)`)}
+      ${(a => forma(vezes(70, () => bola(a() * 300, 262 + a() * 96, .9 + a() * .7)), "#c9985a"))(acaso(9))}
+      ${forma("M20 330Q60 318 92 330Q70 342 30 340Z", "#c9985a", 'opacity=".6"')}
+      ${forma("M44 330Q34 210 78 92L92 97Q58 210 68 330Q56 336 44 330Z", "#9a6b3f")}${forma("M58 332Q50 214 88 95L92 97Q58 210 68 330Z", "#744b28")}${risco(vezes(12, i => { const t = i / 12, y = 316 - t * 208, x = 45 + (t < .45 ? 1 - t * 4 : -1 + (t - .45) ** 1.6 * 62); return `M${n1(x)} ${n1(y)}q8 5 ${n1(20 - t * 8)} 0`; }), "#5f3b1d", 1.8)}
+      ${[[3.35, 82, 44, "#2c7a3f"], [2.9, 74, 66, "#2c7a3f"], [-.1, 74, 52, "#2c7a3f"], [3.75, 84, 26, "#3b9148"], [5.65, 82, 26, "#3b9148"], [.25, 58, 50, "#3b9148"], [4.15, 82, 34, "#55ad4e"], [5.3, 82, 34, "#55ad4e"], [3.2, 78, 40, "#55ad4e"], [6.1, 82, 36, "#55ad4e"], [4.6, 66, 20, "#7cc95c"]].map(([a, c, q, cor]) => palma(85, 92, a, c, q, cor, 17, 2.8)).join("")}
+      ${forma(bola(78, 100, 8) + bola(92, 104, 8.5) + bola(85, 112, 8), "#6f4420")}${forma(bola(76, 97, 3) + bola(90, 101, 3) + bola(83, 109, 2.8), "#a06d38")}
+      ${forma("M196 346Q240 330 292 344Q270 358 214 356Z", "#c9985a", 'opacity=".55"')}<g transform="translate(40 52) scale(.85)">${risco("M238 344L228 206", "#fff7e6", 5)}${risco("M240 344L230 206", "#c7b48d", 1.6)}
+      ${forma("M164 228Q176 180 226 176Q280 178 296 220Q280 212 264 222Q246 212 230 224Q212 216 196 228Q180 220 164 228Z", "#e8455f")}${forma("M196 228Q200 188 226 176Q236 196 230 224Q212 216 196 228ZM264 222Q256 186 226 176Q280 178 296 220Q280 212 264 222Z", "#fff7e6")}<circle cx="226" cy="174" r="4" fill="#ffbf1f"/>${risco("M168 222Q180 188 220 180", "#ff8fa0", 3)}</g>
+      ${forma("M252 316L268 268L280 272L266 316Z", "#2f86b8")}${forma("M256 304L267 270L271 271L261 304Z", "#fff7e6")}${forma("M212 312H268L262 324H210Z", "#3fa0d3")}${risco("M214 324L206 348M258 324L268 348M268 268L252 318", "#8a5a30", 4.5)}
+      ${forma("M112 326L196 316L206 340L116 352Z", "#ffd35c")}${forma("M124 325L138 323L144 348L130 350ZM156 321L170 319L178 344L163 346Z", "#e8455f")}${risco("M112 327l4 24", "#fff7e6", 3)}
+      <g transform="translate(140 288)"><ellipse cx="4" cy="19" rx="32" ry="6" fill="#c9985a"/>${forma("M-22 18V-4h6v5h5v-5h6v5h5v-5h6v5h5v-5h6V18Z", "#e2ad66")}${forma("M-8 -1V-18h4v4h4v-4h4v4h4v-4h3V-1Z", "#eebf7c")}${forma("M-2 18v-9q4 -6 8 0v9z", "#a8753c")}${risco("M2 -18V-30", "#6b4223", 2)}${forma("M2 -30l12 4l-12 4z", "#2f9e5b")}${forma("M28 2h18l-3 17h-12z", "#e8455f")}${risco("M28 2q9 -14 18 0", "#a82a42", 2.4)}</g>
+      <g transform="translate(24 306)"><ellipse cx="0" cy="17" rx="21" ry="5" fill="#c9985a"/><path d="M-17 -2A17 17 0 0 0 17 -2Z" fill="#5da04a"/><path d="M-15 0A15 15 0 0 0 3 14L-4 -2Z" fill="#7dbd5b"/><ellipse cx="0" cy="-2" rx="17" ry="6" fill="#fff7e6"/><ellipse cx="0" cy="-2" rx="12.5" ry="4" fill="#e6f4ee"/>${risco("M3 -2L12 -24l8 -2", "#e8455f", 3)}</g>
+      ${forma(vezes(5, i => folha(96, 344, i * 1.257 - 1.5, 13, 5.5)), "#f0764a")}<circle cx="96" cy="344" r="2.4" fill="#ffc48a"/>${forma("M22 354L10 342Q14 332 22 332T34 342Z", "#f9b9c4")}${risco("M22 353L15 337M22 353V334M22 353L29 337", "#c9707f", 1.5)}`;
+  }
+
+  function janela(p) {
+    const copo = (x, y) => `<ellipse cx="${x}" cy="${y + 21}" rx="24" ry="5" fill="#fff"/><ellipse cx="${x}" cy="${y + 20}" rx="24" ry="5" fill="none" stroke="#d8c7b0"/><path d="M${x - 14} ${y}h28q0 20 -14 20t-14 -20z" fill="#fff"/>${risco(`M${x + 14} ${y + 3}q10 1 -4 11`, "#fff", 3.4)}<ellipse cx="${x}" cy="${y}" rx="14" ry="4" fill="#4a2a18"/><path d="M${x - 12} ${y + 7}q12 6 24 0l-1 3q-11 5 -22 0z" fill="#3b93cf"/>`;
+    return `<defs>${degrade(p + "par", "#ffd98f", "#f6bd6c")}${degrade(p + "ceu", "#79c6ec", "#fff0cd")}${degrade(p + "vaso", "#3f8fc9", "#1d5a8f")}${degrade(p + "mesa", "#b8733f", "#8a4f28")}${clarao(p + "luz", "#fff6cf")}</defs>
+      <rect width="300" height="360" fill="url(#${p}par)"/>${risco(vezes(9, i => `M${8 + i * 36} 0V290`), "#eeae5a", 1.6)}${forma(vezes(40, i => bola(26 + (i % 9) * 36 - 18 * (Math.floor(i / 9) % 2), 12 + Math.floor(i / 9) * 60, 2.6)), "#e89a48")}
+      <rect x="44" y="14" width="212" height="214" fill="#2b7a6b"/><rect x="54" y="24" width="192" height="194" fill="url(#${p}ceu)"/><clipPath id="${p}vidro"><path d="M54 24h192v194h-192z"/></clipPath><g clip-path="url(#${p}vidro)">${sol(p, 92, 58, 15)}${nuvem(186, 50, .62)}
+      ${forma("M54 142Q86 96 118 124T186 104T246 124V218H54Z", "#8fb9c9")}${forma("M54 160Q96 128 146 152T246 140V218H54Z", "#74ac62")}${forma("M54 182Q120 156 246 176V218H54Z", "#5b964b")}
+      <g transform="translate(208 156)"><path d="M-13 -24h26v38h-26z" fill="#fff9ec"/><path d="M-13 -24l13 -14l13 14z" fill="#d2693c"/><path d="M13 -6h24v20h-24z" fill="#fff9ec"/><path d="M11 -6l5 -9h19l4 9z" fill="#c65f35"/><path d="M-4 14v-10q4 -6 8 0v10z" fill="#2e7fb8"/><circle cx="0" cy="-15" r="4" fill="#5b4330"/><path d="M20 0h6v7h-6z" fill="#2e7fb8"/>${risco("M0 -38v-9M-3.4 -44h6.8", "#7d3419", 2)}</g>
+      ${copa(236, 184, 14, 20, ["#2c6b34", "#478f40", "#79ba52"], 5, 12, 9)}${copa(76, 176, 18, 18, ["#2c6b34", "#478f40", "#79ba52"], 15, 12, 9)}</g>
+      ${risco("M150 24V218M54 104H246", "#38917f", 8)}${risco("M153 24V218M54 107H246", "#1f5f53", 1.6)}${risco("M54 24H246V218H54Z", "#38917f", 6)}
+      <path d="M30 218h240v14h-240z" fill="#38917f"/><path d="M30 218h240v4h-240z" fill="#6fc0ac"/><path d="M36 232h228v5h-228z" fill="#c98a43"/>
+      ${risco("M4 10H300", "#7a4e2b", 6)}<circle cx="6" cy="10" r="6" fill="#5b371d"/>
+      ${forma("M12 10H104Q100 80 46 142Q34 156 34 170Q42 210 50 236H8Z", "#fffaf0")}${risco("M30 12Q34 90 28 146M48 12Q50 80 34 142M68 12Q66 74 40 140M88 12Q84 62 48 136M24 178Q28 210 26 234M34 178Q38 210 40 234", "#e3d3b8", 2.4)}${flores(15, 18, 24, 60, 74, 5.4, ["#e8455f", "#f48fb1", "#ff9b3d"], 45)}${flores(5, 16, 186, 24, 40, 5, ["#e8455f", "#f48fb1"], 12)}${forma("M12 148h34q5 9 0 17h-34z", "#e8455f")}${risco("M14 152h32", "#ff9aa9", 2.4)}
+      <g transform="translate(8 0)">${risco("M264 10V44M264 44L240 74M264 44L288 74", "#8a5a30", 2)}${[[2.6, 44, 30], [.5, 44, 34], [2.1, 40, 60], [1, 42, 62], [3.1, 42, 18], [0, 40, 22], [1.57, 30, 66], [3.7, 34, 10], [5.7, 34, 10], [4.4, 26, 0], [5, 26, 0]].map(([a, c, q], i) => palma(264, 80, a, c, q, ["#2f7d3b", "#46994a", "#6dbb5a"][i % 3], 9, 2.2)).join("")}${forma("M240 74h48l-7 22h-34z", "#c65f35")}<path d="M237 70h54v8h-54z" fill="#e08153"/>${[[2.5, 34, 44, "#6dbb5a"], [.7, 36, 46, "#6dbb5a"], [1.75, 24, 58, "#8fd06b"]].map(([a, c, q, cor]) => palma(264, 78, a, c, q, cor, 8, 2, 11)).join("")}</g>
+      <rect y="290" width="300" height="70" fill="url(#${p}mesa)"/>${risco("M0 310H300M0 334H300", "#7a4423", 1.6)}
+      ${forma("M46 288H262L300 340Q286 352 272 341Q258 354 243 342Q229 355 214 343Q200 356 185 344Q170 356 156 344Q141 356 127 344Q112 355 98 343Q83 355 69 342Q54 354 40 341Q26 352 10 340Z", "#fffaf0")}${forma(vezes(13, i => bola(26 + i * 21, 334, 2.4)), "#e9a9b4")}${risco("M40 322H270M50 306H262", "#efd9c8", 2)}
+      <ellipse cx="156" cy="322" rx="46" ry="9" fill="#0002"/>
+      ${risco("M150 236Q140 190 116 160M154 236Q152 180 150 140M158 236Q172 190 196 168M148 238Q124 210 98 206M162 238Q190 216 208 214", "#3f8a3d", 3.4)}${forma(folha(140, 208, -2.7, 34, 13) + folha(166, 206, -.5, 34, 13) + folha(150, 228, 2.9, 40, 14) + folha(162, 230, .1, 40, 14) + folha(148, 178, -2.3, 26, 10) + folha(156, 176, -.8, 26, 10), "#3f8a3d")}${forma(folha(146, 220, -2.9, 30, 9) + folha(166, 220, -.2, 30, 9), "#79ba52")}
+      ${girassolzinho(150, 142, 25)}${girassolzinho(110, 164, 21)}${girassolzinho(192, 170, 22)}
+      ${[[132, 194, 15, "#e8455f", "#b72a45"], [172, 200, 14, "#ff8a70", "#d9593f"], [98, 206, 12, "#f48fb1", "#d65f88"], [210, 212, 12, "#f48fb1", "#d65f88"]].map(([x, y, r, a, b]) => forma(vezes(6, i => bola(x + Math.cos(i * 1.047) * r * .58, y + Math.sin(i * 1.047) * r * .58, r * .5)), a) + `<circle cx="${x}" cy="${y}" r="${r * .55}" fill="${b}"/>` + risco(`M${x - 4} ${y}q4 -6 7 0q-2 5 -5 2`, "#ffffffaa", 1.8)).join("")}
+      ${flores(9, 118, 212, 74, 16, 6, ["#fff", "#c9a2f0"], 77)}
+      ${forma("M130 232h52q-4 14 8 32q10 34 -14 58h-40q-24 -24 -14 -58q12 -18 8 -32z", `url(#${p}vaso)`)}${forma("M138 240q-2 14 -10 30q-6 22 4 40q-14 -18 -8 -44q10 -14 8 -26z", "#8cc6ea")}<path d="M126 228h60v8h-60z" fill="#5aa7db"/>${risco("M123 266q33 10 67 0M124 300q32 10 64 0", "#fff7e6", 2.4)}${florzinha(156, 286, 11, "#fff7e6")}${florzinha(136, 285, 6, "#ffd35c", "#e8455f")}${florzinha(177, 285, 6, "#ffd35c", "#e8455f")}
+      <g transform="translate(78 218)">${forma("M-32 0Q-36 -26 -8 -28Q26 -30 30 0Z", "#f08a3c")}${risco("M-20 -24q3 8 0 14M-8 -28q3 9 0 15M6 -28q2 8 -1 14", "#c4601d", 3)}${forma(bola(-28, -8, 13), "#f59a4f")}${forma("M-41 -11l1 -16l11 7zM-27 -20l11 -8l1 17z", "#f59a4f")}${risco("M-35 -8q3 3 6 0M-26 -8q3 3 6 0", "#5b2d10", 1.8)}${forma("M-30 -4h4l-2 3z", "#d6455f")}${risco("M30 -2q12 6 4 14q-8 4 -16 -4", "#f08a3c", 7)}</g>
+      ${copo(50, 292)}${risco("M44 282q-5 -6 0 -11t0 -10M55 282q-5 -6 0 -11t0 -10", "#ffffffe0", 2.6, 'class="fumaca"')}
+      <g transform="translate(246 296)"><ellipse cx="0" cy="20" rx="42" ry="8" fill="#0002"/><ellipse cx="0" cy="16" rx="42" ry="9" fill="#fff"/><ellipse cx="0" cy="15" rx="34" ry="6.4" fill="#d3ebf5"/>${forma("M-28 -8V12Q0 22 28 12V-8Z", "#f0b440")}${forma("M-28 -8Q-26 -18 0 -19Q26 -18 28 -8Q14 0 0 0Q-16 0 -28 -8Z", "#c97a2b")}${forma("M0 0L28 -8V12Q14 17 4 17Z", "#ffd976")}${forma(bola(10, 6, 1.6) + bola(18, 2, 1.4) + bola(20, 9, 1.6) + bola(9, 12, 1.2), "#e0a238")}${risco("M-16 -11q8 -5 16 -4M4 -14q8 0 14 3", "#fff3d6", 2)}</g>
+      ${borboleta(206, 86, .85, "#b48be8", "#7d52c4")}`;
+  }
+
+  function trem(p) {
+    const araucaria = (x, y, s, seed) => { const a = acaso(seed); return `<g transform="translate(${x} ${y}) scale(${s})">${forma("M-5 0L-3 -112H3L6 0Z", "#6b4326")}${[[-112, 14], [-104, 26], [-90, 34], [-74, 36]].map(([h, w], k) => risco(`M0 ${h + 22}Q${-w * .8} ${h + 20} ${-w} ${h}M0 ${h + 22}Q${w * .8} ${h + 20} ${w} ${h}M0 ${h + 16}Q${-w * .3} ${h + 12} ${-w * .42} ${h - 6}M0 ${h + 16}Q${w * .3} ${h + 12} ${w * .42} ${h - 6}`, "#5a3a20", 2.6) + [-1, -.42, .42, 1].map(f => forma(vezes(9, () => folha(w * f, h - (Math.abs(f) < 1 ? 6 : 0), -3.3 + a() * 3.5, 11 + a() * 5, 4)), k % 2 ? "#3a7d47" : "#2a6440")).join("")).join("")}</g>`; };
+    const roda = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#2a2a30"/><circle cx="${x}" cy="${y}" r="${r * .68}" fill="none" stroke="#d8453b" stroke-width="2"/>${risco(vezes(4, i => `M${n1(x - Math.cos(i * .785) * r * .6)} ${n1(y - Math.sin(i * .785) * r * .6)}L${n1(x + Math.cos(i * .785) * r * .6)} ${n1(y + Math.sin(i * .785) * r * .6)}`), "#d8453b", 1.4)}<circle cx="${x}" cy="${y}" r="2" fill="#ffd35c"/>`;
+    const vagao = (x, cor, escura) => `<path d="M${x} 138h58v34h-58z" fill="${cor}"/><path d="M${x} 160h58v3h-58z" fill="#ffe9a8"/><path d="M${x} 163h58v9h-58z" fill="${escura}"/><path d="M${x - 3} 131q32 -8 64 0v8h-64z" fill="#4a3a35"/>${risco(`M${x} 132q29 -6 58 0`, "#8a746a", 2)}${[5, 23, 41].map((d, i) => `<path d="M${x + d} 143h12v13h-12z" fill="#fff1bd"/><circle cx="${x + d + 6}" cy="150" r="3.4" fill="${["#c98757", "#8a5a3a", "#e0a878"][i]}"/><path d="M${x + d + 2.6} 150q3.4 -8 6.8 0q-3.4 -3 -6.8 0z" fill="${["#33241a", "#1d1512", "#8a5a2a"][i]}"/><path d="M${x + d + 1} 156q5 -5 10 0z" fill="${["#2f86b8", "#e8455f", "#3f9a4b"][i]}"/>`).join("")}${roda(x + 13, 177, 7)}${roda(x + 45, 177, 7)}`;
+    return `<defs>${degrade(p + "ceu", "#6fbbe8", "#cfe9f0", "#ffe8c4")}${degrade(p + "m1", "#7f9fc6", "#b5cfd8")}${degrade(p + "m2", "#4f8a86", "#7fb58a")}${degrade(p + "rio", "#8fd7e6", "#2f93b5")}${degrade(p + "pedra", "#d8c4a4", "#a88c68")}${clarao(p + "luz", "#fff3bd")}</defs>
+      <rect width="300" height="200" fill="url(#${p}ceu)"/>${sol(p, 122, 34, 16)}${nuvem(74, 18, .42)}
+      ${forma("M0 116L40 72L66 92L104 58L150 104L196 44L232 74L262 34L300 78V220H0Z", `url(#${p}m1)`)}${forma("M196 44L232 74L222 84L206 72L192 96L176 100L186 62ZM262 34L300 78V96L280 74L268 80L256 62L246 58ZM104 58L128 82L112 78L100 88L88 74Z", "#c2d3e4", 'opacity=".75"')}
+      ${passaros([[190, 24, .8]])}
+      ${risco("M236 25L229 39M240 25L247 37M229 39H247", "#33404a", 1.6)}${risco("M228 37L246 33", "#2f5f9a", 5)}<circle cx="250" cy="32" r="3.4" fill="#c93a32"/>${forma("M240 8L204 27Q222 21 238 27Q256 20 276 25Z", "#e8455f")}${forma("M240 8L222 22Q230 22 238 27Q248 21 258 22Z", "#ffd35c")}${risco("M240 8L238 27", "#7d3419", 1.6)}
+      ${forma("M0 142Q50 100 108 130T214 116T300 122V240H0Z", `url(#${p}m2)`)}${(a => forma(vezes(46, () => { const x = a() * 300, y = 128 + a() * 34; return `M${n1(x)} ${n1(y + 9)}l5 -15l5 15z`; }), "#3a7468"))(acaso(3))}
+      ${araucaria(42, 156, .98, 4)}
+      ${forma("M0 176H300V300H0Z", "#4d8f55")}${copa(150, 212, 150, 26, ["#2f6f45", "#3f8550", "#5ba35b"], 6, 60, 13)}
+      ${forma("M140 188h26q6 40 2 90h-32q-4 -46 4 -90z", "#dff5f8")}${risco("M146 190q-3 40 -2 84M153 190q3 40 0 84M161 190q3 40 2 84", "#8fd0e2", 2.4)}
+      ${forma("M0 270Q80 256 150 268T300 262V360H0Z", `url(#${p}rio)`)}${forma(bola(136, 276, 9) + bola(150, 279, 11) + bola(166, 276, 9) + bola(124, 281, 6) + bola(178, 281, 6), "#fff", 'opacity=".9"')}${risco("M108 296q16 -5 30 0t30 0M150 312q18 -5 34 0t30 0M96 326q14 -4 26 0t26 0M170 340q20 -5 36 0", "#d9f5f7", 3)}
+      ${forma("M0 186H300V206H0Z", `url(#${p}pedra)`)}<path d="M20 200H300V290H262V244Q262 212 236 212T210 244V290H188V244Q188 212 150 212T112 244V290H92V244Q92 212 66 212T40 244V290H0V200Z" fill="url(#${p}pedra)"/>${risco("M40 290V244Q40 212 66 212T92 244V290M112 290V244Q112 212 150 212T188 244V290M210 290V244Q210 212 236 212T262 244V290", "#7d6446", 3)}${risco("M0 206H300M4 222h22M10 236h26M2 250h20M14 264h22M96 238h12M94 256h14M96 272h12M192 238h14M192 256h14M192 272h14M266 226h30M268 244h24M272 260h28M102 206v12M200 206v12M286 226v18M280 206v20", "#947956", 1.6)}
+      ${forma("M0 180H300V188H0Z", "#6b4326")}${risco(vezes(22, i => `M${4 + i * 14} 184v6`), "#3f2715", 4)}${risco("M0 183H300", "#b9c2c9", 2.6)}
+      ${fumaca([[250, 112, 7, .95], [236, 98, 11, .92], [212, 92, 14, .88], [182, 84, 16, .8], [150, 82, 15, .66], [120, 88, 11, .5]])}
+      ${vagao(14, "#2f8f6b", "#1f6b4f")}${vagao(82, "#e0a02c", "#b87a18")}${risco("M72 170h10M140 170h10", "#2a2a30", 4)}
+      <path d="M150 150h30v22h-30z" fill="#a5352c"/>${forma(bola(157, 149, 5) + bola(166, 147, 6) + bola(174, 149, 5), "#2a2a30")}${roda(159, 177, 7)}${roda(173, 177, 7)}
+      <path d="M186 130h28v42h-28z" fill="#c93a32"/><path d="M191 137h18v14h-18z" fill="#fff1bd"/><circle cx="200" cy="146" r="4" fill="#c98757"/><path d="M193 151q7 -6 14 0z" fill="#2f5f9a"/><path d="M195 142q5 -5 10 0z" fill="#24324a"/><path d="M182 124h36v7h-36z" fill="#2a2a30"/>
+      <path d="M214 144h54q6 0 6 6v18h-60z" fill="#33363f"/><path d="M214 146h56v4h-56z" fill="#6d7482"/>${risco("M228 144v24M246 144v24", "#ffd35c", 2.4)}<path d="M249 124h12l-2 20h-8z" fill="#2a2a30"/><path d="M246 119h18v6h-18z" fill="#c93a32"/><path d="M230 137q6 -8 12 0v7h-12z" fill="#ffbf1f"/><circle cx="273" cy="154" r="5" fill="#ffe07a"/><circle cx="273" cy="154" r="2.6" fill="#fff"/><path d="M270 168h12l10 14h-22z" fill="#c93a32"/>${roda(200, 175, 10)}${roda(224, 175, 10)}${roda(247, 178, 7)}${roda(263, 178, 7)}${risco("M200 177H224", "#c9ced6", 3)}
+      ${forma("M0 176Q24 190 26 230Q30 262 58 284Q80 300 74 324Q90 340 92 360H0Z", "#3f8048")}${copa(18, 262, 24, 48, ["#28623b", "#3f8a4a", "#69ad55"], 17, 18, 12)}
+      ${[[22, 304, 15, "#7f9df0", "#aebfff"], [54, 322, 16, "#b48be8", "#d8c0fa"], [20, 340, 17, "#f48fb1", "#ffc3d5"], [66, 350, 13, "#7f9df0", "#aebfff"], [48, 294, 10, "#b48be8", "#d8c0fa"]].map(([x, y, r, a, b], k) => forma(vezes(6, i => folha(x, y, i * 1.05 + .3, r * 1.6, r * .6)), "#2c6b3a") + forma(vezes(16, i => { const s = i * 2.4, d = Math.sqrt(i / 16) * r * .86; return bola(x + Math.cos(s) * d, y + Math.sin(s) * d, r * .27); }), a) + forma(vezes(11, i => { const s = i * 2.4 + 1, d = Math.sqrt(i / 11) * r * .7; return bola(x + Math.cos(s) * d - 1, y + Math.sin(s) * d - 2, r * .17); }), b)).join("")}
+      ${forma("M112 338q4 -18 24 -17q18 0 21 15q-20 12 -45 2z", "#8d8f90")}${forma("M117 332q5 -9 18 -9q9 0 13 5q-14 2 -31 4z", "#bfc3c2")}${forma("M166 356q3 -14 18 -14q17 0 18 14z", "#77797b")}${forma("M171 350q4 -6 13 -6q8 0 11 4z", "#aeb2b1")}
+      ${forma("M300 270Q262 276 246 304Q228 322 226 360H300Z", "#3f8048")}${[[3.9, 66, "#2f7d3b"], [4.4, 72, "#46994a"], [4.95, 66, "#6dbb5a"], [3.4, 52, "#46994a"], [5.5, 44, "#2f7d3b"]].map(([a, c, cor]) => { const x = 280, y = 352, f = folha(x, y, a, c, 17); return forma(f, cor) + risco(`M${x} ${y}L${n1(x + Math.cos(a) * c * .92)} ${n1(y + Math.sin(a) * c * .92)}`, "#bfe39a", 1.8); }).join("")}${flores(8, 230, 326, 62, 28, 6.4, ["#ff9b3d", "#ffd35c", "#e8455f"], 24, "#7d3419")}
+      ${borboleta(222, 306, .95, "#ffbf1f", "#ef7f1a")}`;
+  }
+
+  function praca(p) {
+    const bandeirinhas = (x1, y1, x2, y2, cai, n) => { const pt = t => [(1 - t) * x1 + t * x2, (1 - t) * y1 + t * y2 + cai * 4 * t * (1 - t)]; return risco(`M${x1} ${y1}Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + cai * 2} ${x2} ${y2}`, "#6b4326", 1.4) + vezes(n, i => { const [x, y] = pt((i + .5) / n); return forma(`M${n1(x - 5)} ${n1(y)}h10v13l-5 -5l-5 5z`, ["#e8455f", "#ffbf1f", "#2f86b8", "#3f9a4b", "#b46be0"][i % 5]); }); };
+    const pombo = (x, y, v, cor = "#7f8a9c") => `<g transform="translate(${x} ${y}) scale(${v} 1)"><ellipse cx="0" cy="11" rx="12" ry="2.4" fill="#0002"/>${risco("M-1 6v5M3 6v5", "#d9593f", 1.5)}${forma("M-19 1Q-6 -8 5 -7Q6 -15 11 -14Q16 -13 14 -6Q12 7 0 7Q-9 7 -19 1Z", cor)}${forma("M-12 1Q-3 -6 5 -2Q0 5 -12 1Z", "#4d5768")}${forma("M7 -7q4 3 8 0l-1 4q-4 2 -7 0z", "#4fa08a")}${forma("M15 -12l4 1.6l-4 1.4z", "#f0c060")}<circle cx="12" cy="-11" r="1" fill="#222"/></g>`;
+    return `<defs>${degrade(p + "ceu", "#5fb6ea", "#c4e6f3", "#fff0d2")}${degrade(p + "grama", "#8cc455", "#5c9a3a")}${degrade(p + "piso", "#f4e6cc", "#dcc39c")}${degrade(p + "cup", "#e0633d", "#a83a24")}${clarao(p + "luz", "#fff3bd")}</defs>
+      <rect width="300" height="230" fill="url(#${p}ceu)"/>${nuvem(166, 30, .7)}${passaros([[190, 62, .8], [176, 70, .6]])}
+      ${forma("M0 168Q60 140 120 158T220 150T300 140V230H0Z", "#8dbb94")}
+      ${[[-6, "#f9cdd3", "#2e7fb8"], [26, "#fff1bd", "#3f9a4b"], [80, "#d3ebf5", "#c93a32"]].map(([x, c, port]) => `<path d="M${x} 176h32v36h-32z" fill="${c}"/><path d="M${x - 2} 177l5 -10h26l5 10z" fill="#c65f35"/><path d="M${x + 5} 186h8v22h-8zM${x + 19} 186h8v11h-8z" fill="${port}"/>`).join("")}
+      <path d="M236 64h44v150h-44z" fill="#fff6e2"/><path d="M270 64h10v150h-10z" fill="#e6d2ac"/>${forma("M232 64L258 22L284 64Z", "#d2693c")}${forma("M258 22L284 64H268Z", "#a94a27")}${risco("M258 22V6M252 12h12", "#7d3419", 2.6)}<path d="M232 62h52v6h-52zM234 104h48v5h-48z" fill="#e0a02c"/><path d="M249 78q9 -12 18 0v22h-18z" fill="#5b4330"/>${forma("M252 92q0 -10 6 -10t6 10l2 4h-16z", "#e0a02c")}<circle cx="258" cy="126" r="11" fill="#fff"/><circle cx="258" cy="126" r="11" fill="none" stroke="#7a4e2b" stroke-width="2.6"/>${risco("M258 126v-7M258 126l5 3", "#33241a", 2)}
+      <path d="M280 124h20v90h-20z" fill="#fff6e2"/><path d="M276 116h24v9h-24z" fill="#c65f35"/><path d="M286 142h10v18h-10z" fill="#2e7fb8"/><path d="M251 146h14v24h-14z" fill="#2e7fb8"/>
+      ${copa(228, 200, 22, 18, ["#2c6b34", "#478f40", "#79ba52"], 8, 14, 11)}${copa(296, 200, 16, 20, ["#2c6b34", "#478f40", "#79ba52"], 9, 14, 11)}
+      ${forma("M0 208Q150 194 300 208V360H0Z", `url(#${p}grama)`)}${forma("M0 330Q60 276 150 270Q240 274 300 312V360H0Z", `url(#${p}piso)`)}
+      ${vezes(5, j => risco(`M${-10 - j * 4} ${322 + j * 14}` + vezes(9, () => `q9 -12 18 0t18 0`), "#4a4540", 4.6, 'opacity=".78"'))}
+      ${forma("M0 330Q60 276 150 270Q240 274 300 312V300Q240 262 150 260Q60 266 0 316Z", "#fff6e2")}
+      ${forma("M30 250Q40 180 34 110L58 106Q60 180 74 250Q52 244 30 250Z", "#7a5232")}${forma("M50 108L58 106Q60 180 74 250L62 247Q54 180 50 108Z", "#573619")}${risco("M44 150Q24 120 10 104M50 134Q76 112 100 92M46 124Q46 90 60 60", "#7a5232", 8)}
+      ${copa(58, 60, 68, 48, ["#c98a0a", "#eeb010", "#ffcf2e", "#ffe777"], 14, 46, 15)}${copa(112, 104, 24, 14, ["#c98a0a", "#eeb010", "#ffcf2e", "#ffe777"], 33, 12, 10)}${copa(10, 104, 18, 18, ["#c98a0a", "#eeb010", "#ffcf2e"], 35, 12, 10)}${risco("M30 72q10 14 14 34M78 70q-10 10 -18 24M104 66q-12 4 -18 12", "#7a5232", 3)}
+      ${(a => forma(vezes(80, () => { const x = a() * 130, y = 250 + a() * 90; return folha(x, y, a() * 6, 5, 3); }), "#ffc51f"))(acaso(41))}
+      ${forma("M118 262H222L230 278H110Z", "#b9a583")}<path d="M114 236h112v28h-112z" fill="#f3dcc0"/><path d="M114 236h112v5h-112z" fill="#fff6e2"/>${vezes(7, i => `<path d="M${121 + i * 15} 246h8v18h-8z" fill="#e0a878"/>`)}<path d="M156 240h28v30h-28z" fill="#c9ad7d"/>${risco("M156 248h28M156 256h28M156 264h28", "#8f744c", 2)}
+      ${risco(vezes(17, i => i > 6 && i < 10 ? "" : `M${120 + i * 6.2} 218v18`), "#fff", 2.4)}${risco("M116 218H156M184 218H224", "#2f8f6b", 4)}${risco("M120 236V172M144 236V166M196 236V166M220 236V172", "#fff", 6)}${risco("M123 236V172M147 236V166M199 236V166M223 236V172", "#c9bda6", 1.6)}
+      <g transform="translate(170 214)">${forma("M-7 22V2Q-7 -8 0 -8Q8 -8 8 2V22Z", "#2f5f9a")}<circle cx="0" cy="-14" r="6.4" fill="#a56a42"/>${forma("M-9 -17q9 -10 18 0z", "#f3e2c3")}${forma("M2 -2q14 -8 14 5q0 12 -12 9q-8 -5 -2 -14z", "#d9822b")}${risco("M10 -2L24 -14", "#6b3d17", 3)}<circle cx="8" cy="4" r="2.4" fill="#4a2a18"/>${risco("M-5 0Q0 10 8 6", "#a56a42", 3.4)}</g>
+      ${forma("M104 174Q128 132 160 122H180Q212 132 236 174Q170 160 104 174Z", `url(#${p}cup)`)}${risco("M170 122V166M160 122Q136 140 128 168M180 122Q204 140 212 168", "#ffb38a", 2.4)}${forma("M100 172Q170 156 240 172V180Q170 164 100 180Z", "#2f8f6b")}${forma(vezes(12, i => bola(110 + i * 10.9, 179 - Math.sin((i + .5) / 12 * 3.14) * 7, 3.4)), "#fff6e2")}<path d="M162 112h16v11h-16z" fill="#fff6e2"/>${forma("M158 113Q170 94 182 113Z", "#2f8f6b")}${risco("M170 100V90", "#e0a02c", 3)}
+      ${bandeirinhas(112, 74, 236, 84, 14, 9)}
+      ${flores(16, 84, 262, 30, 12, 5, ["#e8455f", "#fff", "#f48fb1"], 51)}
+      <g transform="translate(46 296)"><ellipse cx="0" cy="24" rx="44" ry="6" fill="#0003"/>${risco("M-30 -18V24M30 -18V24M-34 4v20M34 4v20", "#33404a", 5)}<path d="M-38 -20h76v8h-76zM-38 -8h76v7h-76z" fill="#b8683a"/><path d="M-42 4h84v8h-84z" fill="#cf7f4b"/>${risco("M-36 -17h70M-40 6h78", "#eba878", 2)}${forma(folha(-20, 3, -.4, 8, 5) + folha(6, 3, -.9, 8, 5) + folha(18, 4, -2.4, 8, 5), "#ffd23e")}</g>
+      <g transform="translate(246 292)"><ellipse cx="2" cy="46" rx="44" ry="6" fill="#0003"/>${risco("M-26 -30V14M30 -30V14", "#e0a02c", 3.4)}${forma("M-40 -30Q-30 -54 2 -56Q34 -54 44 -30Q34 -24 23 -30Q12 -24 2 -30Q-8 -24 -19 -30Q-30 -24 -40 -30Z", "#e8455f")}${forma("M-19 -30Q-16 -50 2 -56Q20 -50 23 -30Q12 -24 2 -30Q-8 -24 -19 -30Z", "#fff6e2")}${forma("M-8 -29Q-4 -50 2 -56Q8 -50 12 -29Q6 -26 2 -30Q-3 -26 -8 -29Z", "#e8455f")}
+        <path d="M-24 -22h52v26h-52z" fill="#d9f0f7"/>${forma(vezes(20, i => bola(-18 + (i % 7) * 7, -1 - Math.floor(i / 7) * 5, 4.2)), "#fff8dc")}${forma(vezes(12, i => bola(-15 + (i % 6) * 8, 0 - Math.floor(i / 6) * 6, 1.8)), "#ffd976")}<path d="M-32 4h68v26h-68z" fill="#c93a32"/><path d="M-32 4h68v5h-68z" fill="#ffbf1f"/>${florzinha(2, 20, 7, "#ffe9a8", "#e8455f")}${risco("M36 10h14", "#33404a", 4)}<circle cx="-18" cy="34" r="12" fill="none" stroke="#33404a" stroke-width="3"/><circle cx="22" cy="34" r="12" fill="none" stroke="#33404a" stroke-width="3"/>${risco("M-18 22v24M-30 34h24M22 22v24M10 34h24", "#33404a", 1.6)}</g>
+      ${pombo(122, 306, 1)}${pombo(160, 322, -1, "#9aa3b2")}${pombo(134, 340, 1, "#f1ede4")}
+      ${borboleta(92, 226, .85, "#ff9b3d", "#e0632a")}`;
+  }
+
+  function arraial(p) {
+    const bandeirinhas = (x1, y1, x2, y2, cai, n, k) => risco(`M${x1} ${y1}Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + cai * 2} ${x2} ${y2}`, "#f3e2c3", 1.4) + vezes(n, i => { const t = (i + .5) / n, x = (1 - t) * x1 + t * x2, y = (1 - t) * y1 + t * y2 + cai * 4 * t * (1 - t); return forma(`M${n1(x - 6)} ${n1(y)}h12v15l-6 -6l-6 6z`, ["#e8455f", "#ffbf1f", "#4fb3e0", "#5fc06a", "#c98bf0", "#ff9b3d"][(i + k) % 6]); });
+    const milho = (x, y, a) => `<g transform="translate(${x} ${y}) rotate(${a})"><ellipse cx="0" cy="0" rx="5.4" ry="13" fill="#ffcf2e"/>${risco("M-3 -8v15M0 -11v20M3 -8v15", "#e0a010", 1.2, 'stroke-dasharray="1.6 2.4"')}${forma("M0 16Q-13 8 -8 -6Q-4 4 0 6Q4 4 8 -6Q13 8 0 16Z", "#6dbb5a")}</g>`;
+    return `<defs>${degrade(p + "ceu", "#1c2560", "#43408c", "#b0608f", "#f5a26b")}${degrade(p + "chao", "#a8683c", "#6e3f26")}${clarao(p + "luz", "#fff3c4")}${clarao(p + "fogo", "#ffb347")}</defs>
+      <rect width="300" height="200" fill="url(#${p}ceu)"/>${(a => forma(vezes(34, () => bola(a() * 300, a() * 120, .7 + a() * 1)), "#fff6d6"))(acaso(17))}${forma([[108, 18], [196, 22], [22, 84]].map(([x, y]) => `M${x} ${y - 6}q1 5 6 6q-5 1 -6 6q-1 -5 -6 -6q5 -1 6 -6z`).join(""), "#fff")}
+      <circle cx="52" cy="38" r="52" fill="url(#${p}luz)" opacity=".6"/><circle cx="52" cy="38" r="23" fill="#fff0b8"/>${forma(bola(44, 32, 5) + bola(58, 44, 6.4) + bola(60, 28, 3) + bola(43, 47, 2.6), "#f0d68a")}
+      ${forma("M0 150Q50 112 112 142T230 128T300 136V230H0Z", "#4b3a78")}${forma("M0 172Q70 142 150 166T300 160V230H0Z", "#35305f")}
+      ${nuvem(150, 36, .62, "#5a4f9c", "#7d6fc0")}${forma("M262 112Q268 70 262 44L269 44Q276 74 273 112Z", "#6b4a3a")}${[[3.5, 46, 20, 0], [-.2, 42, 22, 0], [2.7, 34, 28, 0], [.6, 34, 22, 0], [4.2, 38, 8, 1], [5.4, 38, 8, 1], [3.2, 42, 18, 1], [6.1, 42, 18, 1]].map(([a, c, q, k]) => palma(265, 44, a, c, q, ["#2f7a62", "#4fa67a"][k], 11, 2.4)).join("")}
+      <path d="M8 146h54v50h-54z" fill="#e8a25c"/><path d="M8 146h54v7h-54z" fill="#a5582f"/>${telhado(p + "tel", "M12 118H58L72 148H-2Z", -6, 120, 84, 32, "#b5532f", "#83351b", "#e08153")}<path d="M16 162h14v14h-14z" fill="#ffe98a"/>${risco("M23 162v14M16 169h14", "#83351b", 1.6)}<path d="M40 160h14v36h-14z" fill="#2f5f9a"/>
+      ${vezes(4, i => `<path d="M${100 + i * 19} ${150 + (i % 2) * 5}h13v16h-13z" fill="#5b4a8a"/><path d="M${98 + i * 19} ${150 + (i % 2) * 5}l8.5 -8l8.5 8z" fill="#7a4a7f"/><path d="M${104 + i * 19} ${155 + (i % 2) * 5}h5v5h-5z" fill="#ffe07a"/>`)}
+      ${forma("M0 192Q150 178 300 192V360H0Z", `url(#${p}chao)`)}<ellipse cx="66" cy="318" rx="120" ry="66" fill="url(#${p}fogo)" opacity=".75"/>
+      ${risco("M88 190V44", "#7a4e2b", 5)}${risco("M90 190V46", "#4d2e18", 1.6)}<circle cx="88" cy="42" r="5" fill="#ffbf1f"/>
+      ${bandeirinhas(-10, 84, 88, 48, 10, 6, 2)}${bandeirinhas(88, 48, 306, 26, 24, 12, 0)}${bandeirinhas(88, 62, 200, 104, 10, 7, 3)}
+      ${risco("M192 262V112M292 262V112", "#7a4e2b", 6)}<path d="M196 130h92v80h-92z" fill="#5a2f45"/><path d="M202 146h80v5h-80z" fill="#a5582f"/>${[[212, "#e8455f"], [226, "#f2882b"], [240, "#5fc06a"], [254, "#ffbf1f"], [268, "#c98bf0"]].map(([x, c]) => `<path d="M${x - 4} 134h9v12h-9z" fill="${c}"/><path d="M${x - 5} 131h11v4h-11z" fill="#fff6e2"/>`).join("")}
+      <g transform="translate(246 184)">${forma("M-19 28Q-20 0 0 0Q20 0 19 28Z", "#fff6e2")}${forma("M-10 28V6h20v22z", "#3f9a4b")}<circle cx="0" cy="-9" r="10" fill="#8a5a3a"/>${forma("M-11 -8Q-12 -21 0 -21T11 -8Q4 -14 -11 -8Z", "#d9d4cc")}<circle cx="0" cy="-22" r="4.6" fill="#d9d4cc"/>${risco("M-4 -8v.1M4 -8v.1", "#33241a", 2.4)}${risco("M-4 -4q4 4 8 0", "#33241a", 1.5)}</g>
+      ${vezes(8, i => forma(`M${182 + i * 15} 124L${190 + i * 13} 96h13L${197 + i * 15} 124q-7.5 11 -15 0z`, i % 2 ? "#fff6e2" : "#e8455f"))}${risco("M190 97H294", "#7d1f33", 3)}
+      <path d="M186 210h114v8h-114z" fill="#e0a878"/><path d="M190 218h106v46h-106z" fill="#a5582f"/>${risco("M190 234h106M190 249h106", "#7a3b1e", 2)}<path d="M214 226h58v28h-58z" fill="#fff6e2"/><path d="M214 226h58v28h-58z" fill="none" stroke="#e8455f" stroke-width="2.6"/>${milho(243, 240, 90)}
+      ${forma("M194 210q1 -13 16 -13t16 13z", "#f0b440")}${forma("M194 204q3 -9 16 -9t16 9q-7 -4 -11 0q-5 4 -10 0q-6 -4 -11 0z", "#8a4a22")}${[270, 281, 291].map(x => risco(`M${x} 210v-10`, "#f3e2c3", 2) + `<circle cx="${x}" cy="197" r="5.4" fill="#d9263f"/><circle cx="${x - 1.6}" cy="195" r="1.6" fill="#ff9aa9"/>`).join("")}
+      <g transform="translate(36 232)"><ellipse cx="4" cy="34" rx="28" ry="5" fill="#0004"/><path d="M-16 8h30v6h-30z" fill="#7a4e2b"/>${risco("M-12 14V34M10 14V34", "#5b371d", 4)}${risco("M-4 6L14 10V32M4 6L24 9V32", "#2f5f9a", 8)}${risco("M14 33h6M24 33h6", "#33241a", 5)}${forma("M-13 9V-14Q-12 -24 0 -24T13 -14V9Z", "#e8455f")}${risco("M-6 -23V8M4 -24V8M-13 -12H13M-13 -1H13", "#ffffff88", 1.6)}<circle cx="2" cy="-32" r="9.4" fill="#c98757"/>${forma("M-15 -36Q2 -44 19 -36Q2 -31 -15 -36Z", "#d9a441")}${forma("M-7 -37Q-6 -49 2 -48T11 -37Q2 -34 -7 -37Z", "#f3cf7a")}${risco("M-6 -38.5q8 3 16 0", "#e8455f", 2)}${risco("M0 -31v.1M7 -31v.1", "#33241a", 2.2)}${risco("M0 -27q4 3 7 0", "#33241a", 1.5)}
+        <path d="M-8 -16h9v22h-9z" fill="#2f8f6b"/><path d="M22 -18h9v24h-9z" fill="#2f8f6b"/><path d="M1 -15L5 -18L9 -15L13 -18L17 -15L22 -18V6L17 3L13 6L9 3L5 6L1 3Z" fill="#fff6e2"/>${risco("M5 -18V6M9 -15V3M13 -18V6M17 -15V3", "#c93a32", 1.6)}${risco("M24 -13h5M24 -8h5M24 -3h5M24 2h5", "#fff", 2.4)}${risco("M-10 -14Q-16 0 -5 0", "#c98757", 5)}${risco("M13 -16Q34 -22 31 -6", "#e8455f", 5)}</g>
+      <g transform="translate(116 226)"><ellipse cx="18" cy="39" rx="40" ry="5" fill="#0004"/>${risco("M-4 12L-6 35M6 12L9 35", "#3b4a7a", 8)}${risco("M-7 37h-6M9 37h7", "#33241a", 5)}${forma("M-12 14V-12Q-10 -21 1 -21T13 -12V14Z", "#ffbf1f")}${risco("M-5 -20V13M5 -21V13M-12 -8H13M-12 3H13", "#c9630f", 1.6)}<circle cx="1" cy="-30" r="9.4" fill="#8a5a3a"/>${forma("M-16 -34Q1 -42 18 -34Q1 -29 -16 -34Z", "#c98a35")}${forma("M-8 -35Q-7 -47 1 -46T10 -35Q1 -32 -8 -35Z", "#e8b95c")}${risco("M5 -29v.1", "#33241a", 2.2)}${risco("M3 -25q3 3 6 0", "#33241a", 1.5)}
+        ${risco("M34 14V35M44 14V35", "#c98757", 5)}${risco("M33 37h-4M45 37h5", "#c93a32", 5)}${forma("M31 -14H47L62 20Q39 30 16 20Z", "#e85a9a")}${forma("M22 8Q39 17 57 8L62 20Q39 30 16 20Z", "#ffd3e6")}${florzinha(32, 0, 5, "#fff6e2")}${florzinha(44, -2, 5, "#ffd35c", "#e8455f")}${florzinha(38, 9, 5, "#fff6e2")}${forma("M30 -20h18v12h-18z", "#e85a9a")}<circle cx="39" cy="-28" r="9" fill="#e0a878"/>${forma("M30 -27Q28 -40 40 -39T49 -25Q51 -14 46 -12Q46 -28 38 -33Q34 -30 30 -27Z", "#4a2a18")}${florzinha(46, -37, 6, "#ff5a6e")}${risco("M34 -27v.1", "#33241a", 2.2)}${risco("M32 -23q3 3 6 0", "#33241a", 1.5)}${risco("M11 -14Q22 -20 32 -14", "#ffbf1f", 5.5)}${risco("M33 -13Q22 -4 12 -5", "#e0a878", 4.4)}</g>
+      <g transform="translate(62 328)"><ellipse cx="0" cy="12" rx="50" ry="9" fill="#3d2014"/><g class="chama">${forma("M-32 6Q-44 -26 -22 -46Q-20 -30 -10 -28Q-14 -58 8 -76Q6 -52 20 -42Q24 -52 22 -60Q44 -34 32 6Z", "#f2541b")}${forma("M-22 6Q-30 -16 -16 -30Q-12 -18 -5 -16Q-6 -40 6 -52Q6 -34 17 -26Q28 -12 22 6Z", "#ff9a1f")}${forma("M-12 6Q-16 -10 -5 -18Q-2 -10 3 -10Q2 -22 6 -28Q18 -8 12 6Z", "#ffe066")}</g>${risco("M-42 14L30 -2M42 14L-30 -2", "#6b3d1c", 12)}${risco("M-40 11L28 -4M40 11L-28 -4", "#99602f", 3)}<circle cx="-42" cy="14" r="6" fill="#d9a066"/><circle cx="42" cy="14" r="6" fill="#d9a066"/><circle cx="-42" cy="14" r="2.6" fill="#99602f"/><circle cx="42" cy="14" r="2.6" fill="#99602f"/></g>${forma(bola(30, 262, 1.8) + bola(88, 254, 2) + bola(104, 276, 1.6) + bola(22, 284, 1.6), "#ffd35c")}
+      <g transform="translate(160 314)"><ellipse cx="2" cy="30" rx="30" ry="5" fill="#0004"/>${risco("M-20 14Q-36 8 -30 -8", "#c9833a", 6)}${forma("M-22 28Q-28 2 -4 -6Q12 -12 18 2L17 28H8V14Q0 18 -4 28Z", "#d9964a")}${risco("M12 6V27M3 12V27", "#d9964a", 8)}${risco("M12 28h5M3 28h5", "#f3d3a0", 5)}${forma("M4 -18Q6 -30 18 -29Q28 -28 28 -18L36 -13Q36 -6 27 -6Q10 -2 4 -18Z", "#d9964a")}${forma("M26 -14L36 -13Q36 -6 27 -6Q21 -8 26 -14Z", "#f3d3a0")}${forma("M8 -28Q-2 -26 1 -10Q10 -14 12 -27Z", "#a5652a")}<circle cx="35" cy="-12.5" r="2.6" fill="#33241a"/><circle cx="22" cy="-19" r="1.9" fill="#33241a"/>${forma("M4 -7Q14 2 24 -5L16 8Z", "#e8455f")}</g>
+      <g transform="translate(248 322)"><ellipse cx="0" cy="24" rx="44" ry="6" fill="#0004"/>${milho(-22, -14, -28)}${milho(-8, -20, -8)}${milho(8, -20, 10)}${milho(22, -14, 28)}${milho(0, -10, 0)}${forma("M-36 -6H36L28 24H-28Z", "#d9a441")}${risco("M-34 2H34M-32 10H32M-30 18H30", "#a5702a", 2)}${risco("M-24 -5l4 28M-10 -5l2 28M10 -5l-2 28M24 -5l-4 28", "#a5702a", 1.6)}<path d="M-39 -9h78v6h-78z" fill="#f0c766"/></g>
+      ${flores(5, 206, 346, 20, 8, 5, ["#ffbf1f", "#fff"], 61)}${risco("M120 350h12M196 296h10M130 292h9M212 280h12", "#5b331d", 3)}`;
+  }
+
+  const CENAS = [
+    { nome: "o sítio", frase: "O sítio ficou completo.", desenho: sitio },
+    { nome: "a praia", frase: "A praia ficou completa.", desenho: praia },
+    { nome: "a janela florida", frase: "A janela florida ficou completa.", desenho: janela },
+    { nome: "o trem na serra", frase: "O trem na serra ficou completo.", desenho: trem },
+    { nome: "a praça do coreto", frase: "A praça do coreto ficou completa.", desenho: praca },
+    { nome: "a festa junina", frase: "A festa junina ficou completa.", desenho: arraial },
+  ];
+
+  // As cenas ficam guardadas uma vez só na página; tabuleiro, peças e figura pequena as reaproveitam com <use>.
+  const guardado = Juntos.cria(`<svg class="guardado" aria-hidden="true"><defs>${CENAS.map((c, i) => `<g id="cena-${i}">${c.desenho(`c${i}-`)}</g>`).join("")}</defs><defs class="cortes"></defs></svg>`);
+  document.body.append(guardado);
+  const usa = i => `<use href="#cena-${i}"/>`;
+  const inteira = i => `<svg viewBox="0 0 300 360" aria-hidden="true">${usa(i)}</svg>`;
+
+  // ---------- corte das peças ----------
+  // Cada divisa entre duas peças ganha uma lingueta para um lado ou para o outro; as duas vizinhas usam a mesma divisa.
+  function corta(colunas, linhas, lingueta) {
+    const L = 300 / colunas, A = 360 / linhas, raio = lingueta * .57, meio = lingueta * .37;
+    const lado = () => Math.random() < .5 ? 1 : -1;
+    const deitadas = Array.from({ length: linhas + 1 }, (_, l) => Array.from({ length: colunas }, () => l % linhas ? lado() : 0));
+    const empe = Array.from({ length: linhas }, () => Array.from({ length: colunas + 1 }, (_, c) => c % colunas ? lado() : 0));
+    const reta = (x1, y1, x2, y2, s) => { // s = 1: lingueta para fora; -1: entrada; 0: borda do quadro
+      const c = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / c * meio, uy = (y2 - y1) / c * meio, mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      return (s ? `L${n1(mx - ux)} ${n1(my - uy)}A${n1(raio)} ${n1(raio)} 0 1 ${s > 0 ? 1 : 0} ${n1(mx + ux)} ${n1(my + uy)}` : "") + `L${x2} ${y2}`;
+    };
+    return Array.from({ length: colunas * linhas }, (_, i) => {
+      const c = i % colunas, l = Math.floor(i / colunas), x = c * L, y = l * A, m = lingueta + 1;
+      return { i, c, l, caixa: [x - m, y - m, L + 2 * m, A + 2 * m],
+        contorno: `M${x} ${y}` + reta(x, y, x + L, y, deitadas[l][c]) + reta(x + L, y, x + L, y + A, -empe[l][c + 1]) + reta(x + L, y + A, x, y + A, -deitadas[l + 1][c]) + reta(x, y + A, x, y, empe[l][c]) + "Z" };
+    });
+  }
+  const guardaCortes = (pecas, nome) => pecas.map(p => `<clipPath id="${nome}-${p.i}"><path d="${p.contorno}"/></clipPath>`).join("");
+  const desenhaPeca = (p, cena) => `<svg viewBox="${p.caixa.map(n1).join(" ")}" aria-hidden="true"><g clip-path="url(#corte-${p.i})">${usa(cena)}</g><path class="borda" d="${p.contorno}" fill="none" stroke="#3a2b1c" stroke-opacity=".6" stroke-width="1.6"/></svg>`;
+
+  // ordem de montar: começa num lugar qualquer e segue sempre por um vizinho, para haver desenho a continuar
+  const perto = (a, b) => Math.abs(a.l - b.l) + Math.abs(a.c - b.c);
+  function ordem(pecas) {
+    const faltam = Juntos.embaralha(pecas), feita = [faltam.pop()];
+    while (faltam.length) feita.push(...faltam.splice(faltam.findIndex(p => feita.some(q => perto(p, q) === 1)), 1));
+    return feita;
+  }
+  // Opções erradas: da mesma cena, primeiro as que ainda não foram usadas. No calmo, as mais distantes (bem diferentes);
+  // no desafio, as mais próximas, de preferência da mesma fileira, que têm cores parecidas.
+  function opcoes(certa, pecas, postas, calmo) {
+    const nota = p => (postas.has(p) ? 100 : 0) + (calmo ? -perto(p, certa) : Math.abs(p.l - certa.l) * 1.5 + Math.abs(p.c - certa.c)) + Math.random() * .6;
+    const outras = pecas.filter(p => p !== certa).map(p => [nota(p), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    return Juntos.embaralha([certa, ...outras.slice(0, calmo ? 1 : 3)]);
+  }
+
+  let fila = [], ultima = -1; // sorteia sem repetir cena até passar por todas
+  function proximaCena() {
+    if (!fila.length) { fila = Juntos.embaralha(CENAS.map((_, i) => i)); if (fila.at(-1) === ultima) fila.reverse(); }
+    return ultima = fila.pop();
+  }
+
+  const quadro = i => `<div class="quadro"><svg class="tela" viewBox="-16 -16 332 392" role="img" aria-label="Quadro pronto: ${CENAS[i].nome}"><rect x="-16" y="-16" width="332" height="392" rx="8" fill="#7a4e2b"/><rect x="-12" y="-12" width="324" height="384" rx="5" fill="#c98a43"/><path d="M-12 -12H312L300 0H0V360L-12 372Z" fill="#e3ad66"/><rect x="-3" y="-3" width="306" height="366" fill="#5b371d"/><svg width="300" height="360" viewBox="0 0 300 360">${CENAS[i].desenho("festa-")}</svg></svg>
+    <div class="canto" style="left:0">${[3, 0].map(f => Juntos.flor(f)).join("")}</div><div class="canto" style="right:0">${[1, 2].map(f => Juntos.flor(f)).join("")}</div></div>`;
+
+  // capa: a cena do sítio quase montada, com uma peça no ar
+  const pecasDaCapa = corta(3, 4, 11), solta = pecasDaCapa[7];
+  guardado.append(Juntos.cria(`<svg><defs>${guardaCortes(pecasDaCapa, "capa")}</defs></svg>`));
+  const capa = `<svg viewBox="0 88 300 200" preserveAspectRatio="xMidYMid slice">${usa(0)}${pecasDaCapa.map(p => `<path d="${p.contorno}" fill="none" stroke="#3a2b1c" stroke-opacity=".5" stroke-width="1.6"/>`).join("")}<path d="${solta.contorno}" fill="#ffe9a8" stroke="#1f1b16" stroke-width="3"/>
+    <g transform="translate(52 6) rotate(11 150 225)"><path d="${solta.contorno}" fill="#0005" transform="translate(4 7)"/><g clip-path="url(#capa-7)">${usa(0)}</g><path d="${solta.contorno}" fill="none" stroke="#fff" stroke-width="3.4"/></g></svg>`;
+
+  // ---------- jogo ----------
+  Juntos.jogo({
+    nome: "Quebra-Cabeça", frase: "Toque na peça que encaixa e veja a cena aparecer.", capa, cor: "var(--ceu)", calmo: "4 peças grandes", desafio: "12 peças",
+    comecar(nivel, palco) {
+      const calmo = nivel === "calmo", cena = proximaCena(), pecas = calmo ? corta(2, 2, 20) : corta(3, 4, 11), postas = new Set(), sequencia = ordem(pecas);
+      guardado.querySelector(".cortes").innerHTML = guardaCortes(pecas, "corte");
+      Juntos.etapas(pecas.length);
+      palco.classList.add(nivel);
+      palco.innerHTML = `<div class="mesa"><div class="tabuleiro"><svg class="fundo" viewBox="0 0 300 360" aria-hidden="true">${calmo ? `<g opacity=".34">${usa(cena)}</g>` : ""}${pecas.map(p => `<path d="${p.contorno}" fill="none" stroke="#6b6255" stroke-opacity=".5" stroke-width="1.4"/>`).join("")}</svg></div>
+        ${calmo ? "" : `<button type="button" class="modelo" aria-label="Ver a figura pronta, grande">${inteira(cena)}Figura</button>`}</div><div class="opcoes"></div>
+        ${calmo ? "" : `<dialog aria-label="A figura pronta">${inteira(cena)}<button type="button" class="j-botao">Voltar ao jogo</button></dialog>`}`;
+      const tabuleiro = palco.querySelector(".tabuleiro"), lugar = palco.querySelector(".opcoes");
+      if (!calmo) {
+        const janelinha = palco.querySelector("dialog");
+        palco.querySelector(".modelo").onclick = () => janelinha.showModal();
+        janelinha.querySelector("button").onclick = () => janelinha.close();
+      }
+
+      function poe(peca, botao) {
+        const de = botao.querySelector("svg").getBoundingClientRect(), [x, y, l, a] = peca.caixa, svg = Juntos.cria(desenhaPeca(peca, cena));
+        svg.style.cssText = `left:${x / 3}%;top:${y / 3.6}%;width:${l / 3}%;height:${a / 3.6}%`;
+        tabuleiro.append(svg);
+        postas.add(peca);
+        botao.classList.add("usada");
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return svg;
+        const ate = svg.getBoundingClientRect(), escala = Math.min(de.width / ate.width, de.height / ate.height);
+        const dx = de.x + de.width / 2 - ate.x - ate.width / 2, dy = de.y + de.height / 2 - ate.y - ate.height / 2;
+        svg.classList.add("voando");
+        svg.animate([{ transform: `translate(${dx}px,${dy}px) scale(${escala})` }, { transform: "scale(1.1)", offset: .72 }, { transform: "none" }], { duration: 620, easing: "cubic-bezier(.3,.7,.3,1)" }).onfinish = () => svg.classList.remove("voando");
+        return svg;
+      }
+
+      function rodada(peloTeclado) {
+        const certa = sequencia[postas.size], faltam = pecas.length - postas.size;
+        Juntos.diga(faltam === 1 ? "Falta só uma peça! Qual completa a cena?" : faltam === pecas.length / 2 ? "Já está na metade! Qual encaixa agora?" : "Que peça encaixa no espaço amarelo?");
+        const vaga = Juntos.cria(`<svg class="vaga" viewBox="0 0 300 360" aria-hidden="true"><path d="${certa.contorno}" fill="#ffd35c" fill-opacity="${calmo ? .4 : 1}" stroke="#1f1b16" stroke-width="7" stroke-linejoin="round"/><path d="${certa.contorno}" fill="none" stroke="#ffc51f" stroke-width="3.4" stroke-linejoin="round"/></svg>`);
+        tabuleiro.append(vaga);
+        lugar.innerHTML = opcoes(certa, pecas, postas, calmo).map((p, k) => `<button type="button" class="j-peca" data-p="${p.i}" aria-label="Peça ${k + 1}">${desenhaPeca(p, cena)}</button>`).join("");
+        const botaoCerto = lugar.querySelector(`[data-p="${certa.i}"]`);
+        Juntos.dica(() => botaoCerto.classList.add("dica"));
+        if (peloTeclado) lugar.querySelector("button").focus();
+        for (const b of lugar.children) b.onclick = ev => {
+          if (postas.has(certa)) return;
+          if (b !== botaoCerto) return Juntos.quase(b, botaoCerto);
+          b.classList.remove("dica");
+          vaga.remove();
+          Juntos.acertou(poe(certa, b));
+          if (postas.size < pecas.length) return Juntos.depois(1000, () => rodada(ev.detail === 0));
+          tabuleiro.classList.add("pronto");
+          Juntos.depois(1500, () => Juntos.terminou({ frase: CENAS[cena].frase, cena: quadro(cena) }));
+        };
+      }
+      rodada();
+    },
+  });
+</script>
+</body>
+</html>

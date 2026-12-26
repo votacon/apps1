@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffaf0">
+<title>Ache o Par</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@700;800&display=swap">
+<link rel="stylesheet" href="../base.css">
+<style>
+  /* a mesa tem duas camadas do mesmo tamanho: embaixo a cena coberta por panos, em cima as cartas */
+  .mesa { position: relative; flex: 1; display: grid; min-height: 330px; }
+  .mesa > * { grid-area: 1 / 1; }
+  .grade { display: grid; grid-template: repeat(var(--linhas), minmax(0, 1fr)) / repeat(var(--colunas), minmax(0, 1fr)); }
+  .fundo { position: relative; overflow: hidden; border-radius: 26px; box-shadow: 0 0 0 3px #d8c4a0; }
+  .fundo .grade { position: absolute; inset: 0; }
+  .paisagem { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .pano { background: #f0dfc2; box-shadow: 0 0 0 1px #f0dfc2; transition: opacity .6s .25s; }
+  .pano.aberto { opacity: 0; }
+
+  .j-capa { position: relative; }
+  .j-capa svg { position: absolute; inset: 0; }
+
+  .carta { margin: 4px 4px 9px; padding: 2px; display: grid; place-content: center; justify-items: center; line-height: 1.15;
+    transition: transform .25s, box-shadow .15s, opacity .25s, visibility 0s; }
+  .carta .j-figura { font-size: 4.25rem; }
+  .carta svg { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); }
+  .desafio .carta { margin: 3px 3px 8px; border-radius: 16px; }
+  .carta.escolhida { border-color: var(--verde); background: #e3f3dc; box-shadow: 0 0 0 4px var(--verde), 0 10px 0 2px #0a311955; transform: translateY(-4px); z-index: 1; }
+  /* a mão fica no canto da carta: não cobre a figura nem a frase do topo */
+  .carta.dica::before { left: 13px; top: -13px; font-size: 1.9rem; }
+  .carta.certo { z-index: 3; pointer-events: none; }
+  /* as duas iguais se encontram no meio do caminho e somem */
+  .carta.saiu { transform: translate(var(--dx), var(--dy)) scale(.75); opacity: 0; visibility: hidden;
+    transition: transform .55s cubic-bezier(.5, 0, .3, 1), opacity .2s .38s, visibility 0s .6s; }
+
+  .proxima { position: absolute; left: 14px; right: 14px; bottom: 18px; width: auto; animation: chega .35s ease-out; }
+  .proxima.dica { box-shadow: 0 0 0 6px var(--sol), 0 0 0 9px var(--texto); }
+  @keyframes chega { from { transform: translateY(20px); opacity: 0; } }
+  @media (max-height: 620px) { .carta .j-figura { font-size: 3.25rem; } }
+</style>
+</head>
+<body>
+<script src="../base.js"></script>
+<script>
+  const vezes = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
+  const espalha = (pontos, f) => pontos.map(([x, y, ...resto]) => f(x, y, ...resto)).join("");
+
+  // ---------- nível calmo: figura, nome, artigo, grupo e cor. Numa mesa não se repete grupo nem cor. ----------
+  const FIGURAS = [
+    ["🍎", "Maçã", "a", "comida", "vermelho"],
+    ["🍌", "Banana", "a", "comida", "amarelo"],
+    ["🍇", "Uva", "a", "comida", "roxo"],
+    ["🍉", "Melancia", "a", "comida", "verde"],
+    ["🍍", "Abacaxi", "o", "comida", "amarelo"],
+    ["🍓", "Morango", "o", "comida", "vermelho"],
+    ["🥕", "Cenoura", "a", "comida", "laranja"],
+    ["🌽", "Milho", "o", "comida", "amarelo"],
+    ["🍞", "Pão", "o", "comida", "marrom"],
+    ["🐶", "Cachorro", "o", "bicho", "marrom"],
+    ["🐱", "Gato", "o", "bicho", "amarelo"],
+    ["🐟", "Peixe", "o", "bicho", "azul"],
+    ["🦋", "Borboleta", "a", "bicho", "azul"],
+    ["🐢", "Tartaruga", "a", "bicho", "verde"],
+    ["🐔", "Galinha", "a", "bicho", "branco"],
+    ["🐘", "Elefante", "o", "bicho", "cinza"],
+    ["🌹", "Rosa", "a", "natureza", "vermelho"],
+    ["🌻", "Girassol", "o", "natureza", "amarelo"],
+    ["🌳", "Árvore", "a", "natureza", "verde"],
+    ["🌈", "Arco-íris", "o", "natureza", "colorido"],
+    ["🌵", "Cacto", "o", "natureza", "verde"],
+    ["⭐", "Estrela", "a", "natureza", "amarelo"],
+    ["🔑", "Chave", "a", "casa", "amarelo"],
+    ["☎️", "Telefone", "o", "casa", "vermelho"],
+    ["☕", "Café", "o", "casa", "branco"],
+    ["⏰", "Relógio", "o", "casa", "vermelho"],
+    ["📕", "Livro", "o", "casa", "vermelho"],
+    ["🎁", "Presente", "o", "casa", "amarelo"],
+    ["👗", "Vestido", "o", "roupa", "azul"],
+    ["👒", "Chapéu", "o", "roupa", "amarelo"],
+    ["👞", "Sapato", "o", "roupa", "marrom"],
+    ["👜", "Bolsa", "a", "roupa", "marrom"],
+    ["🚗", "Carro", "o", "passeio", "vermelho"],
+    ["🚲", "Bicicleta", "a", "passeio", "cinza"],
+    ["⛵", "Barco", "o", "passeio", "branco"],
+    ["🚜", "Trator", "o", "passeio", "verde"],
+    ["⚽", "Bola", "a", "passeio", "branco"],
+    ["🎈", "Balão", "o", "passeio", "vermelho"],
+  ];
+
+  // ---------- nível com desafio: famílias de figuras parecidas ----------
+  // Cada família tem traços; cada figura é uma combinação diferente deles, então duas figuras
+  // nunca mudam só na cor. "repare" completa a frase de ajuda; "opcoes" descreve cada variação.
+  const T = "#33241a", contorno = `stroke="${T}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+  const espelha = asa => `${asa}<g transform="matrix(-1 0 0 1 100 0)">${asa}</g>`;
+  const FAMILIAS = [
+    { nome: "Flor", cores: ["#ff9dbb", "#ffc928", "#c3a2f0"],
+      tracos: [
+        { repare: "no número de pétalas", opcoes: ["4 pétalas", "6 pétalas", "10 pétalas"] },
+        { repare: "no miolo", opcoes: ["miolo escuro", "miolo claro"] },
+        { repare: "nas pontas das pétalas", opcoes: ["pétalas lisas", "pétalas com bolinhas"] },
+      ],
+      desenha([n, miolo, bolinha], cor) {
+        const [q, rx, ry] = [[4, 19, 23], [6, 14.5, 23], [10, 8.5, 23]][n];
+        return vezes(q, i => `<g transform="rotate(${i * 360 / q} 50 50)"><ellipse cx="50" cy="26" rx="${rx}" ry="${ry}" fill="${cor}" ${contorno}/>${bolinha ? `<circle cx="50" cy="15" r="${n === 2 ? 4.2 : 5.5}" fill="${T}"/>` : ""}</g>`)
+          + (miolo ? `<circle cx="50" cy="50" r="16" fill="#fffdf4" ${contorno}/><circle cx="50" cy="50" r="5" fill="${T}"/>` : `<circle cx="50" cy="50" r="16" fill="#7a4524" ${contorno}/>`);
+      } },
+    { nome: "Borboleta", cores: ["#ffb14a", "#9fd8c6", "#f79ab8"],
+      tracos: [
+        { repare: "nas asas de cima", opcoes: ["asas lisas", "asas com bolinhas", "asas com listras"] },
+        { repare: "nas asas de baixo", opcoes: ["asas de baixo redondas", "asas de baixo com ponta"] },
+        { repare: "nas asas de baixo", opcoes: ["sem pinta embaixo", "com pinta embaixo"] },
+      ],
+      desenha([cima, baixo, pinta], cor) {
+        const asaBaixo = baixo ? "M48 54Q26 52 20 66Q17 76 24 80L18 95L36 85Q48 76 48 54Z" : "M48 54Q24 50 18 66Q15 86 32 88Q47 84 48 54Z";
+        return espelha(`<path d="${asaBaixo}" fill="#fff3d6" ${contorno}/>${pinta ? `<circle cx="32" cy="70" r="6.5" fill="${T}"/>` : ""}
+          <path d="M48 52Q46 18 20 10Q3 8 5 30Q8 56 48 52Z" fill="${cor}" ${contorno}/>
+          ${["", `<circle cx="17" cy="24" r="5" fill="${T}"/><circle cx="32" cy="29" r="5" fill="${T}"/><circle cx="22" cy="40" r="5" fill="${T}"/>`,
+            `<path d="M22 13Q24 32 17 47M32 19Q33 36 28 50M41 31Q41 42 38 51" fill="none" ${contorno} style="stroke-width:4.5"/>`][cima]}
+          <path d="M50 28Q46 12 38 8" fill="none" ${contorno}/>`) + `<rect x="45.5" y="26" width="9" height="56" rx="4.5" fill="${T}"/>`;
+      } },
+    { nome: "Xícara", cores: ["#ff9b80", "#ffd04d", "#a9d8a0"],
+      tracos: [
+        { repare: "no desenho da xícara", opcoes: ["lisa", "com listras", "com bolinhas", "com coração"] },
+        { repare: "na fumacinha", opcoes: ["sem fumacinha", "com fumacinha"] },
+        { repare: "no pires", opcoes: ["sem pires", "com pires"] },
+      ],
+      desenha([enfeite, vapor, pires], cor) {
+        return (vapor ? `<path d="M31 28q-7-7 0-13t0-12M46 28q-7-7 0-13t0-12M61 28q-7-7 0-13t0-12" fill="none" ${contorno} style="stroke-width:4"/>` : "")
+          + (pires ? `<path d="M6 82H88Q82 95 66 95H28Q12 95 6 82Z" fill="#fff" ${contorno}/>` : "")
+          + `<path d="M74 46Q95 44 93 58Q91 71 70 69" fill="none" stroke="${T}" stroke-width="11" stroke-linecap="round"/><path d="M74 46Q95 44 93 58Q91 71 70 69" fill="none" stroke="${cor}" stroke-width="5" stroke-linecap="round"/>
+          <path d="M15 37H78Q78 70 65 82H28Q15 70 15 37Z" fill="${cor}" ${contorno}/>`
+          + ["", `<path d="M16 49H77M20 63H73" ${contorno} style="stroke-width:5.5"/>`,
+            espalha([[27, 48], [46, 48], [65, 48], [36, 61], [56, 61], [46, 73]], (x, y) => `<circle cx="${x}" cy="${y}" r="4.3" fill="${T}"/>`),
+            `<path d="M46 75Q28 62 31 53Q35 45 46 54Q57 45 61 53Q64 62 46 75Z" fill="${T}"/>`][enfeite];
+      } },
+    { nome: "Azulejo", cores: ["#1f4e9c", "#1d6b45", "#a8431c"],
+      tracos: [
+        { repare: "no desenho do meio", opcoes: ["flor no meio", "estrela no meio", "losango no meio"] },
+        { repare: "nos cantos", opcoes: ["cantos redondos", "cantos retos"] },
+        { repare: "no meio dos lados", opcoes: ["lados lisos", "lados com bolinha"] },
+      ],
+      desenha([meio, canto, lado], cor) {
+        const gira = f => vezes(4, i => `<g transform="rotate(${i * 90} 50 50)">${f}</g>`);
+        return `<rect x="4" y="4" width="92" height="92" rx="5" fill="#fffdf6" stroke="${cor}" stroke-width="4"/>`
+          + gira(canto ? `<path d="M6 6H32L6 32Z" fill="${cor}"/>` : `<path d="M6 6H30A24 24 0 0 1 6 30Z" fill="none" stroke="${cor}" stroke-width="5"/><circle cx="13" cy="13" r="4.5" fill="${cor}"/>`)
+          + (lado ? gira(`<circle cx="50" cy="14" r="5.5" fill="${cor}"/>`) : "")
+          + [gira(`<ellipse cx="50" cy="35" rx="9" ry="13" fill="${cor}"/>`) + `<circle cx="50" cy="50" r="6.5" fill="#ffce3d" stroke="${T}" stroke-width="2"/>`,
+            `<path d="${vezes(16, i => { const r = i % 2 ? 12 : 28, a = i * Math.PI / 8; return `${i ? "L" : "M"}${(50 + r * Math.sin(a)).toFixed(1)} ${(50 - r * Math.cos(a)).toFixed(1)}`; })}Z" fill="${cor}"/><circle cx="50" cy="50" r="6.5" fill="#ffce3d" stroke="${T}" stroke-width="2"/>`,
+            `<path d="M50 24L76 50L50 76L24 50Z" fill="none" stroke="${cor}" stroke-width="6"/><path d="M50 39L61 50L50 61L39 50Z" fill="#ffce3d" stroke="${T}" stroke-width="2"/>`][meio];
+      } },
+    { nome: "Peixe", cores: ["#ff9d52", "#8fd0e8", "#ffd04d"],
+      tracos: [
+        { repare: "no corpo", opcoes: ["corpo liso", "corpo com listras", "corpo com bolinhas"] },
+        { repare: "no rabo", opcoes: ["rabo em leque", "rabo em duas pontas"] },
+        { repare: "nas bolhas", opcoes: ["sem bolhas", "com bolhas"] },
+      ],
+      desenha([corpo, rabo, bolhas], cor) {
+        return `<path d="${rabo ? "M66 55L96 28Q86 55 96 82Z" : "M66 55Q78 32 92 34Q98 55 92 76Q78 78 66 55Z"}" fill="#fff3d6" ${contorno}/>
+          <path d="M28 38Q42 14 60 38Z" fill="#fff3d6" ${contorno}/><ellipse cx="41" cy="55" rx="36" ry="24" fill="${cor}" ${contorno}/>`
+          + ["", `<path d="M39 32Q46 55 39 78M52 34Q59 55 52 76M64 39Q69 55 64 71" fill="none" ${contorno} style="stroke-width:5"/>`,
+            espalha([[42, 43], [56, 46], [46, 57], [62, 58], [40, 70], [54, 69]], (x, y) => `<circle cx="${x}" cy="${y}" r="4" fill="${T}"/>`)][corpo]
+          + `<circle cx="21" cy="50" r="6.5" fill="#fff" ${contorno} style="stroke-width:2.5"/><circle cx="20" cy="50" r="2.6" fill="${T}"/><path d="M8 62Q14 66 20 63" fill="none" ${contorno}/>`
+          + (bolhas ? `<circle cx="9" cy="28" r="5.5" fill="#fff" ${contorno}/><circle cx="19" cy="13" r="8" fill="#fff" ${contorno}/>` : "");
+      } },
+    { nome: "Pipa", cores: ["#ff8f7a", "#ffcb3d", "#9ed493"],
+      tracos: [
+        { repare: "no desenho da pipa", opcoes: ["em quatro partes", "com listras", "com um círculo"] },
+        { repare: "na rabiola", opcoes: ["rabiola com laços", "rabiola lisa"] },
+        { repare: "nas pontas", opcoes: ["pontas simples", "pontas com fitas"] },
+      ],
+      desenha([enfeite, rabiola, fitas], cor) {
+        return `<path d="M50 62Q38 72 50 80T48 98" fill="none" ${contorno}/>`
+          + (rabiola ? "" : espalha([[46, 72], [52, 87]], (x, y) => `<path d="M${x} ${y}l-13-6v12zl13-6v12z" fill="${T}" ${contorno} style="stroke-width:1.5"/>`))
+          + (fitas ? espelha(`<path d="M12 34Q4 44 11 52T8 68M12 34Q14 46 20 52T17 66" fill="none" ${contorno} style="stroke-width:3.5"/>`) : "")
+          + `<path d="M50 4L88 34L50 66L12 34Z" fill="${cor}" ${contorno}/>`
+          + [`<path d="M50 4V34H12ZM50 66V34H88Z" fill="#fffaf0"/><path d="M50 4V66M12 34H88M50 4L88 34L50 66L12 34Z" fill="none" ${contorno}/>`,
+            `<path d="M34 17H66M20 28H80M20 40H80M35 53H65" ${contorno} style="stroke-width:5"/>`,
+            `<circle cx="50" cy="34" r="14" fill="#fffaf0" ${contorno} style="stroke-width:4.5"/><circle cx="50" cy="34" r="4" fill="${T}"/>`][enfeite];
+      } },
+  ];
+  const combinacoes = tracos => tracos.reduce((l, t) => l.flatMap(c => t.opcoes.map((_, i) => [...c, i])), [[]]);
+
+  // ---------- cenas: desenhadas em 400 x 480; na festa aparece a faixa do meio (y de 110 a 370) ----------
+  const degrade = (id, ...cores) => `<linearGradient id="${id}" x2="0" y2="1">${cores.map((c, i) => `<stop offset="${i / (cores.length - 1)}" stop-color="${c}"/>`).join("")}</linearGradient>`;
+  const florzinha = (x, y, r, cor, miolo = "#ffd35c") => `<g transform="translate(${x} ${y})">${vezes(6, i => `<ellipse cy="${-r * .62}" rx="${r * .34}" ry="${r * .5}" fill="${cor}" transform="rotate(${i * 60})"/>`)}<circle r="${r * .32}" fill="${miolo}"/></g>`;
+  const comTalo = (x, y, alto, r, cor, miolo) => `<path d="M${x} ${y + alto}Q${x + 4} ${y + alto / 2} ${x} ${y}" stroke="#2f7d3b" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M${x + 1} ${y + alto * .7}q14-3 17-15q-15 0-17 15z" fill="#4c9d53"/>${florzinha(x, y, r, cor, miolo)}`;
+  const nuvem = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#fff" opacity=".92"><circle cx="0" cy="0" r="16"/><circle cx="20" cy="-9" r="20"/><circle cx="44" cy="-2" r="16"/><rect x="-14" y="-2" width="72" height="18" rx="9"/></g>`;
+
+  const CENAS = [
+    { festa: "Você arrumou a mesa do café.", olhe: "Veja que mesa caprichada!", svg: `<defs>${degrade("cf1", "#a8dcf0", "#fdf0cd")}${degrade("cf2", "#fbe6c6", "#f6d3a4")}
+        <pattern id="cf3" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#fff8ec"/><path d="M0 0h20v40H0z" fill="#d8434f" opacity=".5"/><path d="M0 0h40v20H0z" fill="#d8434f" opacity=".5"/></pattern></defs>
+      <rect width="400" height="480" fill="url(#cf2)"/>${vezes(10, i => `<path d="M${i * 44 + 2} 0V300" stroke="#f0c58e" stroke-width="2"/>`)}
+      <rect x="92" y="26" width="216" height="196" rx="8" fill="#8a5a33"/><rect x="102" y="36" width="196" height="176" fill="url(#cf1)"/>
+      <circle cx="248" cy="82" r="24" fill="#ffc83d"/><circle cx="248" cy="82" r="34" fill="#ffc83d" opacity=".3"/>${nuvem(134, 84, .7)}
+      <path d="M102 168Q150 122 204 160T298 140V212H102Z" fill="#8cc07c"/><path d="M102 192Q170 156 298 186V212H102Z" fill="#5e9d58"/>
+      <path d="M200 36V212M102 122H298" stroke="#8a5a33" stroke-width="7"/><rect x="80" y="214" width="240" height="14" rx="5" fill="#a56d3f"/>
+      <path d="M72 18H200Q190 84 128 118Q116 172 122 222H78Q66 120 72 18Z" fill="#fffaf0"/><path d="M328 18H200Q210 84 272 118Q284 172 278 222H322Q334 120 328 18Z" fill="#fffaf0"/>
+      <path d="M94 24Q88 130 98 216M118 24Q112 90 110 122M306 24Q312 130 302 216M282 24Q288 90 290 122" stroke="#ecd9b8" stroke-width="4" fill="none"/>
+      <path d="M116 112L136 122M284 112L264 122" stroke="#d8434f" stroke-width="9" stroke-linecap="round"/><path d="M58 18H342" stroke="#6b3d17" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="38" cy="120" r="29" fill="#fff" stroke="#6b3d17" stroke-width="6"/><path d="M38 102V120L50 127" stroke="${T}" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <rect x="340" y="82" width="46" height="58" rx="3" fill="#fff" stroke="#a56d3f" stroke-width="6"/>${florzinha(363, 110, 17, "#e8455f")}
+      <rect y="306" width="400" height="174" fill="url(#cf3)"/><path d="M0 298H400V312H0Z" fill="#fffaf0"/>${vezes(14, i => `<circle cx="${i * 30 + 5}" cy="312" r="15" fill="#fffaf0"/><circle cx="${i * 30 + 5}" cy="314" r="4" fill="#d8434f" opacity=".75"/>`)}
+      <ellipse cx="62" cy="298" rx="52" ry="8" fill="#0002"/><path d="M30 214H92L104 296H18Z" fill="#c92a47"/><path d="M34 214Q36 192 61 192Q86 192 88 214Z" fill="#e8455f"/><circle cx="61" cy="188" r="8" fill="#ffd35c"/><path d="M98 256Q122 250 118 216L126 208" stroke="#c92a47" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M26 228Q-2 236 12 276" stroke="#c92a47" stroke-width="9" fill="none" stroke-linecap="round"/>${espalha([[44, 238], [74, 238], [58, 258], [38, 276], [82, 276]], (x, y) => `<circle cx="${x}" cy="${y}" r="6" fill="#fff"/>`)}
+      <ellipse cx="200" cy="300" rx="66" ry="8" fill="#0002"/><path d="M190 270H210L222 298H178Z" fill="#fff"/><ellipse cx="200" cy="268" rx="68" ry="11" fill="#fff"/><path d="M146 262V220Q200 200 254 220V262Q200 278 146 262Z" fill="#c98243"/><path d="M144 224Q146 202 200 202T256 224Q254 244 242 234Q232 254 220 236Q206 258 194 238Q180 252 170 234Q156 248 144 224Z" fill="#fff3dc"/>${espalha([[170, 214], [200, 209], [230, 214]], (x, y) => `<circle cx="${x}" cy="${y}" r="9" fill="#e8455f"/><path d="M${x} ${y - 8}q4-9 10-9" stroke="#2f7d3b" stroke-width="3" fill="none"/>`)}
+      <ellipse cx="336" cy="298" rx="48" ry="8" fill="#0002"/>${comTalo(318, 206, 60, 18, "#ff9b3d", "#6b3d17")}${comTalo(360, 210, 56, 18, "#b48be8")}${comTalo(338, 184, 80, 21, "#fff", "#f5b400")}<path d="M308 250H366Q378 276 360 298H314Q296 276 308 250Z" fill="#3f8f8a"/><path d="M304 268H370" stroke="#fff" stroke-width="5" opacity=".7"/>
+      <ellipse cx="86" cy="398" rx="60" ry="17" fill="#fff" stroke="#e3cfae" stroke-width="3"/><path d="M54 348H112Q112 386 98 396H68Q54 386 54 348Z" fill="#ffd35c"/><ellipse cx="83" cy="348" rx="29" ry="7" fill="#5a2f14"/><path d="M111 358Q130 356 126 370Q122 382 106 380" stroke="#ffd35c" stroke-width="7" fill="none"/><path d="M74 336q-7-8 0-15t0-14M92 336q-7-8 0-15t0-14" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M196 404Q250 432 322 404L336 366H182Z" fill="#b9793f"/><path d="M186 378H332M192 392H326" stroke="#8a5a33" stroke-width="4"/>${espalha([[214, 358, -14], [258, 350, 4], [302, 358, 14]], (x, y, a) => `<g transform="translate(${x} ${y}) rotate(${a})"><ellipse rx="29" ry="18" fill="#e09a4a"/><path d="M-14-8l7 9M-2-11l7 10M10-9l6 9" stroke="#fbe0b0" stroke-width="4" stroke-linecap="round"/></g>`)}
+      ${espalha([[34, 452], [150, 446], [374, 448]], (x, y) => florzinha(x, y, 18, "#fff"))}` },
+
+    { festa: "Você descobriu um jardim florido.", olhe: "Veja que jardim florido!", svg: `<defs>${degrade("jd1", "#8fd0ee", "#fdf3d2")}</defs><rect width="400" height="330" fill="url(#jd1)"/>
+      <circle cx="318" cy="72" r="34" fill="#ffc83d"/><circle cx="318" cy="72" r="48" fill="#ffc83d" opacity=".28"/>${nuvem(200, 58, .9)}${nuvem(34, 40, .7)}
+      <path d="M0 230Q90 164 190 214T400 176V480H0Z" fill="#a6d191"/><path d="M0 270Q120 226 240 262T400 240V480H0Z" fill="#7dba6c"/>
+      <path d="M88 300Q96 230 86 170" stroke="#6b3d17" stroke-width="17" fill="none" stroke-linecap="round"/><path d="M88 216L52 176M90 200L126 164" stroke="#6b3d17" stroke-width="9" stroke-linecap="round"/>
+      ${espalha([[38, 148, 34], [84, 112, 42], [132, 142, 36], [60, 174, 26], [106, 172, 28]], (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#f5b400"/>`)}${espalha([[30, 136, 16], [72, 96, 21], [104, 116, 15], [136, 130, 17], [58, 164, 11], [94, 160, 12]], (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd84d"/>`)}
+      <path d="M262 176L306 142L350 176Z" fill="#c4502f"/><rect x="272" y="174" width="68" height="60" fill="#fff3dc"/><rect x="296" y="198" width="20" height="36" fill="#8a5a33"/><rect x="278" y="186" width="13" height="14" fill="#5aa7c0"/><rect x="322" y="186" width="13" height="14" fill="#5aa7c0"/>
+      <path d="M300 236Q296 270 236 300T150 480H300Q292 380 318 310T320 236Z" fill="#f3dcae"/>
+      ${vezes(5, i => `<path d="M${i * 30 + 118} 318V262l9-10 9 10V318Z" fill="#fff" stroke="#e0d3bb" stroke-width="2"/>`)}<path d="M112 278H262M112 300H262" stroke="#fff" stroke-width="7"/>
+      ${vezes(3, i => `<path d="M${i * 28 + 330} 318V262l9-10 9 10V318Z" fill="#fff" stroke="#e0d3bb" stroke-width="2"/>`)}<path d="M326 278H400M326 300H400" stroke="#fff" stroke-width="7"/>
+      <path d="M20 318H104M26 318V346M98 318V346M20 296H104M28 296V318M96 296V318" stroke="#a5562a" stroke-width="9" stroke-linecap="round"/>
+      <path d="M0 392Q60 352 130 368T190 480H0Z" fill="#4f9a50"/><path d="M400 366Q340 340 300 382T284 480H400Z" fill="#4f9a50"/>
+      ${comTalo(34, 366, 100, 25, "#e8455f")}${comTalo(84, 346, 110, 27, "#fff", "#f5b400")}${comTalo(132, 382, 80, 24, "#b48be8")}${comTalo(60, 424, 60, 22, "#ff9b3d", "#6b3d17")}${comTalo(110, 440, 50, 20, "#f48fb1")}${comTalo(160, 432, 50, 19, "#ffd84d", "#6b3d17")}
+      ${comTalo(326, 368, 90, 26, "#f48fb1")}${comTalo(374, 344, 120, 27, "#ff9b3d", "#6b3d17")}${comTalo(300, 424, 60, 21, "#fff", "#f5b400")}${comTalo(350, 430, 60, 23, "#e8455f")}
+      <g transform="translate(212 154) rotate(-14)"><ellipse cx="-13" cy="-7" rx="15" ry="11" fill="#e8455f"/><ellipse cx="13" cy="-7" rx="15" ry="11" fill="#e8455f"/><ellipse cx="-9" cy="9" rx="10" ry="8" fill="#ffb3c4"/><ellipse cx="9" cy="9" rx="10" ry="8" fill="#ffb3c4"/><rect x="-2.5" y="-14" width="5" height="30" rx="2.5" fill="${T}"/></g>
+      <g transform="translate(232 344) rotate(16) scale(.8)"><ellipse cx="-13" cy="-7" rx="15" ry="11" fill="#8a5fd0"/><ellipse cx="13" cy="-7" rx="15" ry="11" fill="#8a5fd0"/><ellipse cx="-9" cy="9" rx="10" ry="8" fill="#ddd0f0"/><ellipse cx="9" cy="9" rx="10" ry="8" fill="#ddd0f0"/><rect x="-2.5" y="-14" width="5" height="30" rx="2.5" fill="${T}"/></g>` },
+
+    { festa: "Você descobriu uma praia ensolarada.", olhe: "Veja que praia bonita!", svg: `<defs>${degrade("pr1", "#6fc3ea", "#fdf1cf")}${degrade("pr2", "#1f86a8", "#5cc7c9")}${degrade("pr3", "#fbe3ac", "#f0c77f")}</defs><rect width="400" height="220" fill="url(#pr1)"/>
+      <circle cx="116" cy="84" r="36" fill="#ffc83d"/><circle cx="116" cy="84" r="52" fill="#ffc83d" opacity=".28"/>${nuvem(196, 48)}${nuvem(24, 158, .6)}
+      <path d="M150 204Q170 196 186 150Q202 96 224 100Q250 106 258 160Q272 150 292 158Q330 176 400 190V214H150Z" fill="#5b8f6a"/><path d="M224 100Q250 106 258 160Q264 186 260 212H224Q236 150 224 100Z" fill="#47775a"/>
+      <rect y="204" width="400" height="130" fill="url(#pr2)"/><path d="M20 232q14-9 28 0t28 0M300 226q14-9 28 0t28 0M150 262q14-9 28 0t28 0M286 270q14-9 28 0t28 0M24 276q14-9 28 0t28 0" stroke="#fff" stroke-width="4" fill="none" opacity=".75" stroke-linecap="round"/>
+      <g transform="translate(-4 -20)"><path d="M58 240H140L126 262H72Z" fill="#c4502f"/><path d="M98 238V148L142 230Z" fill="#fff"/><path d="M92 238V160L60 230Z" fill="#ffd35c"/><path d="M95 142V242" stroke="#6b3d17" stroke-width="5"/></g>
+      <path d="M0 316Q50 296 104 312T212 308T322 312T400 300V480H0Z" fill="#fff"/><path d="M0 328Q50 308 104 324T212 320T322 324T400 312V480H0Z" fill="url(#pr3)"/>
+      <path d="M356 416Q372 290 326 168" stroke="#8a5a33" stroke-width="19" fill="none" stroke-linecap="round"/><path d="M364 376l-20-3M366 344l-20 0M364 312l-20 3M359 280l-19 5M352 248l-18 6M344 218l-17 7" stroke="#6b3d17" stroke-width="4"/>
+      ${espalha([[-175, 92], [-140, 100], [-100, 86], [-52, 92], [-12, 80], [28, 78], [150, 78]], (a, s) => `<path transform="translate(326 166) rotate(${a})" d="M0 0Q${s * .5} -32 ${s} 4Q${s * .5} -8 0 0Z" fill="#2f8a45"/><path transform="translate(326 166) rotate(${a})" d="M0 0Q${s * .5} -20 ${s} 4" stroke="#1d6b34" stroke-width="3" fill="none"/>`)}<circle cx="318" cy="176" r="11" fill="#6b3d17"/><circle cx="336" cy="180" r="11" fill="#7d4a1f"/>
+      <ellipse cx="146" cy="424" rx="104" ry="13" fill="#0002"/><path d="M144 424L164 258" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+      <path d="M58 318Q86 246 166 254Q246 264 262 342Q160 302 58 318Z" fill="#e8455f"/><path d="M94 312Q116 256 166 254Q148 268 134 311Z" fill="#fff"/><path d="M174 317Q180 280 166 254Q216 266 222 329Z" fill="#fff"/><circle cx="166" cy="253" r="7" fill="#ffd35c"/>
+      <path d="M52 424L82 380H152L176 344" stroke="#6b3d17" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M84 380L68 424M146 380L160 424" stroke="#6b3d17" stroke-width="8" stroke-linecap="round"/><path d="M80 374H150L174 338" stroke="#ff9b3d" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="238" cy="398" r="27" fill="#57a052"/><path d="M216 383Q238 370 260 383Q238 394 216 383Z" fill="#fff8e6"/><path d="M240 382L254 346L268 342" stroke="#e8455f" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="306" cy="440" r="23" fill="#fff"/><path d="M306 417A23 23 0 0 1 329 440Q312 440 306 417ZM306 463A23 23 0 0 1 283 440Q300 440 306 463Z" fill="#e8455f"/><path d="M283 440A23 23 0 0 1 306 417Q306 434 283 440ZM329 440A23 23 0 0 1 306 463Q306 446 329 440Z" fill="#ffc83d"/>
+      ${florzinha(44, 456, 17, "#ff9b80", "#fff3dc")}<path d="M196 462q0-18 17-18t17 18z" fill="#f9cdd3" stroke="#c76b7d" stroke-width="2.5"/><path d="M213 445v16M204 448l4 13M222 448l-4 13" stroke="#c76b7d" stroke-width="2.5"/>
+      <path d="M262 50q9-9 15 0q6-9 15 0M22 104q8-8 13 0q5-8 13 0" stroke="${T}" stroke-width="3.5" fill="none" stroke-linecap="round"/>` },
+
+    { festa: "Você descobriu uma varanda tranquila.", olhe: "Veja que varanda gostosa!", svg: `<defs>${degrade("vr1", "#ffc48a", "#ffe9b8")}</defs><rect width="400" height="330" fill="url(#vr1)"/>
+      <circle cx="200" cy="146" r="40" fill="#ff9d3b"/><circle cx="200" cy="146" r="58" fill="#ffb14a" opacity=".35"/>
+      <path d="M0 210Q60 140 120 188T236 178T330 160T400 196V330H0Z" fill="#a98bc0"/><path d="M0 250Q90 200 180 236T400 220V330H0Z" fill="#6d9a6a"/><path d="M0 284Q120 250 230 278T400 266V340H0Z" fill="#4d8450"/>
+      ${espalha([[70, 262], [92, 270], [318, 258], [344, 264]], (x, y) => `<circle cx="${x}" cy="${y}" r="15" fill="#2f6b3c"/>`)}
+      ${vezes(13, i => `<path d="M${i * 32 + 8} 262V346" stroke="#fff8ea" stroke-width="7"/>`)}<path d="M0 262H400" stroke="#fff8ea" stroke-width="12"/><path d="M0 340H400" stroke="#fff8ea" stroke-width="9"/>
+      <rect y="344" width="400" height="136" fill="#c96a44"/>${vezes(4, l => `<path d="M0 ${344 + l * 34}H400" stroke="#e59a70" stroke-width="3"/>`)}${vezes(6, i => `<path d="M${i * 80} 344L${i * 110 - 75} 480" stroke="#e59a70" stroke-width="3"/>`)}
+      <rect width="400" height="42" fill="#8a4b26"/><path d="M0 42H400" stroke="#6b3513" stroke-width="8"/>${vezes(10, i => `<path d="M${i * 44 + 2} 0V40" stroke="#a5623a" stroke-width="5"/>`)}
+      <rect x="4" y="42" width="24" height="312" fill="#fff8ea"/><rect x="372" y="42" width="24" height="312" fill="#fff8ea"/><path d="M0 344H32V360H0ZM368 344H400V360H368Z" fill="#e6d6b8"/>
+      <path d="M28 178Q60 210 78 250M28 178Q56 220 70 262M372 178Q340 210 322 250M372 178Q344 220 330 262" stroke="#8a5a33" stroke-width="4" fill="none"/><circle cx="28" cy="178" r="6" fill="#6b3d17"/><circle cx="372" cy="178" r="6" fill="#6b3d17"/>
+      <path d="M70 240Q200 330 330 240Q340 300 296 336Q200 386 104 336Q60 300 70 240Z" fill="#d8434f"/><path d="M76 262Q200 352 324 262M84 290Q200 372 316 290M102 318Q200 384 298 318" stroke="#ffd35c" stroke-width="8" fill="none"/><path d="M70 240Q200 330 330 240" stroke="#fff3dc" stroke-width="7" fill="none"/>
+      ${vezes(15, i => { const x = 104 + i * 13.7, y = 336 + 25 * (1 - ((i - 7) / 7) ** 2); return `<path d="M${x} ${y}v17" stroke="#fff3dc" stroke-width="4" stroke-linecap="round"/>`; })}
+      <g transform="translate(118 268) rotate(26)"><rect x="-32" y="-18" width="64" height="36" rx="15" fill="#fff"/>${espalha([[-14, -4], [4, 5], [18, -5]], (x, y) => `<circle cx="${x}" cy="${y}" r="4.5" fill="#3f8f8a"/>`)}</g>
+      ${espalha([[86, 96], [314, 96]], (x, y) => `<path d="M${x} 44L${x - 22} ${y}M${x} 44L${x + 22} ${y}" stroke="#6b3d17" stroke-width="3"/>${espalha([[-46, 62], [-32, 78], [-14, 84], [6, 88], [24, 80], [44, 64]], (dx, dy) => `<path d="M${x} ${y - 4}Q${x + dx} ${y - 16} ${x + dx} ${y + dy - 24}" stroke="#2f8a45" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M${x} ${y - 4}Q${x + dx * .7} ${y - 26} ${x + dx * 1.15} ${y + dy * .4 - 10}" stroke="#57b061" stroke-width="6" fill="none" stroke-linecap="round"/>`)}<path d="M${x - 24} ${y - 6}H${x + 24}L${x + 16} ${y + 24}H${x - 16}Z" fill="#c4502f"/>`)}
+      <ellipse cx="60" cy="452" rx="44" ry="9" fill="#0002"/>${comTalo(42, 368, 60, 20, "#f48fb1")}${comTalo(80, 372, 56, 19, "#ffd84d", "#6b3d17")}${comTalo(60, 350, 74, 21, "#fff", "#f5b400")}<path d="M30 412H92L82 454H40Z" fill="#3f8f8a"/><path d="M26 406H96V420H26Z" fill="#53aba5"/>
+      <ellipse cx="206" cy="446" rx="60" ry="9" fill="#0002"/><path d="M158 444Q146 404 196 402Q250 400 256 430Q258 446 240 446H166Z" fill="#ff9b3d"/><circle cx="172" cy="420" r="23" fill="#ffab57"/><path d="M152 410L153 388L168 399ZM176 398L190 387L193 408Z" fill="#ff9b3d"/><path d="M161 420q4 4 8 0M176 420q4 4 8 0M170 428l3 3 3-3" stroke="${T}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M208 404v14M222 404v14M236 408v12" stroke="#c96a1c" stroke-width="5" stroke-linecap="round"/><path d="M252 434Q274 446 236 448" stroke="#ff9b3d" stroke-width="11" fill="none" stroke-linecap="round"/>
+      <ellipse cx="336" cy="450" rx="46" ry="9" fill="#0002"/><path d="M302 396H370M312 398L304 450M360 398L368 450" stroke="#6b3d17" stroke-width="8" stroke-linecap="round"/><path d="M318 364H350Q350 390 341 392H327Q318 390 318 364Z" fill="#fff"/><path d="M349 370q12 0 9 9t-13 6" stroke="#fff" stroke-width="5" fill="none"/><path d="M329 356q-5-6 0-11t0-10M341 356q-5-6 0-11t0-10" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>` },
+
+    { festa: "Você descobriu uma festa de São João.", olhe: "Veja que festa bonita!", svg: `<defs>${degrade("sj1", "#1e2358", "#5a3a86", "#d9713f")}</defs><rect width="400" height="360" fill="url(#sj1)"/>
+      ${espalha([[36, 88, 3], [92, 122, 2.5], [150, 104, 3.5], [212, 140, 2.5], [262, 96, 3], [366, 134, 3], [58, 164, 2.5], [180, 172, 3], [334, 166, 2.5], [128, 34, 3], [292, 30, 3]], (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff3c4"/>`)}
+      <circle cx="262" cy="160" r="25" fill="#fff3c4"/><circle cx="254" cy="153" r="5" fill="#ecd792"/><circle cx="269" cy="168" r="7" fill="#ecd792"/>
+      ${espalha([[18, 0], [74, 1]], (y, l) => `<path d="M-5 ${y}Q200 ${y + 74} 405 ${y}" stroke="#fff3dc" stroke-width="3" fill="none"/>${vezes(10, i => { const x = i * 40 + 20, t = x / 400, yy = y + 74 * 2 * t * (1 - t); return `<path d="M${x - 13} ${yy}h26v31l-13-10-13 10z" fill="${["#ffd35c", "#e8455f", "#7fd0c4", "#ff9b3d", "#fff8ea", "#f48fb1"][(i + l * 2) % 6]}"/>`; })}`)}
+      <path d="M0 276Q100 232 200 262T400 248V480H0Z" fill="#3c5a3a"/>
+      <path d="M22 218L72 178L122 218Z" fill="#c4502f"/><rect x="32" y="216" width="80" height="78" fill="#ffe1a8"/><rect x="60" y="244" width="24" height="50" fill="#8a4b26"/><rect x="38" y="228" width="17" height="19" fill="#ffc83d" stroke="#8a4b26" stroke-width="3"/><rect x="90" y="228" width="17" height="19" fill="#ffc83d" stroke="#8a4b26" stroke-width="3"/>
+      <rect x="286" y="226" width="9" height="108" fill="#8a5a33"/><rect x="378" y="226" width="9" height="108" fill="#8a5a33"/><path d="M276 190H396L388 232H284Z" fill="#fff8ea"/>${vezes(4, i => `<path d="M${280 + i * 30} 190h15v42h-15z" fill="#e8455f"/>`)}${vezes(7, i => `<circle cx="${292 + i * 15}" cy="232" r="8" fill="${i % 2 ? "#fff8ea" : "#e8455f"}"/>`)}
+      <rect x="280" y="284" width="114" height="56" rx="4" fill="#a5623a"/><path d="M280 302H394M280 320H394" stroke="#8a4b26" stroke-width="3"/><rect x="276" y="276" width="122" height="12" rx="4" fill="#fff3dc"/>${espalha([[304, 262], [326, 262]], (x, y) => `<ellipse cx="${x}" cy="${y}" rx="8" ry="16" fill="#ffd035"/><path d="M${x - 10} ${y - 2}Q${x - 8} ${y + 16} ${x} ${y + 16}Q${x + 8} ${y + 16} ${x + 10} ${y - 2}Q${x} ${y + 12} ${x - 10} ${y - 2}Z" fill="#57a052"/>`)}<path d="M346 276V262H380V276Z" fill="#c98243"/><path d="M344 264Q362 250 382 264Z" fill="#fff"/>
+      <path d="M0 336Q120 306 240 332T400 326V480H0Z" fill="#8a5a33"/><path d="M0 378Q140 352 400 372V480H0Z" fill="#a5703f"/>
+      <ellipse cx="194" cy="386" rx="112" ry="26" fill="#ffb14a" opacity=".5"/><circle cx="194" cy="306" r="98" fill="#ffb14a" opacity=".2"/>
+      <path d="M194 206Q214 254 240 278Q264 320 240 366H148Q120 322 150 280Q154 298 166 300Q166 246 194 206Z" fill="#f06a2a"/><path d="M194 250Q206 284 224 304Q238 338 222 366H166Q150 336 168 308Q172 320 180 320Q180 280 194 250Z" fill="#ffb02e"/><path d="M194 304Q212 332 208 366H180Q176 332 194 304Z" fill="#fff0a8"/>
+      <path d="M136 384L246 354M142 354L252 384" stroke="#5a2f14" stroke-width="17" stroke-linecap="round"/><path d="M132 374H256" stroke="#7a4524" stroke-width="15" stroke-linecap="round"/>
+      ${espalha([[150, 230], [240, 224], [166, 204], [226, 190], [128, 256], [262, 260]], (x, y) => `<circle cx="${x}" cy="${y}" r="3.5" fill="#ffd35c"/>`)}
+      <g transform="translate(58 414)"><path d="M-34 10Q0 26 34 10L26 34H-26Z" fill="#fff"/>${espalha([[-20, 4], [-6, -4], [9, -3], [21, 5], [2, 8], [-12, 10]], (x, y) => `<circle cx="${x}" cy="${y}" r="9" fill="#fffaf0" stroke="#ecd0a0" stroke-width="2"/>`)}</g>
+      <g transform="translate(334 420)"><ellipse cy="14" rx="54" ry="13" fill="#e8b85c"/><path d="M-28 12Q-28 -22 0 -22T28 12Z" fill="#f5d488"/><path d="M-28 2Q0 14 28 2V12Q0 22 -28 12Z" fill="#e8455f"/></g>
+      ${espalha([[130, 438], [194, 452], [250, 436]], (x, y) => florzinha(x, y, 16, "#ffd35c", "#c4502f"))}` },
+  ];
+  const paisagem = c => `<svg class="paisagem" viewBox="0 0 400 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${c.svg}</svg>`;
+
+  // ---------- sorteio das mesas: cada figura vira { chave, html, rotulo, … } ----------
+  function figurasCalmo(usadas) {
+    const mesa = [];
+    for (const [emoji, nome, artigo, grupo, cor] of Juntos.embaralha(FIGURAS)) {
+      if (mesa.length === 3 || usadas.has(nome) || mesa.some(f => f.grupo === grupo || f.cor === cor)) continue;
+      usadas.add(nome);
+      mesa.push({ chave: nome, grupo, cor, rotulo: nome, html: `<span class="j-figura" aria-hidden="true">${emoji}</span>${nome}`, ache: `Agora, ache ${artigo} outr${artigo} ${nome.toLowerCase()}.` });
+    }
+    return mesa;
+  }
+  const desenho = (familia, c, cor) => `<svg viewBox="0 0 100 100" aria-hidden="true">${familia.desenha(c, cor)}</svg>`;
+  function figurasDesafio() {
+    const familia = Juntos.sorteia(FAMILIAS, 1)[0], cores = Juntos.sorteia(familia.cores, 2);
+    return Juntos.sorteia(combinacoes(familia.tracos), 8).map((c, i) => ({ chave: c.join(""), c, familia, html: desenho(familia, c, cores[i % 2]),
+      rotulo: `${familia.nome}, ${familia.tracos.map((t, j) => t.opcoes[c[j]]).join(", ")}`, ache: "Agora, ache a outra igual." }));
+  }
+  // no desafio, no máximo um par já sai lado a lado
+  function distribui(figuras, colunas, vizinhosMax) {
+    let cartas, vizinhos;
+    do {
+      cartas = Juntos.embaralha([...figuras, ...figuras]);
+      vizinhos = cartas.filter((f, i) => (i % colunas && f === cartas[i - 1]) || f === cartas[i - colunas]).length;
+    } while (vizinhos > vizinhosMax);
+    return cartas;
+  }
+
+  const CONVITE = "Toque em duas cartas iguais.";
+  const capa = (() => {
+    const [flores, borboletas] = FAMILIAS;
+    const carta = (x, y, a, f, c, cor) => `<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-54" y="-64" width="108" height="128" rx="17" fill="#d9cdb8" transform="translate(0 6)"/><rect x="-54" y="-64" width="108" height="128" rx="17" fill="#fff" stroke="#6b6255" stroke-width="3"/><g transform="translate(-45 -45) scale(.9)">${f.desenha(c, cor)}</g></g>`;
+    return `<svg viewBox="0 0 368 250">${espalha([[24, 38], [344, 40], [36, 220], [334, 216], [184, 24]], (x, y) => florzinha(x, y, 20, "#fff"))}
+      ${carta(184, 134, 3, borboletas, [1, 1, 0], "#ffb14a")}${carta(82, 126, -9, flores, [1, 0, 1], "#ff9dbb")}${carta(286, 126, 10, flores, [1, 0, 1], "#ff9dbb")}</svg>`;
+  })();
+
+  Juntos.jogo({
+    nome: "Ache o Par", frase: "Junte as cartas iguais e descubra a cena escondida.", capa, cor: "var(--rosa)",
+    calmo: "Cartas grandes, 6 pares", desafio: "Figuras parecidas, 8 pares",
+    comecar(nivel, palco) {
+      const calmo = nivel === "calmo", mesas = calmo ? 2 : 1, colunas = calmo ? 2 : 4;
+      const cenas = Juntos.sorteia(CENAS, mesas), usadas = new Set();
+      let m = 0;
+      Juntos.etapas(calmo ? 6 : 8);
+
+      function mesa() {
+        const cartas = distribui(calmo ? figurasCalmo(usadas) : figurasDesafio(), colunas, calmo ? 3 : 1);
+        const cena = cenas[m];
+        let escolhida = null, escolhidaEm = 0, desencontros = 0;
+        palco.innerHTML = `<div class="mesa ${nivel}" style="--colunas:${colunas};--linhas:${cartas.length / colunas}">
+          <div class="fundo">${paisagem(cena)}<div class="grade">${vezes(cartas.length, () => `<i class="pano"></i>`)}</div></div>
+          <div class="grade">${cartas.map(f => `<button type="button" class="j-peca carta" aria-label="${f.rotulo}" aria-pressed="false" data-par="${f.chave}">${f.html}</button>`).join("")}</div></div>`;
+        const botoes = [...palco.querySelectorAll(".carta")], panos = palco.querySelectorAll(".pano");
+        const naMesa = () => botoes.filter(b => !b.classList.contains("certo"));
+        const figura = b => cartas[botoes.indexOf(b)];
+        const parceira = b => naMesa().find(o => o !== b && figura(o) === figura(b));
+
+        function escolhe(b) {
+          for (const o of botoes) { o.classList.toggle("escolhida", o === b); o.setAttribute("aria-pressed", o === b); }
+          escolhida = b;
+          escolhidaEm = performance.now();
+        }
+        const semDica = () => botoes.forEach(b => b.classList.remove("dica"));
+        function mostra() {
+          semDica();
+          const b = escolhida || naMesa()[0];
+          if (!escolhida) b.classList.add("dica");
+          parceira(b).classList.add("dica");
+        }
+
+        // Com desafio, a frase diz onde olhar; se a pessoa se desencontrar de novo, a parceira aparece destacada.
+        function ajuda(antes, agora) {
+          desencontros++;
+          if (calmo || desencontros > 1) mostra();
+          if (calmo) return figura(agora).ache;
+          if (desencontros > 1) return "A carta igual está destacada.";
+          const [a, b] = [figura(antes), figura(agora)];
+          return `Parecidas! Repare ${a.familia.tracos.find((_, i) => a.c[i] !== b.c[i]).repare}.`;
+        }
+
+        function junta(a, b, porTeclado) {
+          const [ra, rb] = [a, b].map(x => x.getBoundingClientRect()), dx = (rb.x - ra.x) / 2, dy = (rb.y - ra.y) / 2;
+          escolhe(null);
+          semDica();
+          desencontros = 0;
+          for (const [x, s] of [[a, 1], [b, -1]]) {
+            x.style.setProperty("--dx", `${dx * s}px`);
+            x.style.setProperty("--dy", `${dy * s}px`);
+            x.classList.add("certo");
+            x.disabled = true;
+            panos[botoes.indexOf(x)].classList.add("aberto");
+          }
+          Juntos.acertou(b);
+          Juntos.depois(250, () => [a, b].forEach(x => x.classList.add("saiu")));
+          if (!naMesa().length) return limpou();
+          if (porTeclado) naMesa()[0].focus();
+          Juntos.diga(CONVITE);
+          Juntos.dica(mostra);
+        }
+
+        function limpou() {
+          Juntos.diga(cena.olhe);
+          if (++m === mesas) return Juntos.depois(2200, () => Juntos.terminou({ frase: cena.festa, cena: paisagem(cena) }));
+          Juntos.depois(1500, () => {
+            const b = Juntos.cria(`<button type="button" class="j-botao proxima">Próxima mesa</button>`);
+            b.onclick = mesa;
+            palco.querySelector(".mesa").append(b);
+            Juntos.dica(() => b.classList.add("dica"));
+          });
+        }
+
+        for (const b of botoes) b.onclick = ev => {
+          if (b === escolhida) {
+            // toque repetido da mão que treme não desfaz a escolha
+            if (performance.now() - escolhidaEm < 600) return;
+            escolhe(null);
+            semDica();
+            return Juntos.diga(CONVITE);
+          }
+          if (escolhida && figura(b) === figura(escolhida)) return junta(escolhida, b, ev.detail === 0);
+          const antes = escolhida, eraDica = b.classList.contains("dica");
+          escolhe(b);
+          b.classList.remove("dica");
+          if (antes) { semDica(); return Juntos.diga(ajuda(antes, b)); }
+          if (!eraDica) semDica();
+          Juntos.diga(figura(b).ache);
+        };
+        Juntos.diga(CONVITE);
+        Juntos.dica(mostra);
+      }
+      mesa();
+    },
+  });
+</script>
+</body>
+</html>

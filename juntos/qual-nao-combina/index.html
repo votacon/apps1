@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffaf0">
+<title>Qual Não Combina?</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@700;800&display=swap">
+<link rel="stylesheet" href="../base.css">
+<style>
+  .j-capa { position: relative; }
+  .j-capa svg { position: absolute; inset: 0; } /* fora do fluxo, para a capa encolher em tela baixa */
+
+  .j-frase { white-space: pre-line; } /* cada parte da explicação na sua linha */
+  .estante { display: block; width: 100%; flex: none; overflow: visible; }
+  .nicho.novo { transform-box: fill-box; transform-origin: 50% 100%; animation: guarda .45s cubic-bezier(.2, 1.5, .4, 1); }
+  @keyframes guarda { from { transform: scale(.86); } }
+
+  /* a mesa tem sempre o mesmo tamanho: com as quatro opções ou com o grupo formado */
+  .mesa { flex: 1; max-height: 440px; min-height: 0; display: grid; gap: 14px; }
+  .opcoes { grid-template: 1fr 1fr / 1fr 1fr; }
+  .opcoes .j-peca { display: grid; align-content: center; justify-items: center; padding: 8px 4px; line-height: 1.2; }
+  .opcoes .j-figura { font-size: 4.25rem; }
+  .opcoes.chega { animation: chega .3s ease-out; }
+  @keyframes chega { from { opacity: 0; transform: translateY(12px); } }
+  .j-figura svg { display: block; width: 1.2em; height: 1.2em; margin: -.05em 0; }
+
+  .juntas { grid-template-rows: 1fr auto; }
+  .trio { display: grid; align-content: center; gap: 10px; padding: 10px 8px; border-radius: 26px; border: 3px solid var(--verde); background: #e3f3dc; box-shadow: 0 0 0 4px var(--verde); }
+  .trio .figuras { display: flex; justify-content: space-evenly; }
+  .trio .j-figura { font-size: 5.5rem; line-height: 1.1; }
+  .trio p { margin: 0; text-align: center; text-wrap: balance; font-size: 1.5rem; line-height: 1.25; font-weight: 700; }
+  .juntas .j-botao { position: relative; margin-bottom: 6px; }
+  .juntas .j-botao.dica { box-shadow: 0 0 0 6px var(--sol), 0 0 0 9px var(--texto); }
+
+  .indo { position: fixed; z-index: 40; margin: 0; pointer-events: none; display: grid; align-content: center; justify-items: center; line-height: 1.2; }
+  .indo .j-figura { font-size: 4.25rem; }
+
+  .j-cena .sala { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  @media (max-height: 620px) {
+    .mesa { gap: 10px; }
+    .opcoes .j-figura, .indo .j-figura { font-size: 3.25rem; }
+    .opcoes .j-peca { padding: 4px 2px; }
+    .trio { gap: 4px; padding: 6px; }
+    .trio .j-figura { font-size: 3.75rem; }
+    .trio p { font-size: 1.375rem; }
+  }
+</style>
+</head>
+<body>
+<script src="../base.js"></script>
+<script>
+  // Uma rodada por linha: o que três têm em comum, as três, a que não combina e o porquê.
+  // O primeiro texto completa a frase "Três delas…". Figura com # é desenhada aqui embaixo, em DESENHOS.
+  // Antes de incluir uma rodada, procure outra resposta possível (cor, tamanho, uso, lugar): só pode haver uma.
+  const BANCO = {
+    calmo: [
+      ["são frutas", "🍎 Maçã", "🍌 Banana", "🍇 Uva", "👟 Tênis", "O tênis é de calçar."],
+      ["são bichos", "🐶 Cachorro", "🐱 Gato", "🐰 Coelho", "☕ Café", "O café é de beber."],
+      ["são flores", "🌹 Rosa", "🌻 Girassol", "🌷 Tulipa", "🔨 Martelo", "O martelo é ferramenta."],
+      ["são roupas", "👕 Camiseta", "👖 Calça", "👗 Vestido", "🍉 Melancia", "A melancia é uma fruta."],
+      ["são de calçar", "👞 Sapato", "👡 Sandália", "👢 Bota", "🐟 Peixe", "O peixe vive na água."],
+      ["são de fazer música", "🎸 Guitarra", "🎹 Piano", "🥁 Tambor", "🥕 Cenoura", "A cenoura é da horta."],
+      ["andam na rua", "🚗 Carro", "🚌 Ônibus", "🏍️ Moto", "🌵 Cacto", "O cacto é uma planta."],
+      ["são aves", "🦉 Coruja", "🦆 Pato", "🦜 Papagaio", "🔑 Chave", "A chave abre a porta."],
+      ["são esportes", "⚽ Futebol", "🏀 Basquete", "🏐 Vôlei", "🍞 Pão", "O pão é da padaria."],
+      ["são doces", "🍫 Chocolate", "🍰 Bolo", "🍮 Pudim", "🚜 Trator", "O trator é da roça."],
+      ["são de beber", "☕ Café", "🥛 Leite", "🍵 Chá", "🧦 Meia", "A meia é de vestir."],
+      ["vivem na água", "🐟 Peixe", "🐙 Polvo", "🐳 Baleia", "👒 Chapéu", "O chapéu vai na cabeça."],
+      ["são da horta", "🥕 Cenoura", "🥒 Pepino", "🥬 Alface", "⏰ Relógio", "O relógio mostra a hora."],
+      ["ficam no céu", "☀️ Sol", "🌙 Lua", "⭐ Estrela", "🚲 Bicicleta", "A bicicleta anda no chão."],
+      ["são de escrever", "✏️ Lápis", "🖊️ Caneta", "🖍️ Giz de cera", "🐔 Galinha", "A galinha é uma ave."],
+      ["são do banho", "🚿 Chuveiro", "🛁 Banheira", "🧼 Sabonete", "🍕 Pizza", "A pizza é de comer."],
+      ["são da costura", "🧵 Linha", "✂️ Tesoura", "🧶 Lã", "🐘 Elefante", "O elefante é um bicho."],
+      ["são de usar no frio", "🧣 Cachecol", "🧤 Luva", "🧥 Casaco", "🍍 Abacaxi", "O abacaxi é uma fruta."],
+      ["são bichos da fazenda", "🐮 Vaca", "🐷 Porco", "🐴 Cavalo", "✈️ Avião", "O avião voa no céu."],
+      ["são lanches", "🍕 Pizza", "🥪 Sanduíche", "🍟 Batatinha", "🔑 Chave", "A chave abre a porta."],
+      ["são de ler", "📖 Livro", "📰 Jornal", "✉️ Carta", "🐸 Sapo", "O sapo vive na lagoa."],
+      ["iluminam", "💡 Lâmpada", "🕯️ Vela", "🔦 Lanterna", "🧀 Queijo", "O queijo é de comer."],
+      ["são plantas", "🌳 Árvore", "🌴 Coqueiro", "🌵 Cacto", "📺 Televisão", "A televisão é da sala."],
+      ["são da padaria", "🍞 Pão", "🥐 Croissant", "🥖 Baguete", "🦁 Leão", "O leão é um bicho."],
+      ["são insetos", "🦋 Borboleta", "🐝 Abelha", "🐜 Formiga", "🧢 Boné", "O boné vai na cabeça."],
+      ["são bichos selvagens", "🐘 Elefante", "🦒 Girafa", "🐒 Macaco", "🥄 Colher", "A colher é da cozinha."],
+      ["vão à mesa", "🥄 Colher", "🍽️ Prato", "🥤 Copo", "🐢 Tartaruga", "A tartaruga é um bicho."],
+      ["são de aniversário", "🎂 Bolo", "🎈 Balão", "🎁 Presente", "🚿 Chuveiro", "O chuveiro é do banho."],
+    ],
+    desafio: [
+      ["têm cordas", "#violao Violão", "#cavaquinho Cavaquinho", "#harpa Harpa", "#flauta Flauta", "A flauta é de sopro."],
+      ["esquentam", "#fogao Fogão", "#torradeira Torradeira", "#cafeteira Cafeteira", "#geladeira Geladeira", "A geladeira gela."],
+      ["são de sopro", "🎺 Trompete", "🎷 Saxofone", "📯 Corneta", "🥁 Tambor", "O tambor é de bater."],
+      ["são instrumentos", "🎻 Violino", "🎹 Piano", "🥁 Tambor", "🎤 Microfone", "O microfone é para a voz."],
+      ["voam", "🦅 Águia", "🕊️ Pomba", "🦜 Papagaio", "🐧 Pinguim", "O pinguim não voa."],
+      ["têm penas", "🦉 Coruja", "🦆 Pato", "🕊️ Pomba", "🦇 Morcego", "O morcego tem pelos."],
+      ["têm asas", "🦋 Borboleta", "🐝 Abelha", "🦟 Mosquito", "🕷️ Aranha", "A aranha não tem."],
+      ["são peixes", "🐟 Sardinha", "🐠 Acará", "🐡 Baiacu", "🐬 Golfinho", "O golfinho é mamífero."],
+      ["vivem no mar", "🐙 Polvo", "🦑 Lula", "🦐 Camarão", "🐸 Sapo", "O sapo vive na lagoa."],
+      ["dão leite", "🐮 Vaca", "🐐 Cabra", "🐑 Ovelha", "🐔 Galinha", "A galinha dá ovos."],
+      ["comem capim", "🐮 Vaca", "🐴 Cavalo", "🐑 Ovelha", "🐶 Cachorro", "O cachorro rói osso."],
+      ["andam aos pulos", "🐸 Sapo", "🦘 Canguru", "🐰 Coelho", "🐢 Tartaruga", "A tartaruga vai devagar."],
+      ["são da família do gato", "🐱 Gato", "🦁 Leão", "🐯 Tigre", "🐶 Cachorro", "O cachorro late."],
+      ["são frutas", "🍊 Laranja", "🍎 Maçã", "🍐 Pera", "🥕 Cenoura", "A cenoura é da horta."],
+      ["têm um caroço só", "🍑 Pêssego", "🥭 Manga", "🥑 Abacate", "🍉 Melancia", "A melancia tem sementes."],
+      ["a gente descasca", "🍌 Banana", "🍊 Laranja", "🍍 Abacaxi", "🍓 Morango", "Morango se come inteiro."],
+      ["dão debaixo da terra", "🥕 Cenoura", "🥔 Batata", "🍠 Batata-doce", "🍅 Tomate", "O tomate dá no pé."],
+      ["são verdes", "🥒 Pepino", "🥬 Alface", "🥦 Brócolis", "🥕 Cenoura", "A cenoura é laranja."],
+      ["são doces", "🍫 Chocolate", "🍰 Bolo", "🍮 Pudim", "🧀 Queijo", "O queijo é salgado."],
+      ["vão ao forno", "🍞 Pão", "🍕 Pizza", "🍪 Biscoito", "🍦 Sorvete", "O sorvete é gelado."],
+      ["são pratos quentes", "🍚 Arroz", "🍝 Macarrão", "🍕 Pizza", "🥗 Salada", "A salada é fria."],
+      ["vêm dos bichos", "🥚 Ovo", "🥛 Leite", "🍯 Mel", "🍚 Arroz", "O arroz vem da planta."],
+      ["são flores", "🌹 Rosa", "🌻 Girassol", "🌷 Tulipa", "🍀 Trevo", "O trevo é uma folha."],
+      ["brilham no céu", "☀️ Sol", "🌙 Lua", "⭐ Estrela", "☁️ Nuvem", "A nuvem traz a chuva."],
+      ["têm motor", "🚗 Carro", "🚌 Ônibus", "🏍️ Moto", "🚲 Bicicleta", "A bicicleta é de pedalar."],
+      ["voam bem alto", "✈️ Avião", "🚁 Helicóptero", "🚀 Foguete", "🚂 Trem", "O trem anda no trilho."],
+      ["se jogam com bola", "⚽ Futebol", "🏀 Basquete", "🏐 Vôlei", "🥊 Boxe", "O boxe é com luvas."],
+      ["são jogos de mesa", "🎲 Dados", "🃏 Baralho", "♟️ Xadrez", "🎳 Boliche", "O boliche é na pista."],
+      ["riscam o papel", "✏️ Lápis", "🖊️ Caneta", "🖍️ Giz de cera", "📏 Régua", "A régua é de medir."],
+      ["são de medir", "📏 Régua", "⚖️ Balança", "⏰ Relógio", "✂️ Tesoura", "A tesoura é de cortar."],
+      ["são de ler", "📖 Livro", "📰 Jornal", "✉️ Carta", "📻 Rádio", "O rádio é de ouvir."],
+      ["têm tela", "📺 Televisão", "💻 Computador", "📱 Celular", "📻 Rádio", "O rádio é só de ouvir."],
+      ["usam eletricidade", "📺 Televisão", "📻 Rádio", "💡 Lâmpada", "🕯️ Vela", "A vela tem chama."],
+      ["são de limpar", "🧹 Vassoura", "🧽 Esponja", "🧼 Sabão", "🧵 Linha", "A linha é de costurar."],
+      ["aquecem no frio", "🧣 Cachecol", "🧤 Luva", "🧥 Casaco", "👒 Chapéu", "O chapéu é para o sol."],
+      ["vão nos pés", "🧦 Meia", "👞 Sapato", "👢 Bota", "🧤 Luva", "A luva vai nas mãos."],
+      ["vão na cabeça", "🧢 Boné", "🎩 Cartola", "👒 Chapéu", "👓 Óculos", "Os óculos vão no rosto."],
+      ["vêm aos pares", "🧦 Meias", "🧤 Luvas", "👞 Sapatos", "🧢 Boné", "O boné é um só."],
+    ],
+  };
+
+  // Rodadas desenhadas têm as quatro figuras desenhadas: misturada com emoji, a diferença de traço entregaria a resposta.
+  const comBraco = (tampo, borda, escala, cordas) => `<g transform="rotate(38 50 50) translate(50 50) scale(${escala}) translate(-50 -52)">
+    <path d="M46 6h8l-1 42h-6z" fill="#5b3418"/><path d="M43-6h14l-2 13H45z" fill="#7a4a2b"/><path d="M41-3h3M41 2h3M56-3h3M56 2h3" stroke="#e8d9b8" stroke-width="3" stroke-linecap="round"/>
+    <path d="M50 38C66 37 70 48 65 58C63 63 66 65 70 71C78 86 68 101 50 101C32 101 22 86 30 71C34 65 37 63 35 58C30 48 34 37 50 38Z" fill="${tampo}" stroke="${borda}" stroke-width="3.5"/>
+    <circle cx="50" cy="65" r="8.5" fill="#3b2110" stroke="${borda}" stroke-width="2.5"/><rect x="40" y="84" width="20" height="5" rx="2" fill="#5b3418"/>
+    <path d="${Array.from({ length: cordas }, (_, i) => `M${(50 + (i - (cordas - 1) / 2) * 1.9).toFixed(1)} 0V86`).join("")}" stroke="#fff6dd" stroke-width=".8"/></g>`;
+  const DESENHOS = {
+    violao: comBraco("#e09a4a", "#9a5420", 1, 4),
+    cavaquinho: comBraco("#f3cf86", "#7a3c16", .78, 4),
+    harpa: `<path d="M33 18V78M41 23V73M49 26V66M57 26V58M65 24V50M73 21V42" stroke="#8a6a3a" stroke-width="1.6"/><path d="M80 14L32 90" stroke="#c98a1c" stroke-width="10" stroke-linecap="round"/><path d="M24 12Q36 6 46 18T80 14" fill="none" stroke="#e2a72e" stroke-width="8" stroke-linecap="round"/><path d="M24 12V88" stroke="#e2a72e" stroke-width="8" stroke-linecap="round"/><path d="M18 94H44" stroke="#9a6410" stroke-width="7" stroke-linecap="round"/><circle cx="24" cy="12" r="7" fill="#f6cd6a" stroke="#9a6410" stroke-width="2"/>`,
+    flauta: `<g transform="rotate(-38 50 50)"><rect x="-6" y="44" width="112" height="12" rx="5" fill="#c3ccd4" stroke="#5f6b76" stroke-width="2.5"/><path d="M0 47.5H100" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M18 43v14M44 43v14M92 43v14" stroke="#5f6b76" stroke-width="3"/><rect x="3" y="39" width="12" height="9" rx="4" fill="#e8edf1" stroke="#5f6b76" stroke-width="2"/>${[51, 59, 67, 75, 83].map(x => `<circle cx="${x + 2}" cy="47" r="4" fill="#f4f7f9" stroke="#5f6b76" stroke-width="1.8"/>`).join("")}</g>`,
+    fogao: `<path d="M24 92v6M76 92v6" stroke="#4a4038" stroke-width="6"/><rect x="14" y="26" width="72" height="68" rx="6" fill="#fbf7ef" stroke="#5c5147" stroke-width="3"/><path d="M14 40H86" stroke="#5c5147" stroke-width="2.5"/>${[25, 41, 59, 75].map(x => `<circle cx="${x}" cy="33" r="3.4" fill="#c8452e"/>`).join("")}
+      <rect x="24" y="52" width="52" height="32" rx="5" fill="#4b2c1a"/><rect x="28" y="56" width="44" height="24" rx="3" fill="#ffb84d"/><path d="M36 78q0-14 14-14t14 14z" fill="#a85a24"/><path d="M28 46.500H72" stroke="#5c5147" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M22 25H42M58 25H78" stroke="#2f2a26" stroke-width="5" stroke-linecap="round"/><path d="M26 21q-3-7 2-11q0 5 4 6q2-5 0-9q8 6 6 14zM62 21q-3-7 2-11q0 5 4 6q2-5 0-9q8 6 6 14z" fill="#ff8a1f"/>`,
+    torradeira: `<path d="M27 50V28q-5-12 9-12h6q12 0 7 12v22zM53 50V28q-5-12 9-12h6q12 0 7 12v22z" fill="#eab46a" stroke="#a4642a" stroke-width="3"/><path d="M12 86V56q0-14 14-14h48q14 0 14 14v30z" fill="#d9583f" stroke="#7c2716" stroke-width="3"/><path d="M22 78V58q0-7 8-7" fill="none" stroke="#ffc2b3" stroke-width="4" stroke-linecap="round"/><rect x="8" y="84" width="84" height="8" rx="4" fill="#4a4038"/><path d="M88 56h7" stroke="#4a4038" stroke-width="6" stroke-linecap="round"/><circle cx="68" cy="70" r="7" fill="#fff3e0" stroke="#7c2716" stroke-width="2.5"/><path d="M68 70v-4" stroke="#7c2716" stroke-width="2.5" stroke-linecap="round"/>`,
+    cafeteira: `<path d="M18 94V14q0-6 6-6h52q8 0 8 8v14H40v52h44v12z" fill="#4c5a55" stroke="#26302c" stroke-width="3" stroke-linejoin="round"/><path d="M26 18v66" stroke="#8fa39b" stroke-width="4" stroke-linecap="round"/><path d="M52 30h20l-3 7H55z" fill="#26302c"/><path d="M48 44h28q8 14 4 30q-1 6-6 6H50q-5 0-6-6q-4-16 4-30z" fill="#e6f2f5" stroke="#26302c" stroke-width="2.5"/><path d="M44.500 58h35.500q2 8 0 16q-1 4.500-6 4.500H50q-5 0-6-4.500q-2-8 .500-16z" fill="#5a2f14"/><path d="M82 50q12 0 10 12t-11 10" fill="none" stroke="#26302c" stroke-width="5" stroke-linecap="round"/><circle cx="62" cy="19" r="4" fill="#ff8a1f"/>`,
+    geladeira: `<path d="M32 92v6M68 92v6" stroke="#4a4038" stroke-width="6"/><rect x="22" y="4" width="56" height="90" rx="9" fill="#bfe3e0" stroke="#33605d" stroke-width="3"/><path d="M22 36H78" stroke="#33605d" stroke-width="3"/><path d="M31 17v11M31 45v20" stroke="#33605d" stroke-width="5" stroke-linecap="round"/><path d="M70 12v76" stroke="#e6f7f5" stroke-width="5" stroke-linecap="round"/><path d="M50 12v16M43 16l14 8M57 16l-14 8" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="52" r="5" fill="#e8455f"/><rect x="43" y="58" width="15" height="17" rx="1.500" fill="#fff8d8"/><path d="M46.500 64h8M46.500 69h6" stroke="#9a8a5a" stroke-width="1.600"/>`,
+  };
+
+  const parte = texto => { const i = texto.indexOf(" "); return { figura: texto.slice(0, i), nome: texto.slice(i + 1) }; };
+  const maiuscula = t => t[0].toUpperCase() + t.slice(1);
+  const desenho = (figura, medidas = "") => `<svg ${medidas} viewBox="0 0 100 100" aria-hidden="true">${DESENHOS[figura.slice(1)]}</svg>`;
+  const figuraHtml = figura => `<span class="j-figura" aria-hidden="true">${figura[0] === "#" ? desenho(figura) : figura}</span>`;
+  const figuraSvg = (figura, x, y, tam) => figura[0] === "#" ? desenho(figura, `x="${x - tam / 2}" y="${y - tam / 2}" width="${tam}" height="${tam}"`)
+    : `<text x="${x}" y="${y + tam * .35}" font-size="${tam}" text-anchor="middle">${figura}</text>`;
+
+  // ---------- a estante: um nicho por rodada, em duas prateleiras ----------
+  const FUNDOS = ["#ffe39a", "#f9cdd3", "#cfe6c3", "#d3ebf5", "#ddd0f0", "#ffd9b8", "#d6efe4", "#fbe0ec"];
+  // no nicho baixo as três ficam lado a lado; no alto, uma em cima das outras duas
+  // devolve o miolo de um <svg>; (x, y) é o canto de cima e grupos são os trios já guardados
+  function estante(x, y, largura, altura, nichos, grupos, novo = -1) {
+    const alto = altura > 60, colunas = nichos / 2, tabua = 8, passo = (largura - tabua) / colunas, linha = altura + tabua;
+    const lista = Array.from({ length: nichos }, (_, i) => {
+      const nx = x + tabua + (i % colunas) * passo, ny = y + 14 + Math.floor(i / colunas) * linha, w = passo - tabua, g = grupos[i], tam = alto ? Math.min(altura * .46, w / 2.45) : Math.min(altura * .74, w / 3.6);
+      return `<g class="nicho${i === novo ? " novo" : ""}"><rect x="${nx}" y="${ny}" width="${w}" height="${altura}" rx="5" fill="${g ? FUNDOS[i] : "#a96c3a"}"/>
+        <path d="M${nx} ${ny + 9}v-4q0-5 5-5h${w - 10}q5 0 5 5v4z" fill="#5b3418" opacity="${g ? .16 : .3}"/>
+        ${g ? `<ellipse cx="${nx + w / 2}" cy="${ny + altura - 3}" rx="${w * .44}" ry="3" fill="#5b3418" opacity=".22"/>${g.map((f, k) => figuraSvg(f, nx + w / 2 + (k - 1) * tam * (alto ? .6 : 1.14), ny + altura - tam * (alto && k === 1 ? 1.4 : .5) - 3, tam)).join("")}`
+          : `<path d="M${nx + w * .3} ${ny + altura - 5}H${nx + w * .7}" stroke="#5b3418" stroke-width="3" stroke-linecap="round" opacity=".25"/>`}</g>`;
+    }).join("");
+    const base = y + 14 + 2 * linha;
+    return `<rect x="${x}" y="${y + 6}" width="${largura}" height="${base - y - 6}" rx="6" fill="#d1935a"/><path d="M${x + 2} ${y + 14}V${base - 4}M${x + largura - 2} ${y + 14}V${base - 4}" stroke="#eab987" stroke-width="2"/>
+      <path d="M${x + 8} ${y + 14 + linha - 1.5}H${x + largura - 8}" stroke="#eab987" stroke-width="2"/>
+      ${lista}<rect x="${x - 5}" y="${y}" width="${largura + 10}" height="11" rx="5.500" fill="#b9733a"/><path d="M${x + 1} ${y + 3.5}H${x + largura - 1}" stroke="#eab987" stroke-width="2.500" stroke-linecap="round"/>
+      <rect x="${x - 5}" y="${base - 4}" width="${largura + 10}" height="10" rx="5" fill="#b9733a"/>`;
+  }
+
+  // a sala da festa: a mesma estante, agora inteira, com flores em cima e a luz da janela
+  function sala(grupos) {
+    const flor = (i, x, y, h) => Juntos.flor(i).replace("<svg ", `<svg x="${x}" y="${y}" width="${h * 2 / 3}" height="${h}" `);
+    return `<svg class="sala" viewBox="0 0 368 300" preserveAspectRatio="xMidYMax meet" overflow="visible" aria-hidden="true">
+      <rect x="-600" y="-500" width="1600" height="760" fill="#fbe3bd"/><path d="${Array.from({ length: 30 }, (_, i) => `M${-520 + i * 48} -500V250`).join("")}" stroke="#f6d5a4" stroke-width="12"/>
+      <rect x="-600" y="248" width="1600" height="300" fill="#b97a4a"/><rect x="-600" y="244" width="1600" height="9" fill="#fff6e4"/><ellipse cx="184" cy="280" rx="176" ry="14" fill="#e8838f"/><ellipse cx="184" cy="279" rx="150" ry="9" fill="#f9cdd3"/>
+      <path d="M36 262v14M332 262v14" stroke="#8a4f22" stroke-width="13" stroke-linecap="round"/>${estante(14, 98, 340, 68, grupos.length, grupos)}
+      <g transform="translate(228 8)"><rect width="104" height="76" rx="8" fill="#fff6e4" stroke="#b9733a" stroke-width="5"/><rect x="7" y="7" width="90" height="62" rx="3" fill="#bfe3f3"/><circle cx="68" cy="32" r="14" fill="#ffc83d"/><circle cx="68" cy="32" r="20" fill="#ffdc7f" opacity=".5"/><path d="M7 58Q30 40 54 54T97 50V69H7z" fill="#6fae62"/><path d="M52 7V69" stroke="#fff6e4" stroke-width="5"/></g>
+      ${flor(3, 45, 11, 66)}${flor(0, 75, 6, 70)}${flor(2, 62, 2, 72)}${flor(5, 92, 15, 60)}<path d="M62 62h52l-7 36H69z" fill="#d9583f"/><rect x="58" y="58" width="60" height="10" rx="5" fill="#e9745c"/><path d="M72 74l3 18" stroke="#f6a593" stroke-width="4" stroke-linecap="round"/>
+      <g transform="translate(150 66)"><path d="M0 0h54v9H0z" fill="#14532d"/><path d="M4 9h50v10H4z" fill="#f5b400"/><path d="M0 19h46v13H0z" fill="#c8452e"/><path d="M6 4.500h14M10 14h12M6 25.500h16" stroke="#fff6e4" stroke-width="2.500" stroke-linecap="round"/></g></svg>`;
+  }
+
+  const CAPA = `<svg viewBox="0 0 330 200"><g font-size="66" text-anchor="middle"><ellipse cx="165" cy="188" rx="150" ry="9" fill="#14532d" opacity=".14"/>
+    <path d="M36 172v14M214 172v14" stroke="#8a4f22" stroke-width="12" stroke-linecap="round"/><rect x="20" y="22" width="210" height="152" rx="8" fill="#d1935a"/><rect x="30" y="36" width="190" height="60" rx="6" fill="#ffe39a"/><rect x="30" y="106" width="190" height="60" rx="6" fill="#f9cdd3"/>
+    <path d="M30 45v-4q0-5 5-5h180q5 0 5 5v4zM30 115v-4q0-5 5-5h180q5 0 5 5v4z" fill="#5b3418" opacity=".16"/><rect x="13" y="12" width="224" height="14" rx="7" fill="#b9733a"/>
+    ${[["🍎", 62, 67], ["🍌", 125, 67], ["🍇", 188, 67], ["🌹", 62, 137], ["🌻", 125, 137], ["🌷", 188, 137]].map(([f, x, y]) => figuraSvg(f, x, y, 50)).join("")}
+    <path d="M238 132q14-24 30-14" fill="none" stroke="#14532d" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 11"/><g transform="rotate(10 288 154)">${figuraSvg("👟", 288, 152, 62)}</g></g></svg>`;
+
+  // ---------- sorteio ----------
+  // Cada nível é um baralho: só volta a embaralhar quando acaba. Na mesma partida nenhuma figura ou nome se repete.
+  const baralho = { calmo: [], desafio: [] };
+  const marcas = rodada => rodada.slice(1, 5).flatMap(t => Object.values(parte(t)));
+  function tira(nivel, n) {
+    const mao = [], usadas = new Set();
+    while (mao.length < n) {
+      const i = baralho[nivel].findIndex(r => !marcas(r).some(m => usadas.has(m)));
+      if (i < 0) { baralho[nivel] = Juntos.embaralha(BANCO[nivel]); continue; }
+      const [r] = baralho[nivel].splice(i, 1);
+      marcas(r).forEach(m => usadas.add(m));
+      mao.push(r);
+    }
+    return mao;
+  }
+
+  Juntos.jogo({
+    nome: "Qual Não Combina?", frase: "Toque na figura que não combina.", capa: CAPA, cor: "var(--ceu)",
+    calmo: "6 rodadas", desafio: "8 rodadas para pensar",
+    comecar(nivel, palco) {
+      const semMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const rodadas = tira(nivel, nivel === "calmo" ? 6 : 8), guardados = [];
+      Juntos.etapas(rodadas.length);
+
+      const monta = (mesa, novo) => { palco.innerHTML = `<svg class="estante" viewBox="0 0 368 116" aria-hidden="true">${estante(6, 0, 356, 40, rodadas.length, guardados, novo)}</svg>${mesa}`; };
+
+      function rodada() {
+        const [comum, ...textos] = rodadas[guardados.length], porque = textos.pop(), pecas = textos.map(parte), intrusa = pecas[3];
+        Juntos.diga("Qual não combina?");
+        monta(`<div class="mesa opcoes chega">${Juntos.embaralha(pecas).map(p => `<button type="button" class="j-peca" data-n="${p.nome}">${figuraHtml(p.figura)}<span>${p.nome}</span></button>`).join("")}</div>`, guardados.length - 1);
+        const mesa = palco.querySelector(".mesa"), botao = p => mesa.querySelector(`[data-n="${p.nome}"]`), certo = botao(intrusa);
+
+        const explica = () => Juntos.diga(`Três delas ${comum}. Esta, não.`);
+        const destaca = () => { certo.classList.add("dica"); explica(); };
+        // no desafio a primeira dica só conta o que as três têm em comum
+        Juntos.dica(nivel === "calmo" ? destaca : () => { Juntos.diga(`Três delas ${comum}.`); Juntos.dica(destaca); });
+
+        for (const b of mesa.children) b.onclick = () => {
+          if (b !== certo) { Juntos.quase(b, certo); explica(); Juntos.dica(destaca); return; }
+          Juntos.acertou(certo);
+          Juntos.diga(`${maiuscula(comum)}.\n${porque}`);
+          junta(pecas.slice(0, 3), botao, certo);
+        };
+      }
+
+      // a que não combina vai embora e as outras três se encontram
+      function junta(trio, botao, certo) {
+        const antes = trio.map(p => botao(p).querySelector(".j-figura").getBoundingClientRect());
+        if (!semMovimento) despede(certo);
+        const nomes = trio.map(p => p.nome.toLowerCase());
+        const mesa = Juntos.cria(`<div class="mesa juntas"><div class="trio"><div class="figuras">${trio.map(p => figuraHtml(p.figura)).join("")}</div><p>${maiuscula(`${nomes[0]}, ${nomes[1]} e ${nomes[2]}`)}</p></div><button type="button" class="j-botao">Continuar</button></div>`);
+        palco.querySelector(".mesa").replaceWith(mesa);
+        const figuras = [...mesa.querySelectorAll(".j-figura")], continuar = mesa.querySelector("button");
+        if (!semMovimento) figuras.forEach((f, i) => f.animate([{ transform: ate(f, antes[i]) }, { transform: "none" }], { duration: 600, easing: "cubic-bezier(.3,1.3,.5,1)" }));
+        continuar.focus({ preventScroll: true });
+        Juntos.dica(() => continuar.classList.add("dica"));
+        continuar.onclick = () => { continuar.onclick = null; guarda(trio, figuras); };
+      }
+
+      function guarda(trio, figuras) {
+        const nicho = palco.querySelectorAll(".nicho")[guardados.length].getBoundingClientRect(), voo = semMovimento ? 0 : 480;
+        Juntos.dica(null);
+        Juntos.trava(voo + 300);
+        if (voo) figuras.forEach((f, i) => {
+          const l = nicho.width / 3.2, alvo = { left: nicho.left + nicho.width / 2 + (i - 1) * l - l / 2, top: nicho.top + (nicho.height - l) / 2, width: l, height: l };
+          f.style.zIndex = 5;
+          f.animate([{ transform: "none" }, { transform: ate(f, alvo) }], { duration: voo, easing: "cubic-bezier(.5,0,.3,1)", fill: "forwards" });
+        });
+        Juntos.depois(voo, () => {
+          guardados.push(trio.map(p => p.figura));
+          if (guardados.length < rodadas.length) { rodada(); document.querySelector(".j-frase").focus({ preventScroll: true }); return; }
+          Juntos.diga("A estante está completa!");
+          monta('<div class="mesa"></div>', guardados.length - 1);
+          Juntos.depois(1000, () => Juntos.terminou({ frase: `Os ${guardados.length} grupos estão na estante.`, cena: sala(guardados) }));
+        });
+      }
+
+      rodada();
+    },
+  });
+
+  // transform que leva o elemento, de onde está, até o retângulo dado
+  function ate(el, r) {
+    const a = el.getBoundingClientRect();
+    return `translate(${r.left + r.width / 2 - a.left - a.width / 2}px, ${r.top + r.height / 2 - a.top - a.height / 2}px) scale(${r.height / a.height})`;
+  }
+  // a figura dá um pulinho e sai pelo lado mais perto
+  function despede(botao) {
+    const r = botao.getBoundingClientRect(), lado = r.left + r.width / 2 < innerWidth / 2 ? -1 : 1, copia = botao.cloneNode(true);
+    copia.className = "j-peca indo";
+    copia.inert = true;
+    copia.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+    document.body.append(copia);
+    copia.animate([{ transform: "none" }, { transform: `translate(${-lado * 6}px,-26px) rotate(${-lado * 5}deg)`, offset: .35, easing: "ease-in" }, { transform: `translate(${lado * r.width * 1.3}px,30px) rotate(${lado * 16}deg)`, opacity: .2 }],
+      { duration: 750, easing: "ease-out", fill: "forwards" }).onfinish = () => copia.remove();
+  }
+</script>
+</body>
+</html>

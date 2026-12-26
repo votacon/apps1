@@ -7,57 +7,92 @@
 <title>Juntos</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@700;800&display=swap">
+<link rel="stylesheet" href="base.css">
 <style>
-  /* Público: pessoas com demência. Fundo liso, letra de 22px ou mais, contraste de 7:1 ou mais,
-     sem azul nos botões, sem itálico e sem animação. Um tema só, para a tela ter sempre a mesma cara. */
-  :root { --fundo: #fffaf0; --texto: #1f1b16; --verde: #14532d; --cartao: #ffffff; --linha: #6b6255; color-scheme: light; }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--fundo); color: var(--texto); -webkit-text-size-adjust: 100%;
-    font: 400 1.375rem/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 640px; margin: 0 auto;
-    padding: max(12px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom)); }
-  a:focus-visible { outline: 4px solid var(--texto); outline-offset: 3px; }
-  .voltar { margin-top: 24px; display: inline-flex; align-items: center; min-height: 64px; color: var(--verde); font-weight: 700; }
-  h1 { font-size: 2.75rem; line-height: 1.1; margin: 16px 0 8px; }
+  main { max-width: 640px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom)); }
+  h1 { font-size: 3rem; }
   p { margin: 0; }
   ul { padding: 0; margin: 0; list-style: none; }
-  #lista { margin: 28px 0 40px; display: grid; gap: 20px; }
-  .atividade { display: flex; align-items: center; gap: 18px; padding: 22px 18px; border-radius: 20px;
-    background: var(--verde); color: #fff; text-decoration: none; }
-  .atividade .figura { flex: none; font-size: 3rem; line-height: 1; }
-  .atividade strong { display: block; font-size: 1.625rem; line-height: 1.2; margin-bottom: 4px; }
-  h2 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 14px; }
-  .dicas { background: var(--cartao); border: 2px solid var(--linha); border-radius: 20px; padding: 22px 18px; }
+
+  .jardim { position: relative; height: 250px; margin: 16px 0 12px; border-radius: 30px; overflow: hidden; background: linear-gradient(#bfe3f3, #fdf1cf 70%); }
+  .jardim .sol { position: absolute; right: 34px; top: 24px; width: 58px; height: 58px; border-radius: 50%; background: #ffc83d; box-shadow: 0 0 0 10px #ffdc7f88, 0 0 0 24px #ffe9ac77; }
+  .jardim .morro { position: absolute; border-radius: 50%; }
+  .jardim .j-flor { position: absolute; overflow: visible; translate: -50% 0; transform-origin: 50% 100%; animation: j-brota .7s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(min(var(--i), 20) * 45ms); }
+  .legenda { text-align: center; font-weight: 700; }
+
+  #lista { margin: 30px 0 44px; display: grid; gap: 18px; }
+  .atividade { display: grid; grid-template-columns: 96px 1fr; min-height: 116px; border-radius: 26px; overflow: hidden; background: var(--cartao);
+    border: 3px solid var(--texto); box-shadow: 0 6px 0 #d9cdb8; color: var(--texto); text-decoration: none; }
+  .atividade:active { transform: translateY(4px); box-shadow: 0 2px 0 #d9cdb8; }
+  .atividade .figura { display: grid; place-items: center; font-size: 3.4rem; line-height: 1; background: var(--tom); border-right: 3px solid var(--texto); }
+  .atividade .texto { align-self: center; padding: 14px 14px 14px 16px; line-height: 1.25; }
+  .atividade strong { display: block; font: 800 1.625rem/1.1 var(--titulo); margin-bottom: 5px; }
+
+  h2 { font-size: 1.75rem; margin: 0 0 14px; }
+  .dicas { background: var(--cartao); border: 2px solid var(--linha); border-radius: 26px; padding: 22px 18px; }
   .dicas li + li { margin-top: 16px; }
   .aviso { margin-top: 32px; }
+  .voltar { margin-top: 24px; display: inline-flex; align-items: center; min-height: 64px; color: var(--verde); font-weight: 700; }
 </style>
 </head>
 <body>
 <main>
   <h1>Juntos</h1>
-  <p>Atividades para passar um bom tempo a dois.</p>
+  <p>Jogos calmos, para jogar sozinho ou a dois.</p>
+  <div class="jardim" id="jardim" aria-hidden="true">
+    <div class="sol"></div>
+    <div class="morro" style="left:-30%;width:100%;height:220px;bottom:-110px;background:#9ccf8c"></div>
+    <div class="morro" style="right:-35%;width:120%;height:220px;bottom:-125px;background:#84bf74"></div>
+    <div class="morro" style="left:-20%;width:140%;height:180px;bottom:-105px;background:#6fae62"></div>
+  </div>
+  <p class="legenda" id="legenda"></p>
   <ul id="lista"></ul>
   <section class="dicas" aria-labelledby="dicas">
     <h2 id="dicas">Para quem acompanha</h2>
     <ul>
-      <li>Não existe resposta certa. Se a resposta mudar, tudo bem.</li>
-      <li>Espere com calma e responda você também.</li>
+      <li>Comece pelo nível Calmo. Se ficar fácil demais, passe para o Com desafio.</li>
+      <li>Espere com calma. Se a pessoa travar, a dica aparece sozinha.</li>
       <li>Não corrija nem pergunte “você se lembra?”.</li>
-      <li>Se o assunto entristecer, troque de cartão. Se cansar, pare.</li>
+      <li>Aproveite as figuras para puxar conversa.</li>
+      <li>Se o assunto entristecer, troque de jogo. Se cansar, pare.</li>
     </ul>
   </section>
-  <p class="aviso">Estas atividades não tratam, não freiam e não previnem o Alzheimer. Em caso de dúvida, fale com a equipe de saúde.</p>
+  <p class="aviso">Estes jogos são para se divertir e exercitar a mente. Não tratam, não freiam e não previnem o Alzheimer. Em caso de dúvida, fale com a equipe de saúde.</p>
   <!-- fica no fim de propósito: no topo, um toque sem querer levaria a pessoa para os outros jogos -->
   <a class="voltar" href="../">Sair para os outros apps</a>
 </main>
+<script src="base.js"></script>
 <script>
   // Uma linha por pasta de juntos/.
   const atividades = [
-    { pasta: "conversa-em-dupla", nome: "Conversa em Dupla", figura: "💬", descricao: "Escolham do que gostam mais e conversem." },
+    { pasta: "cada-coisa-no-lugar", nome: "Cada Coisa no Lugar", figura: "🧺", cor: "var(--barro)", descricao: "Arrume a casa, um cômodo por vez." },
+    { pasta: "ache-o-par", nome: "Ache o Par", figura: "🌷", cor: "var(--rosa)", descricao: "Encontre as figuras iguais." },
+    { pasta: "complete-o-ditado", nome: "Complete o Ditado", figura: "📜", cor: "var(--sol)", descricao: "Água mole em pedra dura…" },
+    { pasta: "qual-nao-combina", nome: "Qual Não Combina?", figura: "🍓", cor: "var(--folha)", descricao: "Três são parecidas. Uma não é." },
+    { pasta: "quebra-cabeca", nome: "Quebra-Cabeça", figura: "🧩", cor: "var(--ceu)", descricao: "Monte uma cena bonita." },
+    { pasta: "conversa-em-dupla", nome: "Conversa em Dupla", figura: "💬", cor: "var(--lilas)", descricao: "Para dois: do que você gosta mais?" },
   ];
-  document.getElementById("lista").innerHTML = atividades.map(a => `<li><a class="atividade" href="${a.pasta}/">
+  document.getElementById("lista").innerHTML = atividades.map(a => `<li><a class="atividade" href="${a.pasta}/" style="--tom:${a.cor}">
     <span class="figura" aria-hidden="true">${a.figura}</span>
-    <span><strong>${a.nome}</strong>${a.descricao}</span></a></li>`).join("");
+    <span class="texto"><strong>${a.nome}</strong>${a.descricao}</span></a></li>`).join("");
+
+  // O jardim: uma flor por partida terminada, guardada só neste aparelho. Nunca murcha nem diminui.
+  function plantaJardim() {
+    const n = Juntos.plantadas(), jardim = document.getElementById("jardim");
+    jardim.querySelectorAll(".j-flor").forEach(f => f.remove());
+    // desenha até 45 (depois disso não cabe); sem nenhuma, mostra três brotos
+    for (let i = 0; i < Math.min(n || 3, 45); i++) {
+      const flor = Juntos.cria(Juntos.flor(i, !n)), fila = i % 3; // três filas: a da frente é maior
+      flor.style.cssText += `;left:${6 + (i * 61.8 + 44) % 88}%;bottom:${[34, 62, 8][fila]}px;height:${[92, 74, 108][fila]}px;z-index:${[2, 1, 3][fila]}`;
+      jardim.append(flor);
+    }
+    document.getElementById("legenda").textContent = !n ? "Termine um jogo e plante a primeira flor!" : n === 1 ? "Seu jardim já tem 1 flor!" : `Seu jardim já tem ${n} flores!`;
+  }
+  // pageshow também roda quando a pessoa volta pelo botão do celular
+  addEventListener("pageshow", plantaJardim);
 </script>
 </body>
 </html>

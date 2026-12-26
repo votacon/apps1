@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffaf0">
+<title>Complete o Ditado</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@700;800&display=swap">
+<link rel="stylesheet" href="../base.css">
+<style>
+  :root { --linho: #fcf4e3; --vinho: #6e1029; --madeira: #8a5228;
+    --trama: linear-gradient(#0000 75%, #a8854a3d 0) 0 0 / 4px 4px, linear-gradient(90deg, #0000 75%, #a8854a3d 0) 0 0 / 4px 4px, #f3e5c8; }
+  .j-frase { min-height: 1.2em; }
+
+  /* pergunta: o pano ainda por bordar, com a agulha parada na parte que falta */
+  .pano { flex: 1; max-height: 210px; display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 12px solid transparent; border-radius: 14px;
+    background: linear-gradient(var(--linho) 0 0) padding-box, var(--trama) border-box; box-shadow: 0 0 0 2px #d8c08f, 0 6px 14px #6b46201f;
+    outline: 3px dashed #b3324f; outline-offset: -9px; }
+  .pano .figura { flex: none; font-size: 4.25rem; line-height: 1.15; }
+  .pano > div { flex: 1; min-width: 0; }
+  .pano p { margin: 0; font: 700 1.75rem/1.15 var(--titulo); color: var(--vinho); text-wrap: balance; }
+  .lacuna { position: relative; display: flex; align-items: center; min-height: 46px; margin-top: 4px; font: 700 1.75rem/1.15 var(--titulo); color: var(--verde); }
+  .lacuna svg { width: 100%; height: 34px; overflow: visible; }
+  .lacuna.pista { padding: 0 12px; border-radius: 12px; background: #ffe9a8; box-shadow: 0 0 0 3px #c98f00; }
+
+  .finais { display: grid; gap: 11px; }
+  .finais .j-peca { padding: 8px 20px; line-height: 1.2; text-wrap: balance; }
+  /* a mão da base apontaria de cima e cobriria o final vizinho; aqui ela vem do lado */
+  .finais .j-peca.dica::before { content: "👉"; content: "👉" / ""; left: -13px; top: 50%; translate: 0 -50%; font-size: 2rem; }
+
+  .calmo .pano { max-height: 300px; flex-direction: column; justify-content: center; gap: 4px; text-align: center; padding: 14px; }
+  .calmo .pano > div { width: 100%; flex: none; }
+  .calmo .pano .figura { font-size: 5.5rem; }
+  .calmo .pano p, .calmo .lacuna { font-size: 2rem; }
+  .calmo .lacuna { justify-content: center; max-width: 280px; margin-inline: auto; }
+  .calmo .lacuna svg { width: 210px; }
+  .calmo .finais { gap: 16px; }
+  .calmo .finais .j-peca { min-height: 80px; font-size: 1.625rem; }
+
+  /* acerto: o quadrinho pronto, com barrado de ponto-cruz e moldura de madeira */
+  .quadro { flex: 1; max-height: 460px; margin: 0; display: flex; flex-direction: column; padding: 11px; border-radius: 10px;
+    background: linear-gradient(135deg, #b9793f, var(--madeira) 45%, #a5672f 55%, #6f3f1c); box-shadow: 0 8px 18px #5a34124d, inset 0 0 0 2px #ffffff30, inset 0 0 0 11px #0000; animation: pendura .5s cubic-bezier(.2, 1.3, .4, 1) both; }
+  .tela { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 6px 4px; text-align: center;
+    border: 28px solid transparent; background: linear-gradient(var(--linho) 0 0) padding-box, var(--trama) border-box; box-shadow: 0 0 0 2px #5a3213, inset 0 0 0 1px #d8c08f; }
+  .tela .bordado { width: 128px; height: 128px; }
+  .tela p { margin: 0; font: 800 1.875rem/1.16 var(--titulo); color: var(--vinho); text-wrap: balance; }
+  .tela .final { display: block; color: var(--verde); }
+  .tela.longa .bordado { width: 88px; height: 88px; }
+  .bordado { display: grid; place-items: center; }
+  .bordado img { width: 100%; height: 100%; object-fit: contain; }
+  @keyframes pendura { from { transform: scale(.86) rotate(-2deg); opacity: 0; } }
+
+  /* os ganhos até agora: cada ditado pendura um quadrinho nesta fila */
+  .fila { display: flex; justify-content: center; align-items: center; gap: 6px; }
+  .mini { aspect-ratio: 1; display: grid; place-items: center; padding: 2px; background: var(--linho); border: 4px solid var(--madeira); border-radius: 5px; box-shadow: 0 2px 4px #5a341255; }
+  .mini .bordado { width: 100%; }
+  .fila .mini { flex: 0 1 42px; min-width: 0; }
+  .fila .vaga { background: none; border: 3px dashed #bda77f; box-shadow: none; }
+  .proximo.dica { outline: 6px solid var(--sol); outline-offset: 3px; }
+
+  /* festa: a parede da sala */
+  .parede { position: absolute; inset: 0; display: flex; flex-direction: column; background: repeating-linear-gradient(90deg, #f0b48c 0 22px, #edaa7f 22px 44px); }
+  .parede .quadrinhos { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; align-content: space-evenly; justify-content: center; gap: 6px 12px; padding: 14px 8px 4px; }
+  .parede .mini { position: relative; width: 27%; padding: 9px; border-width: 6px; outline: 3px dotted var(--linha-de-bordar); outline-offset: -12px; animation: pendura .5s cubic-bezier(.2, 1.3, .4, 1) both; animation-delay: calc(var(--i) * 80ms); }
+  .parede .oito .mini { width: 21%; padding: 7px; border-width: 5px; outline-width: 2px; outline-offset: -9px; }
+  .parede .mini:nth-child(even) { translate: 0 7px; }
+  .parede .mini::before { content: ""; position: absolute; left: 50%; top: -13px; width: 12px; height: 12px; translate: -50% 0; rotate: 45deg; border: solid #6f3f1c; border-width: 2px 0 0 2px; }
+  .parede .movel { flex: none; display: block; width: 100%; height: 92px; }
+
+  .capa-parede { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: 14px; background: repeating-linear-gradient(90deg, #f3c7a6 0 22px, #f0bc97 22px 44px); }
+  .capa-parede .mini { flex: none; width: 66px; padding: 5px; border-width: 6px; }
+  .capa-parede .mini:first-child { translate: 0 -34px; }
+  .capa-parede .mini:last-child { translate: 0 34px; }
+  .capa-quadro { position: relative; height: 80%; aspect-ratio: 1; }
+  .j-capa .capa-quadro > svg { position: absolute; inset: 0; overflow: visible; }
+  .capa-quadro .bordado { position: absolute; inset: 25%; }
+
+  @media (max-width: 350px) {
+    .pano { gap: 8px; padding: 8px 8px; }
+    .pano .figura { font-size: 3.25rem; }
+    .pano p, .lacuna { font-size: 1.5rem; }
+    .calmo .pano p, .calmo .lacuna { font-size: 1.625rem; }
+    .finais .j-peca { padding: 8px 16px; }
+    .tela { border-width: 24px; }
+    .tela p { font-size: 1.625rem; }
+  }
+  @media (max-height: 620px) {
+    .lacuna { min-height: 38px; margin-top: 2px; }
+    .calmo .pano { padding: 6px 10px; }
+    .calmo .pano .figura { font-size: 3.5rem; }
+    .calmo .finais { gap: 12px; }
+    .calmo .finais .j-peca { min-height: 66px; font-size: 1.5rem; }
+    .tela .bordado { width: 76px; height: 76px; }
+    .tela.longa .bordado { width: 56px; height: 56px; }
+    .tela { gap: 4px; padding: 0; }
+    .fila .mini { flex-basis: 32px; }
+    .quadro { padding: 8px; }
+    .parede .movel { height: 46px; }
+    .parede .quadrinhos { padding-top: 12px; }
+    .parede .mini { width: 20%; }
+    .parede .oito .mini { width: 18%; }
+    .parede .mini, .parede .oito .mini { padding: 4px; border-width: 4px; outline: none; }
+    .capa-parede .mini { width: 52px; padding: 2px; border-width: 5px; }
+  }
+</style>
+</head>
+<body>
+<script src="../base.js"></script>
+<script>
+  // Um ditado por linha: [figura, começo, final, finais parecidos (Com desafio), final absurdo (Calmo)].
+  // A barra "|" no final marca até onde vai a primeira dica ("tanto bate…"); nenhum outro final pode começar igual a ela.
+  // Os finais parecidos rimam ou combinam no sentido, mas não podem ser uma versão conhecida do ditado.
+  const CONHECIDOS = [
+    ["💧", "Água mole em pedra dura,", "tanto bate| até que fura", ["um dia fica bem pura", "com jeito tudo se apura", "escorre e não se mistura"], "compra pão na padaria"],
+    ["🌽", "De grão em grão,", "a galinha| enche o papo", ["se enche o caldeirão", "o milho vira pão", "cresce a plantação"], "o ônibus chega à praia"],
+    ["👄", "Quem tem boca", "vai| a Roma", ["conta a novidade", "pede e recebe", "prova o tempero"], "estaciona o carro"],
+    ["🐦", "Mais vale um pássaro na mão", "do que dois| voando", ["do que a gaiola vazia", "do que um ninho no telhado", "do que dez cantando"], "do que um sofá na garagem"],
+    ["🐕", "Quem não tem cão", "caça| com gato", ["guarda o próprio portão", "caminha sozinho", "fica sem caça"], "põe sal no café"],
+    ["🙏", "Deus ajuda", "quem cedo| madruga", ["quem chega na hora", "quem reza todo dia", "quem reparte o pão"], "quem descasca o guarda-chuva"],
+    ["🐟", "Filho de peixe,", "peixinho| é", ["segue a maré", "conhece o mar", "foge da rede"], "toca violão"],
+    ["🔨", "Casa de ferreiro,", "espeto| de pau", ["panela de barro", "portão de ferro", "colher de prata"], "sorvete de limão"],
+    ["🐴", "A cavalo dado", "não se olham| os dentes", ["não se põe a sela", "não se nega capim", "não se pede galope"], "não se empresta o pijama"],
+    ["🏃", "A pressa é", "inimiga| da perfeição", ["amiga da confusão", "parente da distração", "a mãe do tropeção"], "feita de chocolate"],
+    ["✨", "Nem tudo que reluz", "é| ouro", ["vem da luz", "seduz", "tem valor"], "sabe cozinhar"],
+    ["🔥", "Onde há fumaça,", "há| fogo", ["tem lenha", "tem churrasco", "alguém cozinha"], "mora um pinguim"],
+    ["🎤", "Quem canta", "seus males| espanta", ["todo mundo encanta", "a plateia levanta", "alegria planta"], "troca a lâmpada"],
+    ["☀️", "Uma andorinha só", "não faz| verão", ["não enche o céu", "não canta no sertão", "não traz a primavera"], "não paga o aluguel"],
+    ["⛈️", "Depois da tempestade,", "vem| a bonança", ["volta a esperança", "o céu descansa", "renasce a confiança"], "o bolo sai de férias"],
+    ["👕", "Roupa suja", "se lava| em casa", ["se põe de molho", "não vai para o varal", "se esconde da visita"], "toca piano"],
+    ["🐒", "Cada macaco", "no seu| galho", ["na sua árvore", "com seu bando", "atrás da banana"], "de bicicleta"],
+    ["🛍️", "Saco vazio", "não para| em pé", ["não pesa na mão", "não enche barriga", "não volta da feira"], "não fala inglês"],
+    ["🐶", "Cão que ladra", "não| morde", ["guarda a casa", "quer carinho", "assusta o gato"], "usa gravata"],
+    ["🤝", "Amigos, amigos,", "negócios| à parte", ["segredos guardados", "conta dividida", "conselhos de graça"], "abacaxi na varanda"],
+    ["👰", "Quem casa", "quer| casa", ["faz festa", "ganha sogra", "divide a mesa"], "vira jacaré"],
+    ["💪", "A união", "faz| a força", ["traz a paz", "vence a distância", "ajuda a todos"], "tem gosto de morango"],
+    ["😂", "Quem ri por último", "ri| melhor", ["acha mais graça", "alegra a festa", "conta outra piada"], "conserta o chuveiro"],
+    ["💸", "O barato", "sai| caro", ["dura pouco", "quebra logo", "acaba cedo"], "dança frevo"],
+    ["🐱", "Gato escaldado", "tem medo| de água fria", ["dorme longe do fogão", "não bebe leite morno", "corre da chaleira"], "dirige caminhão"],
+    ["😇", "Santo de casa", "não faz| milagre", ["não ganha vela", "também quer reza", "não recebe visita"], "não joga dominó"],
+    ["🎲", "Quem não arrisca", "não| petisca", ["fica sem isca", "nunca belisca", "só olha e pisca"], "pinta o teto"],
+    ["📢", "Quem avisa", "amigo| é", ["tem boa fé", "bom vizinho é", "merece um café"], "planta parafuso"],
+    ["👀", "O que os olhos não veem,", "o coração| não sente", ["a boca não conta", "a mão não alcança", "a cabeça inventa"], "a panela assobia"],
+    ["🙂", "Quem vê cara", "não vê| coração", ["já estende a mão", "pensa que conhece", "tem boa impressão"], "compra um fogão"],
+    ["🏁", "Os últimos", "serão| os primeiros", ["chegam mais cansados", "ficam sem lugar", "apagam a luz"], "gostam de pepino"],
+    ["✍️", "Deus escreve certo", "por linhas| tortas", ["com a mão firme", "sem usar borracha", "em qualquer papel"], "no casco da tartaruga"],
+    ["🤥", "A mentira", "tem| perna curta", ["corre depressa", "cresce sozinha", "logo se enrola"], "gosta de goiabada"],
+    ["✋", "Uma mão", "lava| a outra", ["segura a outra", "carrega o balde", "enche o prato"], "assiste à novela"],
+    ["🕰️", "Antes tarde", "do que nun|ca", ["do que com pressa", "do que cedo demais", "do que na véspera"], "do que abacate"],
+    ["❤️", "Faça o bem", "sem olhar| a quem", ["e conte até cem", "hoje e amanhã também", "antes que passe o trem"], "com molho de tomate"],
+    ["🍋", "Se a vida lhe der limões,", "faça| uma limonada", ["plante as sementes", "tempere o peixe", "reparta com a vizinha"], "chame o bombeiro"],
+    ["👫", "Um é pouco, dois é bom,", "três| é demais", ["quatro é festa", "dez é exagero", "cinco é confusão"], "sapo no elevador"],
+  ];
+  // Um pouco menos falados: só aparecem no nível Com desafio.
+  const OUTROS = [
+    ["🐢", "Devagar se vai", "ao| longe", ["até o fim", "para casa", "com mais gosto"]],
+    ["🌪️", "Quem semeia vento", "colhe| tempestade", ["levanta poeira", "espalha a semente", "segura o chapéu"]],
+    ["🌊", "Águas passadas", "não movem| moinho", ["não voltam ao rio", "não matam a sede", "não molham ninguém"]],
+    ["🤔", "Cada cabeça,", "uma| sentença", ["sua própria crença", "seu próprio chapéu", "outra diferença"]],
+    ["🦜", "Papagaio come milho,", "periquito| leva a fama", ["canário canta na rama", "galinha é quem reclama", "gavião descansa na grama"]],
+    ["🗣️", "A voz do povo", "é a voz| de Deus", ["se ouve de longe", "nunca se cala", "ninguém segura"]],
+    ["🍳", "O apressado", "come| cru", ["atrasa o almoço", "perde o tempero", "volta do caminho"]],
+    ["🥘", "Toda panela", "tem| sua tampa", ["vai ao fogo", "guarda um tempero", "faz um bom feijão"]],
+    ["🥒", "É de pequenino", "que se torce| o pepino", ["que se toca o sino", "que se aprende o hino", "que se traça o destino"]],
+    ["📏", "Tamanho não", "é| documento", ["mede talento", "dá sustento", "traz contentamento"]],
+    ["📖", "Quem conta um conto", "aumenta| um ponto", ["ganha um desconto", "marca um encontro", "deixa tudo pronto"]],
+    ["💍", "Vão-se os anéis,", "ficam| os dedos", ["restam os papéis", "guardam-se os colares", "brilham as pulseiras"]],
+    ["🍞", "Nem só de pão", "vive| o homem", ["se faz o café", "se enche a mesa", "se monta um lanche"]],
+    ["🌙", "À noite,", "todos| os gatos são pardos", ["até o galo descansa", "a lua manda no céu", "o silêncio fala alto"]],
+    ["🦐", "Camarão que dorme", "a onda| leva", ["perde a maré", "acorda na rede", "sonha com o mar"]],
+    ["🎣", "Caiu na rede,", "é| peixe", ["vai para a panela", "não volta ao mar", "virou almoço"]],
+    ["👂", "Para bom entendedor,", "meia palavra| basta", ["todo recado serve", "conversa longa cansa", "um sinal já mostra"]],
+    ["😌", "Quem não deve", "não| teme", ["dorme bem", "vive em paz", "paga à vista"]],
+    ["⏳", "Não deixe para amanhã", "o que pode| fazer hoje", ["o almoço que esfria", "a conta de ontem", "a conversa de agora"]],
+    ["🙄", "Quem desdenha", "quer| comprar", ["vai voltar", "não sabe olhar", "perde o lugar"]],
+    ["🏡", "A grama do vizinho", "é sempre| mais verde", ["cresce mais depressa", "dá menos trabalho", "nunca tem formiga"]],
+    ["⛰️", "A fé", "move| montanhas", ["abre caminhos", "traz esperança", "ilumina a vida"]],
+  ];
+  const BANCO = { calmo: CONHECIDOS, desafio: [...CONHECIDOS, ...OUTROS] };
+
+  // Tira do monte sem repetir; só embaralha de novo quando o monte não dá para uma partida.
+  const montes = {};
+  function tira(nivel, n) {
+    if (!(montes[nivel]?.length >= n)) montes[nivel] = Juntos.embaralha(BANCO[nivel]);
+    return montes[nivel].splice(0, n);
+  }
+
+  // ---------- bordado em ponto-cruz ----------
+  const PONTO = 10; // px de cada ponto na imagem gerada
+  const novaTela = lado => Object.assign(document.createElement("canvas"), { width: lado, height: lado });
+  // um ponto: duas linhas cruzadas, a de cima mais clara
+  function ponto(c, col, lin, [r, g, b], luz = 1) {
+    const x = col * PONTO, y = lin * PONTO, a = 2, z = PONTO - 2;
+    c.lineCap = "round"; c.lineWidth = 3.6;
+    for (const [x1, x2, claro] of [[z, a, .8], [a, z, 1]]) {
+      c.strokeStyle = `rgb(${[r, g, b].map(v => Math.round(v * claro * luz)).join()})`;
+      c.beginPath(); c.moveTo(x + x1, y + a); c.lineTo(x + x2, y + z); c.stroke();
+    }
+  }
+
+  // Borda qualquer emoji: encolhe a figura até virar uma grade e faz um ponto para cada quadradinho.
+  const prontos = {};
+  const bordado = figura => prontos[figura] ??= `<span class="bordado" aria-hidden="true">${bordaFigura(figura) || figura}</span>`;
+  function bordaFigura(figura, grade = 32) {
+    try {
+      const T = 200, grande = novaTela(T), g = grande.getContext("2d", { willReadFrequently: true });
+      g.font = '140px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(figura, T / 2, T / 2);
+      const cheio = g.getImageData(0, 0, T, T).data;
+      let x0 = T, y0 = T, x1 = 0, y1 = 0;
+      for (let i = 3; i < cheio.length; i += 4) if (cheio[i] > 60) {
+        const p = (i - 3) / 4, x = p % T, y = Math.floor(p / T);
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      }
+      const lado = Math.max(x1 - x0, y1 - y0) + 1;
+      if (lado < 20) return "";
+      const pequena = novaTela(grade), p = pequena.getContext("2d", { willReadFrequently: true });
+      p.imageSmoothingQuality = "high";
+      p.drawImage(grande, (x0 + x1 - lado) / 2, (y0 + y1 - lado) / 2, lado, lado, 0, 0, grade, grade);
+      const d = p.getImageData(0, 0, grade, grade).data;
+      const tem = (x, y) => x >= 0 && y >= 0 && x < grade && y < grade && d[(y * grade + x) * 4 + 3] > 110;
+      const saida = novaTela(grade * PONTO), c = saida.getContext("2d");
+      for (let y = 0; y < grade; y++) for (let x = 0; x < grade; x++) if (tem(x, y)) {
+        const i = (y * grade + x) * 4, naBeira = !(tem(x - 1, y) && tem(x + 1, y) && tem(x, y - 1) && tem(x, y + 1));
+        ponto(c, x, y, d.slice(i, i + 3), naBeira ? .72 : 1); // contorno mais escuro, para figura clara não sumir no pano
+      }
+      return `<img src="${saida.toDataURL()}" alt="">`;
+    } catch { return ""; } // navegador que bloqueia a leitura do desenho: fica o emoji comum
+  }
+
+  // Barrado: canto 7x7 e motivo que se repete nas quatro beiras (vira border-image).
+  const CANTO = ["..aaa..", ".aabaa.", "aabbbaa", "abbcbba", "aabbbaa", ".aabaa.", "..aaa.."];
+  const MOTIVOS = [
+    [".............", "..aa.aa...v..", ".aaaaaaa.vvv.", ".aaaaaaa.vcv.", "..aaaaa..vvv.", "...aaa....v..", "....a........"], // coração
+    [".............", "..a.a.a......", "..aabaa...c..", "..aabaa..cbc.", "...aaa....c..", ".vv.v.vv.....", "..vvvvv......"], // tulipa
+    [".............", "...aa.....v..", ".aabbaa..vv..", ".abccba.vv.vv", ".aabbaa..vv..", "...aa.....v..", "............."], // florzinha
+  ];
+  const LINHAS = [ // cores: a principal, b clara, c miolo, v folha
+    { a: [196, 38, 66], b: [240, 134, 150], c: [250, 190, 40], v: [58, 134, 72] },
+    { a: [222, 104, 24], b: [252, 176, 72], c: [176, 40, 60], v: [74, 128, 50] },
+    { a: [122, 74, 170], b: [190, 156, 226], c: [250, 190, 40], v: [58, 134, 72] },
+    { a: [24, 122, 122], b: [120, 194, 184], c: [226, 84, 70], v: [90, 140, 50] },
+  ];
+  function barrado(i) {
+    const motivo = MOTIVOS[i % MOTIVOS.length], cores = LINHAS[i % LINHAS.length], n = motivo[0].length, fim = 7 + n;
+    const tela = novaTela((14 + n) * PONTO), c = tela.getContext("2d");
+    const poe = (mapa, dx, dy, gira) => mapa.forEach((linha, y) => [...linha].forEach((k, x) => { if (cores[k]) ponto(c, dx + (gira ? y : x), dy + (gira ? x : y), cores[k]); }));
+    for (const [x, y] of [[0, 0], [fim, 0], [0, fim], [fim, fim]]) poe(CANTO, x, y);
+    poe(motivo, 7, 0); poe(motivo, 7, fim); poe(motivo, 0, 7, true); poe(motivo, fim, 7, true);
+    return `url(${tela.toDataURL()}) ${7 * PONTO} round`;
+  }
+
+  const LINHA_COM_AGULHA = `<svg viewBox="0 0 200 34" preserveAspectRatio="xMinYMid meet" aria-hidden="true"><path d="M2 24H150" stroke="#b3324f" stroke-width="5" stroke-dasharray="13 9" stroke-linecap="round"/>
+    <path d="M150 24q12 0 13-9" fill="none" stroke="#b3324f" stroke-width="3"/><path d="M160 17L198 1L165 21Z" fill="#8c8f99" stroke="#4c4f59" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+  const MOVEL = `<svg class="movel" viewBox="0 0 368 92" preserveAspectRatio="xMidYMax slice"><path d="M-400 74H800V92H-400Z" fill="#9c5f33"/><path d="M-400 72H800V77H-400Z" fill="#fff3dc"/>
+    <path d="M84 50H284V88H84Z" fill="#7a4520"/><path d="M76 44H292V53H76Z" fill="#94572b"/><path d="M94 58H179V80H94ZM189 58H274V80H189Z" fill="#8d5228" stroke="#5a3213" stroke-width="1.5"/><circle cx="136" cy="69" r="3.5" fill="#ffd35c"/><circle cx="231" cy="69" r="3.5" fill="#ffd35c"/>
+    <path d="M172 24H196L192 44H176Z" fill="#2f8f8f"/><path d="M184 26V8M180 26L170 12M188 26L198 12" stroke="#2f7d3b" stroke-width="3"/><circle cx="184" cy="7" r="7" fill="#e8455f"/><circle cx="169" cy="12" r="6" fill="#ffbf1f"/><circle cx="199" cy="12" r="6" fill="#f48fb1"/>
+    <path d="M232 28H262V44H232Z" fill="#fff3dc" stroke="#5a3213" stroke-width="2"/><path d="M106 40H146V44H106ZM110 35H142V40H110Z" fill="#b3324f"/><path d="M112 30H140V35H112Z" fill="#3f7f6b"/><path d="M238 40l7-8 5 5 3-3 5 6Z" fill="#57b061"/></svg>`;
+  const CAPA = `<div class="capa-parede"><span class="mini">${bordado("🐓")}</span><div class="capa-quadro"><svg viewBox="0 0 200 200"><circle cx="100" cy="104" r="86" fill="#5a34122e"/><circle cx="100" cy="100" r="80" fill="#fcf4e3" stroke="#8a5228" stroke-width="13"/><circle cx="100" cy="100" r="81" fill="none" stroke="#c98a4e" stroke-width="5"/>
+    <path d="M89 4H111V22H89Z" fill="#c9a24a" stroke="#6f3f1c" stroke-width="2"/><path d="M95 -4H105V6H95Z" fill="#8c6a24"/><circle cx="100" cy="100" r="64" fill="none" stroke="#b3324f" stroke-width="4" stroke-dasharray="9 7" stroke-linecap="round"/>
+    <path d="M112 163q14 14 22 -2q4 -10 9 -11" fill="none" stroke="#b3324f" stroke-width="4"/><path d="M140 146L178 112L146 151Z" fill="#8c8f99" stroke="#4c4f59" stroke-width="2" stroke-linejoin="round"/></svg>${bordado("🌻")}</div><span class="mini">${bordado("🌷")}</span></div>`;
+
+  Juntos.jogo({
+    nome: "Complete o Ditado", frase: "Leia o começo e toque no final certo.", capa: CAPA, cor: "var(--barro)",
+    calmo: "6 ditados, 2 finais", desafio: "8 ditados, até 4 finais",
+    comecar(nivel, palco) {
+      const calmo = nivel === "calmo", ditados = tira(nivel, calmo ? 6 : 8), sorte = Math.floor(Math.random() * 12);
+      const ganhos = [];
+      const foco = () => document.querySelector(".j-frase").focus({ preventScroll: true });
+      palco.classList.add(nivel);
+      Juntos.etapas(ditados.length);
+
+      function pergunta() {
+        const r = ganhos.length, [figura, comeco, marcado, parecidos, absurdo] = ditados[r];
+        const pista = marcado.split("|")[0], final = marcado.replace("|", "");
+        const outros = calmo ? [absurdo] : Juntos.sorteia(parecidos, r < 3 ? 2 : 3);
+        Juntos.diga("Como termina o ditado?");
+        palco.innerHTML = `<div class="pano"><span class="figura" aria-hidden="true">${figura}</span><div><p>${comeco}</p><div class="lacuna" aria-live="polite">${LINHA_COM_AGULHA}</div></div></div>
+          <div class="finais">${Juntos.embaralha([final, ...outros]).map(f => `<button type="button" class="j-peca">${f}</button>`).join("")}</div>`;
+        const botoes = [...palco.querySelectorAll(".j-peca")], certo = botoes.find(b => b.textContent === final), lacuna = palco.querySelector(".lacuna");
+
+        // 1ª dica: o começo do final aparece no pano. 2ª: a opção certa fica destacada.
+        // Registrar de novo dentro da própria dica faz o relógio do tempo parado contar outra vez.
+        function mostraPista() { lacuna.classList.add("pista"); lacuna.textContent = pista + "…"; }
+        Juntos.dica(() => {
+          mostraPista();
+          Juntos.dica(() => certo.classList.add("dica"));
+        });
+
+        for (const b of botoes) b.onclick = () => {
+          if (b !== certo) { mostraPista(); return Juntos.quase(b, certo); }
+          botoes.forEach(x => { x.onclick = null; if (x !== certo) x.classList.add("apagado"); });
+          certo.classList.remove("dica"); certo.classList.add("certo");
+          ganhos.push(figura);
+          Juntos.acertou(certo);
+          Juntos.depois(750, () => quadrinho(figura, comeco, final));
+        };
+      }
+
+      function quadrinho(figura, comeco, final) {
+        const n = ganhos.length, ultimo = n === ditados.length;
+        Juntos.diga("Leia em voz alta:");
+        palco.innerHTML = `<figure class="quadro"><div class="tela${(comeco + final).length > 40 ? " longa" : ""}">${bordado(figura)}<p>${comeco} <span class="final">${final}.</span></p></div></figure>
+          <div class="fila" aria-hidden="true">${ditados.map((_, i) => ganhos[i] ? `<span class="mini">${bordado(ganhos[i])}</span>` : '<span class="mini vaga"></span>').join("")}</div>
+          <button type="button" class="j-botao proximo">${ultimo ? "Ver minha parede" : "Próximo ditado"}</button>`;
+        palco.querySelector(".tela").style.borderImage = barrado(sorte + n);
+        const botao = palco.querySelector(".proximo");
+        Juntos.dica(() => botao.classList.add("dica"));
+        botao.onclick = () => {
+          if (ultimo) return Juntos.terminou({ frase: `Sua parede ganhou ${n} quadrinhos.`, cena: parede() });
+          Juntos.trava(500);
+          pergunta();
+          foco();
+        };
+        foco();
+        scrollTo(0, 0);
+      }
+
+      const parede = () => `<div class="parede" aria-hidden="true"><div class="quadrinhos${calmo ? "" : " oito"}">${ganhos.map((f, i) => `<span class="mini" style="--i:${i};--linha-de-bordar:rgb(${LINHAS[(sorte + i + 1) % LINHAS.length].a})">${bordado(f)}</span>`).join("")}</div>${MOVEL}</div>`;
+
+      pergunta();
+    },
+  });
+</script>
+</body>
+</html>

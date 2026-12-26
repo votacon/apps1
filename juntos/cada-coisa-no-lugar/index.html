@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffaf0">
+<title>Cada Coisa no Lugar</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@700;800&display=swap">
+<link rel="stylesheet" href="../base.css">
+<style>
+  /* objeto da vez: figura num prato claro, com o nome ao lado */
+  .objeto { display: flex; align-items: center; justify-content: center; gap: 18px; height: 104px; }
+  .objeto .figura { flex: none; display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; font-size: 4rem; line-height: 1;
+    background: radial-gradient(#fff 55%, #fdeecb 57%); box-shadow: 0 0 0 4px var(--barro), 0 6px 0 4px #d9a47c; }
+  .objeto strong { font-family: var(--titulo); font-size: 1.875rem; line-height: 1.1; max-width: 8em; }
+  .objeto.novo { animation: surge .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+  .objeto.guardado { visibility: hidden; }
+  @keyframes surge { from { transform: translateY(14px) scale(.7); opacity: 0; } }
+
+  /* --alto: altura que sobra na tela para cada desenho; segura o tamanho em telas largas e baixas */
+  .lugares { display: grid; gap: 14px; width: 100%; margin: 0 auto; }
+  .lugares.dois { --alto: calc((100vh - 390px) / 2); max-width: calc(var(--alto) * 2.42); }
+  .lugares.quatro { --alto: calc((100vh - 462px) / 2); grid-template-columns: 1fr 1fr; max-width: calc(var(--alto) * 3 + 26px); }
+  @supports (height: 1dvh) {
+    .lugares.dois { --alto: calc((100dvh - 390px) / 2); }
+    .lugares.quatro { --alto: calc((100dvh - 462px) / 2); }
+  }
+  .lugar { display: flex; padding: 0; text-align: center; }
+  .lugar svg { display: block; aspect-ratio: 3 / 2; }
+  .lugar span { flex: 1; min-width: 0; display: grid; place-items: center; }
+  .dois .lugar svg { width: 62%; border-radius: 19px 0 0 19px; }
+  .dois .lugar span { font-size: 1.625rem; }
+  .quatro .lugar { flex-direction: column; }
+  .quatro .lugar svg { width: 100%; border-radius: 19px 19px 0 0; }
+  .quatro .lugar span { min-height: 36px; line-height: 1.1; }
+  /* a mão da dica fica dentro do desenho, para não tampar o nome do lugar de cima */
+  .lugar.dica::before { top: 0; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff); }
+  .dois .lugar.dica::before { left: 31%; }
+
+  /* enfeites: aparecem com o 1º (e1) e o 2º (e2) objeto guardado no lugar */
+  .e1, .e2 { opacity: 0; transition: opacity .6s ease-out .25s; }
+  .n1 .e1, .n2 .e1, .n2 .e2, .n3 .e1, .n3 .e2 { opacity: 1; }
+  .posto { transform-box: fill-box; transform-origin: 50% 100%; }
+  .posto.chega { animation: chega .35s cubic-bezier(.2, 1.5, .4, 1) .45s both; }
+  @keyframes chega { from { transform: scale(.4); opacity: 0; } }
+  .voando { position: fixed; z-index: 40; left: 0; top: 0; line-height: 1; pointer-events: none; }
+
+  .j-capa { position: relative; }
+  .j-capa > .casa, .j-cena > .casa { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+  @media (max-width: 359px) {
+    .dois .lugar span { font-size: 1.375rem; }
+  }
+  @media (max-height: 620px) {
+    .objeto { height: 72px; }
+    .objeto .figura { width: 72px; height: 72px; font-size: 2.8rem; box-shadow: 0 0 0 3px var(--barro), 0 4px 0 3px #d9a47c; }
+    .objeto strong { font-size: 1.625rem; }
+    .j-palco { gap: 9px; }
+    .lugares { gap: 9px; }
+    .quatro .lugar span { min-height: 30px; line-height: 1.05; }
+    .j-palco { padding-bottom: 6px; }
+    .lugares.dois { max-width: max(288px, calc(var(--alto) * 2.42)); }
+    .lugares.quatro { max-width: max(288px, calc(var(--alto) * 3 + 26px)); }
+  }
+</style>
+</head>
+<body>
+<script src="../base.js"></script>
+<script>
+  // ---------- conteúdo ----------
+  // Cada objeto: "figura | artigo | nome". O artigo (o, a, os, as) monta as frases:
+  // "Qual é o lugar do leite?" e "O leite fica na geladeira."
+  // Regra: numa casa brasileira comum, cada objeto tem UM lugar certo entre os que aparecem juntos.
+  // Ficam de fora os que variam de casa para casa: toalha, copo, tesoura, ovos, maçã, pão.
+  const LUGARES = {
+    // Calmo: cômodos inteiros, bem diferentes
+    cozinha: { nome: "Cozinha", em: "na", itens: [
+      "🍳|a|frigideira",
+      "🍽️|o|prato",
+      "☕|a|xícara",
+      "🥄|a|colher",
+      "🍌|as|bananas",
+      "🥛|o|leite",
+    ] },
+    banheiro: { nome: "Banheiro", em: "no", itens: [
+      "🧻|o|papel higiênico",
+      "🧼|o|sabonete",
+      "🧴|o|xampu",
+    ] },
+    quarto: { nome: "Quarto", em: "no", itens: [
+      "👗|o|vestido",
+      "👔|a|camisa social",
+      "👖|a|calça",
+      "🧥|o|casaco",
+      "👚|a|blusa",
+    ] },
+    jardim: { nome: "Jardim", em: "no", itens: [
+      "🌻|o|girassol",
+      "🌹|a|roseira",
+      "🌳|a|árvore",
+      "🌷|as|tulipas",
+      "🌱|a|muda de planta",
+    ] },
+    garagem: { nome: "Garagem", em: "na", itens: [
+      "🚗|o|carro",
+      "🏍️|a|moto",
+      "🚲|a|bicicleta",
+      "🛵|a|lambreta",
+      "🧰|a|caixa de ferramentas",
+    ] },
+    sala: { nome: "Sala", em: "na", itens: [ // aqui cada objeto tem posição própria (x, y do chão, tamanho)
+      "🛋️|o|sofá|62,150,72",
+      "📺|a|televisão|164,114,48",
+      "📚|os|livros|182,54,36",
+      "🖼️|o|quadro|62,66,44",
+    ] },
+
+    // Com desafio, casa 1: em volta da cozinha. Muitas vezes o nome decide, não a figura (melancia cortada, abacaxi inteiro).
+    geladeira: { nome: "Geladeira", em: "na", itens: [
+      "🥛|o|leite gelado",
+      "🧀|o|queijo",
+      "🥩|a|carne",
+      "🥬|a|alface",
+      "🍨|o|sorvete",
+      "🍕|a|pizza que sobrou",
+      "🍲|a|sopa que sobrou",
+      "🍉|a|melancia cortada",
+    ] },
+    despensa: { nome: "Despensa", em: "na", itens: [
+      "🥫|o|molho em lata",
+      "🍪|o|pacote de biscoito",
+      "🥜|o|amendoim",
+      "🍯|o|pote de mel",
+      "🧂|o|sal",
+      "🍿|o|pacote de pipoca",
+    ] },
+    fruteira: { nome: "Fruteira", em: "na", itens: [
+      "🍌|as|bananas",
+      "🍍|o|abacaxi inteiro",
+      "🍊|as|laranjas",
+      "🥭|as|mangas",
+      "🍈|o|melão inteiro",
+    ] },
+    louca: { nome: "Louça", em: "no armário da", itens: [
+      "🍽️|o|prato limpo",
+      "☕|a|xícara limpa",
+      "🥣|a|tigela limpa",
+      "🥄|a|colher limpa",
+      "🍴|os|talheres limpos",
+    ] },
+    servico: { nome: "Área de serviço", em: "na", itens: [
+      "🧹|a|vassoura",
+      "🧺|o|cesto de roupa",
+      "🧼|o|sabão em barra",
+      "🧴|o|amaciante",
+      "👕|a|camiseta para lavar",
+      "🧦|as|meias para lavar",
+      "👟|o|tênis para lavar",
+    ] },
+
+    // Com desafio, casa 2: em volta do quarto
+    guardaRoupa: { nome: "Guarda-roupa", em: "no", itens: [
+      "👗|o|vestido de festa",
+      "👔|a|camisa passada",
+      "👖|a|calça passada",
+      "🧥|o|casaco de frio",
+      "👚|a|blusa passada",
+    ] },
+    sapateira: { nome: "Sapateira", em: "na", itens: [
+      "👞|o|sapato engraxado",
+      "👠|o|sapato de salto",
+      "👢|a|bota limpa",
+      "👡|a|sandália",
+      "🥿|a|sapatilha",
+    ] },
+    penteadeira: { nome: "Penteadeira", em: "na", itens: [
+      "💄|o|batom",
+      "💍|o|anel",
+      "📿|o|colar",
+      "💅|o|esmalte",
+      "🎀|o|laço de cabelo",
+    ] },
+    escrivaninha: { nome: "Escrivaninha", em: "na", itens: [
+      "✏️|o|lápis",
+      "📏|a|régua",
+      "📒|o|caderno",
+      "✉️|o|envelope",
+      "📎|o|clipe de papel",
+      "🖊️|a|caneta",
+    ] },
+  };
+  for (const l of Object.values(LUGARES)) l.itens = l.itens.map(linha => {
+    const [figura, artigo, nome, onde] = linha.split("|");
+    return { figura, artigo, nome, onde: onde?.split(",").map(Number) };
+  });
+
+  // duplas do Calmo; ficam de fora as que confundem (sala com quarto, sala com cozinha, garagem com jardim)
+  const DUPLAS = [
+    ["cozinha", "banheiro"], ["cozinha", "quarto"], ["cozinha", "jardim"], ["cozinha", "garagem"],
+    ["banheiro", "quarto"], ["banheiro", "jardim"], ["banheiro", "garagem"], ["banheiro", "sala"],
+    ["quarto", "jardim"], ["quarto", "garagem"], ["sala", "jardim"], ["sala", "garagem"],
+  ];
+  // casas do desafio; a cada partida entram 4 dos 5 lugares
+  const CASAS = [
+    ["geladeira", "despensa", "fruteira", "louca", "servico"],
+    ["guardaRoupa", "sapateira", "penteadeira", "escrivaninha", "servico"],
+  ];
+
+  // ---------- desenhos: 240 x 160 ----------
+  const r = (x, y, w, h, cor, canto = 0, mais = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${canto}" fill="${cor}" ${mais}/>`;
+  const c = (x, y, raio, cor, mais = "") => `<circle cx="${x}" cy="${y}" r="${raio}" fill="${cor}" ${mais}/>`;
+  const p = (d, cor, mais = "") => `<path d="${d}" fill="${cor}" ${mais}/>`;
+  const t = (d, cor, grosso = 3) => `<path d="${d}" fill="none" stroke="${cor}" stroke-width="${grosso}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const vezes = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
+  const comodo = (parede, piso, chao = 124) => r(0, 0, 240, 160, parede) + r(0, chao, 240, 160 - chao, piso) + r(0, chao - 5, 240, 6, "#fff8ec");
+  const lustre = (x, cor, chao = 124) => `<g class="e1">${p(`M${x - 13} 27L${x - 46} ${chao}H${x + 46}L${x + 13} 27Z`, "#fff6b8", 'opacity=".6"')}</g>`
+    + t(`M${x} 0V12`, "#5a4632", 2.5) + `<g class="e1">${c(x, 28, 6, "#ffd035")}</g>` + p(`M${x - 17} 28Q${x - 14} 10 ${x} 10Q${x + 14} 10 ${x + 17} 28Z`, cor);
+  const vaso = (x, y, cor = "#d9653b", flor = "#f48fb1") => t(`M${x} ${y - 14}V${y - 28}M${x} ${y - 14}Q${x - 9} ${y - 18} ${x - 10} ${y - 27}M${x} ${y - 14}Q${x + 9} ${y - 18} ${x + 10} ${y - 27}`, "#3f9a4b", 3)
+    + c(x, y - 33, 6.5, flor) + c(x - 11, y - 29, 5.5, "#ffbf1f") + c(x + 11, y - 29, 5.5, "#fff", 'stroke="#0002"') + c(x, y - 33, 2.3, "#fff3") + p(`M${x - 10} ${y - 16}H${x + 10}L${x + 7} ${y}H${x - 7}Z`, cor);
+  const gato = (x, y) => p(`M${x - 24} ${y}Q${x - 26} ${y - 20} ${x} ${y - 20}Q${x + 22} ${y - 20} ${x + 22} ${y}Z`, "#e8913a") + p(`M${x + 6} ${y - 15}L${x + 8} ${y - 30}L${x + 16} ${y - 23}L${x + 25} ${y - 30}L${x + 27} ${y - 15}Q${x + 26} ${y - 3} ${x + 16} ${y - 3}Q${x + 7} ${y - 4} ${x + 6} ${y - 15}Z`, "#f2a24b")
+    + t(`M${x + 10} ${y - 14}q2.5 3 5 0M${x + 18} ${y - 14}q2.5 3 5 0`, "#4a2a12", 1.8) + c(x + 16.5, y - 9, 1.6, "#c4504a") + t(`M${x - 22} ${y - 2}Q${x - 6} ${y + 2} ${x + 4} ${y - 4}`, "#c97527", 5) + t(`M${x - 12} ${y - 18}v7M${x - 4} ${y - 19}v7`, "#c97527", 3);
+  const janela = (x, y, w, h) => r(x - 4, y - 4, w + 8, h + 8, "#fff", 4) + r(x, y, w, h, "#a9dcf2", 2) + p(`M${x} ${y + h}Q${x + w * .3} ${y + h * .55} ${x + w * .6} ${y + h * .8}T${x + w} ${y + h * .7}V${y + h}Z`, "#8cc975") + r(x + w / 2 - 1.5, y, 3, h, "#fff") + r(x, y + h / 2 - 1.5, w, 3, "#fff");
+  const bolhas = lista => lista.map(([x, y, raio]) => c(x, y, raio, "#ffffffd9", 'stroke="#7fc4dc" stroke-width="1.5"') + c(x - raio * .3, y - raio * .35, raio * .22, "#fff")).join("");
+  const bandeirinhas = vezes(9, i => p(`M${6 + i * 26} ${8 + [0, 4, 7, 9, 10, 9, 7, 4, 0][i]}h20v18l-10-7l-10 7Z`, ["#e8455f", "#ffbf1f", "#3f9a4b", "#ff9b3d", "#8f62c9"][i % 5])) + t("M0 7Q120 21 240 7", "#6b4a2f", 2);
+
+  // lugares: onde os objetos pousam [x, y da base, tamanho]; atras e frente: desenho antes e depois dos objetos
+  const DESENHOS = {
+    cozinha: {
+      lugares: [[34, 88, 48], [92, 88, 48]],
+      atras: comodo("#ffe7ad", "#dd9a68") + vezes(6, i => r(i * 40, 126 + (i % 2) * 17, 40, 17, "#cd8552")) + vezes(3, i => r(0, 58 + i * 11, 176, 1.5, "#f3cf82")) + vezes(9, i => r(10 + i * 20, 47, 1.5, 38, "#f3cf82"))
+        + lustre(63, "#e8455f", 88) + janela(136, 18, 34, 34)
+        + r(0, 94, 126, 38, "#3f8f86") + r(6, 100, 34, 27, "#5fb0a5", 3) + r(46, 100, 34, 27, "#5fb0a5", 3) + r(86, 100, 34, 27, "#5fb0a5", 3) + vezes(3, i => c(34 + i * 40, 113, 2.6, "#ffd35c")) + r(0, 87, 128, 8, "#7a4a2b", 2)
+        + r(128, 87, 48, 45, "#f4f1ea", 3) + r(134, 101, 36, 25, "#4b4b52", 4) + r(138, 105, 28, 14, "#ffb35c", 2) + r(134, 84, 14, 4, "#33333a", 2) + r(154, 84, 14, 4, "#33333a", 2) + vezes(4, i => c(136 + i * 10.7, 95, 2.3, "#c92a47"))
+        + r(184, 44, 48, 88, "#cfe3ea", 6) + r(184, 74, 48, 3, "#97b4bf") + r(190, 54, 4, 14, "#7b98a4", 2) + r(190, 84, 4, 22, "#7b98a4", 2) + `<g class="e2">${vaso(209, 44)}${c(214, 90, 4, "#e8455f")}${c(222, 98, 4, "#ffbf1f")}</g>`,
+    },
+    banheiro: {
+      lugares: [[132, 60, 44], [188, 60, 44]],
+      atras: comodo("#c9e9f0", "#8fbfcd") + vezes(5, i => r(0, 20 + i * 21, 240, 1.5, "#aed9e4")) + vezes(9, i => r(14 + i * 27, 0, 1.5, 119, "#aed9e4"))
+        + r(100, 60, 122, 7, "#a5673a", 3) + r(112, 67, 5, 8, "#7a4a2b") + r(205, 67, 5, 8, "#7a4a2b")
+        + `<ellipse cx="48" cy="44" rx="25" ry="31" fill="#e0b25a"/><ellipse cx="48" cy="44" rx="20" ry="26" fill="#f3fbfe"/>` + t("M38 52L54 32M46 58L60 40", "#cfeaf3", 4)
+        + r(41, 96, 14, 40, "#e3e8ea", 3) + p("M16 84H80Q80 104 60 104H36Q16 104 16 84Z", "#fff", 'stroke="#c3d2d8" stroke-width="2"') + t("M48 84V75H57", "#8c9aa1", 4)
+        + `<g class="e1">${bolhas([[122, 90, 9], [139, 86, 12], [157, 90, 8], [172, 86, 11], [191, 89, 9], [150, 76, 5], [183, 75, 4]])}</g>`
+        + p("M100 92H224Q224 134 200 136H124Q100 134 100 92Z", "#fff", 'stroke="#c3d2d8" stroke-width="2"') + r(94, 87, 136, 9, "#fff", 4.5, 'stroke="#c3d2d8" stroke-width="2"') + c(126, 139, 5, "#e0b25a") + c(198, 139, 5, "#e0b25a")
+        + `<g class="e2"><ellipse cx="50" cy="146" rx="38" ry="9" fill="#f48fb1"/><ellipse cx="50" cy="146" rx="28" ry="5.5" fill="#f9cdd3"/>${vaso(87, 140, "#fff")}</g>`,
+    },
+    quarto: {
+      lugares: [[43, 82, 50], [95, 82, 50]],
+      atras: comodo("#e3d2f2", "#c48a58") + vezes(8, i => r(i * 32 + 8, 0, 8, 119, "#dac6ee"))
+        + r(10, 12, 118, 124, "#8a5330", 5) + r(17, 19, 104, 72, "#f7e2c4", 2) + r(17, 27, 104, 4, "#6b4a2f", 2) + t("M43 29V34M43 34L28 42M43 34L58 42M95 29V34M95 34L80 42M95 34L110 42", "#6b4a2f", 2.5)
+        + r(17, 97, 104, 15, "#a96a3f", 3) + r(17, 116, 104, 15, "#a96a3f", 3) + r(60, 102, 18, 4, "#ffd35c", 2) + r(60, 121, 18, 4, "#ffd35c", 2)
+        + `<g class="e2">${r(160, 14, 50, 36, "#e0b25a", 3)}${r(165, 19, 40, 26, "#bfe6f5")}${p("M165 45V38Q178 26 190 36T205 34V45Z", "#6fae62")}${c(195, 26, 4, "#ffbf1f")}</g>`
+        + `<g class="e1">${p("M136 82L128 124H160L152 82Z", "#fff6b8", 'opacity=".75"')}${c(144, 76, 22, "#fff6b8", 'opacity=".75"')}</g>` + r(142, 82, 4, 18, "#7a4a2b") + p("M134 82L138 66H150L154 82Z", "#ff9b3d") + r(133, 100, 23, 34, "#a96a3f", 3) + c(144, 113, 2.5, "#ffd35c")
+        + r(222, 62, 14, 74, "#7a4a2b", 5) + r(158, 92, 7, 44, "#7a4a2b", 3) + r(163, 120, 62, 10, "#7a4a2b") + r(164, 102, 58, 20, "#fff", 5, 'stroke="#d9cdb8"') + r(197, 88, 25, 16, "#fff", 7, 'stroke="#d9cdb8" stroke-width="1.5"') + p("M162 106Q162 97 172 97H192Q200 97 200 105V127H162Z", "#e8455f") + r(192, 98, 8, 29, "#f9cdd3", 3) + vezes(4, i => c(168 + i * 6, 106 + (i % 2) * 10, 2.6, "#ffd35c")) + `<g class="e2">${p("M204 100q-7-9 0-11q4-1 5 3q1-4 5-3q7 2 0 11l-5 5Z", "#f48fb1")}</g>`,
+    },
+    jardim: {
+      lugares: [[74, 142, 66], [168, 142, 66]],
+      atras: r(0, 0, 240, 160, "#bfe6f5") + `<g class="e1">${c(206, 30, 24, "#ffe48f")}${c(206, 30, 16, "#ffc83d")}</g>` + p("M28 34a10 10 0 0 1 18-6a12 12 0 0 1 22 4a8 8 0 0 1 0 14H30a7 7 0 0 1-2-12Z", "#fff") + p("M0 92Q60 66 126 86T240 78V160H0Z", "#6fae62")
+        + vezes(13, i => p(`M${i * 20 - 6} 106V72l6-7l6 7V106Z`, "#fff", 'stroke="#dcd3c0"')) + r(0, 80, 240, 5, "#fff") + r(0, 95, 240, 5, "#fff") + p("M0 104Q120 98 240 104V160H0Z", "#94cf7c")
+        + `<ellipse cx="74" cy="143" rx="34" ry="8" fill="#8a5a34"/><ellipse cx="168" cy="143" rx="34" ry="8" fill="#8a5a34"/>` + t("M12 122l3-8l3 8M120 118l3-8l3 8M222 120l3-8l3 8M118 154l3-7l3 7", "#5d9c4f", 2.5)
+        + `<g class="e1">${[[16, 142, "#e8455f"], [30, 116, "#fff"], [122, 140, "#ffbf1f"], [226, 144, "#f48fb1"], [206, 113, "#fff"]].map(([x, y, cor]) => vezes(5, i => `<circle cx="${x}" cy="${y - 5}" r="3.8" fill="${cor}" transform="rotate(${i * 72} ${x} ${y})"/>`) + c(x, y, 3, "#f5b400")).join("")}</g>`
+        + `<g class="e2">${p("M122 48q-16-16-18-2q1 9 18 6q17 3 18-6q-2-14-18 2Z", "#ff9b3d", 'transform="rotate(-14 122 48)"')}${p("M122 52q-11 0-9 9q5 4 9-7q4 11 9 7q2-9-9-9Z", "#e8455f", 'transform="rotate(-14 122 48)"')}${t("M121 44L124 60", "#4a2a12", 3)}</g>`,
+    },
+    garagem: {
+      lugares: [[68, 150, 78], [172, 150, 78]],
+      atras: comodo("#f1c9a5", "#a59d92", 118) + vezes(6, i => vezes(5, j => r(j * 56 - (i % 2) * 28, i * 20, 52, 16, "#eaba91", 2)))
+        + r(28, 26, 184, 93, "#6b6255", 4) + r(35, 33, 170, 86, "#d7e6ea") + vezes(5, i => r(35, 48 + i * 15, 170, 2, "#a9bfc7")) + r(104, 108, 32, 5, "#6b6255", 2)
+        + `<g class="e1">${p("M66 30L26 118H114L74 30ZM166 30L126 118H214L174 30Z", "#fff6b8", 'opacity=".6"')}</g>` + p("M58 32q12-20 24 0ZM158 32q12-20 24 0Z", "#14532d") + `<g class="e1">${c(70, 33, 5, "#ffd035")}${c(170, 33, 5, "#ffd035")}</g>`
+        + r(0, 150, 240, 10, "#958c80") + vezes(5, i => r(8 + i * 48, 153, 28, 3.5, "#ffd35c", 1)) + `<g class="e2">${bandeirinhas}</g>`,
+    },
+    sala: {
+      lugares: [[62, 150, 66], [164, 114, 46]],
+      atras: comodo("#fbd5b8", "#b87a49") + vezes(12, i => c(12 + (i % 6) * 43, 18 + Math.floor(i / 6) * 50, 2.5, "#f3bd96")) + `<ellipse cx="100" cy="146" rx="92" ry="12" fill="#e8455f"/><ellipse cx="100" cy="146" rx="76" ry="8" fill="#f9cdd3"/>`
+        + `<g class="e1">${c(118, 58, 34, "#fff6b8", 'opacity=".8"')}</g>` + r(116, 66, 4, 74, "#6b4a2f") + r(106, 138, 24, 5, "#6b4a2f", 2.5) + p("M104 70L110 46H126L132 70Z", "#3f8f86")
+        + r(152, 54, 62, 6, "#8a5330", 2) + r(140, 114, 94, 24, "#8a5330", 4) + r(145, 119, 40, 14, "#a96a3f", 2) + r(189, 119, 40, 14, "#a96a3f", 2) + c(180, 126, 2.4, "#ffd35c") + c(194, 126, 2.4, "#ffd35c")
+        + `<g class="e2">${vaso(214, 114, "#3f8f86")}</g>`,
+      frente: `<g class="e2">${gato(128, 156)}</g>`,
+    },
+    geladeira: {
+      lugares: [[78, 66, 48], [132, 66, 48], [105, 118, 48]],
+      atras: comodo("#ffe0a3", "#dd9a68") + vezes(6, i => r(i * 40, 126 + (i % 2) * 17, 40, 17, "#cd8552"))
+        + r(40, 4, 130, 148, "#8fb0bd", 9) + r(47, 11, 116, 134, "#e9f6fa", 5) + `<g class="e1">${r(47, 11, 116, 134, "#fff8cc", 5)}${r(90, 11, 30, 5, "#ffd035", 2.5)}</g>` + r(47, 66, 116, 4, "#9cc3d1") + r(47, 118, 116, 4, "#9cc3d1") + r(51, 125, 52, 17, "#bfe3c0", 3) + r(107, 125, 52, 17, "#bfe3c0", 3) + r(68, 129, 18, 3, "#6fae62", 1.5) + r(124, 129, 18, 3, "#6fae62", 1.5)
+        + p("M172 6L214 16V146L172 151Z", "#b9d3dc") + p("M177 14L208 22V139L177 144Z", "#f4fbfd") + r(177, 62, 31, 9, "#9cc3d1") + r(177, 116, 31, 9, "#9cc3d1") + r(182, 40, 9, 24, "#e8455f", 3) + r(195, 36, 9, 28, "#3f9a4b", 3) + r(183, 92, 8, 26, "#ffbf1f", 3) + r(195, 96, 9, 22, "#a5673a", 3) + r(184, 35, 5, 6, "#fff", 1) + r(197, 30, 5, 7, "#fff", 1)
+        + `<g class="e2">${vaso(18, 140)}</g>`,
+    },
+    despensa: {
+      lugares: [[52, 76, 50], [120, 76, 50], [188, 146, 50]],
+      atras: r(0, 0, 240, 160, "#f0c48c") + r(6, 4, 228, 152, "#7a4a2b", 5) + r(14, 11, 212, 138, "#e9c092") + r(14, 76, 212, 7, "#a5673a") + r(14, 146, 212, 7, "#a5673a")
+        + `<g class="e1">${r(14, 11, 212, 65, "#fff2b8", 0, 'opacity=".75"')}${r(14, 83, 212, 63, "#fff2b8", 0, 'opacity=".55"')}</g>`
+        // potes de feijão e de macarrão, e o saco de arroz
+        + r(166, 34, 24, 42, "#fff", 4, 'opacity=".75"') + r(166, 48, 24, 28, "#8f3f2b", 4) + r(164, 29, 28, 7, "#c92a47", 3) + r(196, 42, 22, 34, "#fff", 4, 'opacity=".75"') + r(196, 52, 22, 24, "#f5c451", 4) + r(194, 37, 26, 7, "#14532d", 3)
+        + p("M26 146Q20 122 30 108Q26 98 34 97Q46 102 58 97Q66 98 62 108Q72 122 66 146Z", "#fbf3e2", 'stroke="#d9c39a" stroke-width="2"') + t("M31 108Q46 113 61 108", "#c92a47", 3.5) + `<ellipse cx="46" cy="128" rx="12" ry="9" fill="#cfe6c3"/>` + vezes(5, i => `<ellipse cx="${39 + i * 3.5}" cy="${127 + (i % 2) * 4}" rx="2.6" ry="1.3" fill="#fff"/>`)
+        + p("M82 146L84 108H124L126 146Z", "#e8455f") + p("M84 108L88 100H120L124 108Z", "#c92a47") + r(91, 116, 26, 20, "#fff3d6", 3) + vezes(4, i => t(`M${96 + i * 5.3} 120v12`, "#f5b400", 2.5)) + `<g class="e2">${bandeirinhas}</g>`,
+    },
+    fruteira: {
+      lugares: [[70, 100, 60], [120, 95, 60], [170, 100, 60]],
+      atras: r(0, 0, 240, 160, "#d8ecca") + vezes(10, i => r(i * 26, 0, 10, 122, "#cbe4ba")) + janela(162, 14, 56, 38) + lustre(54, "#ff9b3d", 122) + r(0, 122, 240, 38, "#b06f3e") + r(0, 122, 240, 6, "#cf8d56") + t("M20 142H90M130 148H220", "#985a2e", 2)
+        + `<ellipse cx="120" cy="92" rx="88" ry="13" fill="#7f5227"/>`,
+      frente: p("M32 92Q120 112 208 92Q200 138 166 142H74Q40 138 32 92Z", "#d99a4e") + t("M37 106Q120 126 203 106M44 121Q120 139 196 121", "#a9682a", 3) + t("M62 98L70 140M92 102L96 142M120 103V142M148 102L144 142M178 98L170 140", "#a9682a", 3) + t("M32 92Q120 112 208 92", "#f0bb74", 7)
+        + `<g class="e2">${t("M196 96Q214 98 214 112", "#3f9a4b", 3.5)}${[[206, 116], [216, 116], [226, 116], [211, 126], [221, 126], [216, 136]].map(([x, y]) => c(x, y, 6.2, "#7b45a8") + c(x - 2, y - 2, 1.8, "#c9a8e6")).join("")}${p("M212 108q-16-2-18-14q16 0 18 14Z", "#57b061")}</g>`,
+    },
+    louca: {
+      lugares: [[52, 60, 46], [188, 60, 46], [120, 111, 46]],
+      atras: r(0, 0, 240, 160, "#f9cdd3") + r(12, 2, 216, 156, "#2f7a71", 6) + r(20, 9, 200, 102, "#dff0e9", 3) + `<g class="e1">${r(20, 9, 200, 102, "#fff6c9", 3)}</g>` + r(20, 60, 200, 6, "#5fb0a5") + r(20, 111, 200, 5, "#5fb0a5")
+        // pratos em pé, xícaras penduradas e pilha de tigelas
+        + [98, 120, 142].map((x, i) => `<ellipse cx="${x}" cy="39" rx="17" ry="21" fill="#fff" stroke="${["#e8455f", "#2b6f9e", "#ec7a14"][i]}" stroke-width="3"/><ellipse cx="${x}" cy="39" rx="9" ry="12" fill="none" stroke="#d6dfe0" stroke-width="2"/>`).join("")
+        + vezes(4, i => p(`M${32 + i * 1.5} ${105 - i * 8}h${44 - i * 3}q-3 8-12 8h${-20 + i * 3}q-9 0-12-8Z`, ["#2b6f9e", "#fff", "#e8455f", "#fff"][i], 'stroke="#0002"'))
+        + [170, 198].map((x, i) => t(`M${x} 66v6`, "#7a4a2b", 3) + r(x - 9, 74, 18, 16, ["#ffbf1f", "#e8455f"][i], 4) + t(`M${x + 9} 78q8 3 0 9`, ["#ffbf1f", "#e8455f"][i], 3)).join("")
+        // gaveta aberta de talheres
+        + r(24, 122, 192, 32, "#174f49", 4) + r(29, 126, 182, 14, "#e9c092", 2) + vezes(8, i => t(`M${42 + i * 22} 137v-6`, "#7b8a91", 3) + `<ellipse cx="${42 + i * 22}" cy="130" rx="4" ry="3.6" fill="#7b8a91"/>`) + r(24, 137, 192, 19, "#3f8f86", 4) + r(102, 144, 36, 5, "#ffd35c", 2.5)
+        + `<g class="e2">${p("M20 9Q44 24 68 9Q94 24 120 9Q146 24 172 9Q198 24 220 9Z", "#fff", 'stroke="#e8455f" stroke-width="2"')}</g>`,
+    },
+    servico: {
+      lugares: [[48, 72, 46], [128, 66, 46], [202, 150, 60]],
+      atras: comodo("#cfe9d6", "#a9b7ae", 130) + vezes(6, i => r(0, 18 + i * 19, 240, 1.5, "#b5d8bf")) + vezes(9, i => r(14 + i * 27, 0, 1.5, 125, "#b5d8bf")) + r(100, 66, 56, 6, "#a5673a", 2)
+        + r(12, 72, 72, 74, "#fff", 6, 'stroke="#bccac2" stroke-width="2"') + r(12, 72, 72, 15, "#e4ece7", 6) + c(24, 80, 3.5, "#e8455f") + c(35, 80, 3.5, "#ffbf1f") + r(52, 77, 24, 6, "#3b4a44", 2) + c(48, 116, 23, "#8c9aa1") + c(48, 116, 18, "#7fc4dc") + p("M31 121Q40 113 48 119T65 118Q62 134 48 134Q35 134 31 121Z", "#d3ebf5")
+        + r(110, 118, 36, 28, "#b9c4be") + p("M98 92H158V108Q158 122 146 122H110Q98 122 98 108Z", "#f4f1ea", 'stroke="#bccac2" stroke-width="2"') + vezes(4, i => r(126, 98 + i * 5, 26, 2.4, "#c9c2b2", 1)) + t("M110 92V84H120", "#8c9aa1", 4.5)
+        + `<g class="e1">${bolhas([[104, 90, 6], [114, 86, 4], [124, 90, 5], [84, 96, 5], [90, 86, 4], [40, 112, 5], [54, 108, 6]])}</g>` + t("M168 12Q204 20 240 12", "#6b4a2f", 2)
+        + `<g class="e2">${p("M176 14h20l8 8l-6 6l-3-3v20h-18v-20l-3 3l-6-6Z", "#ff9b3d")}${p("M212 15h20v34h-8l-2-20l-2 20h-8Z", "#2b6f9e")}${r(182, 11, 3, 8, "#a5673a")}${r(190, 11, 3, 8, "#a5673a")}${r(214, 11, 3, 8, "#a5673a")}${r(227, 11, 3, 8, "#a5673a")}</g>`,
+    },
+    guardaRoupa: {
+      lugares: [[70, 92, 54], [120, 92, 54], [170, 92, 54]],
+      atras: comodo("#ddd0f0", "#c48a58", 136) + vezes(8, i => r(i * 32 + 8, 0, 8, 131, "#d2c2ea")) + r(38, 4, 164, 146, "#7a4a2b", 5) + r(45, 11, 150, 93, "#f3dab5", 2) + `<g class="e1">${r(45, 11, 150, 93, "#fff6c9", 2)}</g>` + r(45, 22, 150, 5, "#5a4632", 2.5)
+        + t("M70 25V34M70 34L52 44M70 34L88 44M120 25V34M120 34L102 44M120 34L138 44M170 25V34M170 34L152 44M170 34L188 44", "#5a4632", 2.8) + r(45, 109, 72, 34, "#a96a3f", 3) + r(123, 109, 72, 34, "#a96a3f", 3) + r(70, 122, 22, 5, "#ffd35c", 2.5) + r(148, 122, 22, 5, "#ffd35c", 2.5)
+        + p("M36 6L10 14V154L36 148Z", "#a5673a") + p("M31 16L15 22V142L31 137Z", "#bfe3ec") + t("M19 60L28 40M19 78L28 58", "#f3fbfe", 3) + p("M204 6L230 14V154L204 148Z", "#a5673a") + p("M209 16L225 22V142L209 137Z", "#c98a55") + c(213, 80, 3, "#ffd35c")
+        + `<g class="e2">${p("M217 40q-7-9 0-11q4-1 5 3q1-4 5-3q7 2 0 11l-5 5Z", "#e8455f", 'transform="translate(-5 0)"')}${c(217, 60, 4, "#ffbf1f")}${c(217, 104, 4, "#f48fb1")}${c(217, 118, 4, "#fff")}</g>`,
+    },
+    sapateira: {
+      lugares: [[66, 92, 50], [140, 92, 50], [103, 143, 50]],
+      atras: comodo("#ffd9a0", "#b87a49", 132) + `<g class="e1">${c(204, 46, 30, "#fff6b8")}</g>` + r(202, 62, 4, 78, "#6b4a2f") + r(192, 138, 24, 5, "#6b4a2f", 2.5) + p("M188 62L195 36H213L220 62Z", "#8f62c9")
+        + r(24, 38, 158, 112, "#7a4a2b", 5) + r(32, 45, 142, 98, "#f3dab5", 2) + r(32, 92, 142, 6, "#a5673a") + r(32, 143, 142, 4, "#a5673a") + r(20, 32, 166, 9, "#a5673a", 4)
+        // pantufas no tapete e uma caixa de sapato
+        + `<ellipse cx="205" cy="152" rx="34" ry="7" fill="#3f8f86"/>` + p("M178 152q-1-9 9-9q6 0 8 4l6 1q3 4-1 6h-20q-2 0-2-2ZM206 152q-1-9 9-9q6 0 8 4l6 1q3 4-1 6h-20q-2 0-2-2Z", "#e8455f") + r(40, 14, 48, 18, "#e8455f", 2) + r(37, 10, 54, 8, "#c92a47", 2)
+        + `<g class="e2">${gato(142, 32)}</g>`,
+    },
+    penteadeira: {
+      lugares: [[61, 111, 46], [120, 111, 46], [179, 111, 46]],
+      atras: comodo("#f9cdd3", "#b87a49", 136) + vezes(9, i => r(i * 28 + 6, 0, 7, 131, "#f6bfc7")) + `<g class="e1">${c(120, 54, 58, "#fff6b8", 'opacity=".9"')}</g>` + c(120, 56, 47, "#e0b25a") + c(120, 56, 38, "#d8f0f6") + t("M98 66L124 36M108 74L138 42", "#f6fdff", 5)
+        + vezes(9, i => { const a = Math.PI * (1.06 + i * .11), x = (120 + 42.5 * Math.cos(a)).toFixed(1), y = (56 + 42.5 * Math.sin(a)).toFixed(1); return c(x, y, 4, "#fff") + `<g class="e1">${c(x, y, 4.4, "#ffd035")}</g>`; })
+        + r(10, 110, 220, 8, "#fff", 3) + r(16, 118, 208, 18, "#f0e6da") + r(22, 121, 60, 12, "#fff", 3) + r(90, 121, 60, 12, "#fff", 3) + r(158, 121, 60, 12, "#fff", 3) + [52, 120, 188].map(x => c(x, 127, 2.8, "#c98f00")).join("") + r(18, 136, 8, 22, "#e3d5c4") + r(214, 136, 8, 22, "#e3d5c4")
+        + r(92, 142, 56, 9, "#e8455f", 4.5) + r(98, 151, 5, 9, "#7a4a2b") + r(137, 151, 5, 9, "#7a4a2b") + `<g class="e2">${vaso(16, 110, "#3f8f86")}${vaso(224, 110, "#3f8f86")}</g>`,
+    },
+    escrivaninha: {
+      lugares: [[78, 104, 48], [136, 104, 48], [196, 104, 48]],
+      atras: comodo("#bfe0ea", "#c48a58", 136) + janela(92, 12, 62, 38) + r(176, 38, 52, 6, "#8a5330", 2) + r(182, 16, 8, 22, "#e8455f", 1) + r(191, 12, 9, 26, "#14532d", 1) + r(201, 18, 8, 20, "#ffbf1f", 1) + r(210, 14, 9, 24, "#8f62c9", 1)
+        + `<g class="e1">${p("M46 56L14 104H100L62 66Z", "#fff6b8", 'opacity=".85"')}</g>` + r(12, 99, 30, 5, "#14532d", 2.5) + t("M27 100L20 70L42 48", "#14532d", 4.5) + p("M36 40L64 62Q50 74 38 62Q30 52 36 40Z", "#1f7a44")
+        + r(4, 104, 232, 9, "#7a4a2b", 3) + r(12, 113, 60, 42, "#a5673a", 2) + r(168, 113, 60, 42, "#a5673a", 2) + r(17, 117, 50, 15, "#c98a55", 3) + r(17, 136, 50, 15, "#c98a55", 3) + r(173, 117, 50, 15, "#c98a55", 3) + r(173, 136, 50, 15, "#c98a55", 3) + [[42, 124], [42, 143], [198, 124], [198, 143]].map(([x, y]) => c(x, y, 2.8, "#ffd35c")).join("")
+        + r(98, 126, 44, 8, "#e8455f", 4) + r(117, 134, 6, 18, "#4b4b52") + r(104, 150, 32, 5, "#4b4b52", 2.5) + `<g class="e2">${r(12, 10, 54, 32, "#e0b25a", 3)}${r(16, 14, 46, 24, "#fff")}${p("M39 35q-14-11-7-17q5-2 7 3q2-5 7-3q7 6-7 17Z", "#e8455f")}</g>`,
+    },
+  };
+
+  const posto = (lugar, item, i) => {
+    const [x, y, tam] = item.onde || DESENHOS[lugar].lugares[i];
+    return `<text class="posto" x="${x}" y="${y - tam * .1}" font-size="${tam * .86}" text-anchor="middle">${item.figura}</text>`;
+  };
+  const cena = (lugar, itens) => `${DESENHOS[lugar].atras}<g class="postos">${itens.map((o, i) => posto(lugar, o, i)).join("")}</g>${DESENHOS[lugar].frente || ""}`;
+
+  // a casa inteira em corte, com telhado: quatro cômodos já arrumados
+  function casa(quatro) {
+    const arbusto = (x, flores) => p(`M${x - 42} 462q-6-30 18-30q4-22 26-18q22-2 22 20q20 2 16 28Z`, "#4d8f45") + [[-24, 446], [-6, 428], [12, 444], [26, 452]].map(([dx, y], i) => c(x + dx, y, 6, flores[i % flores.length]) + c(x + dx, y, 2.2, "#f5b400")).join("");
+    const terreo = ([lugar]) => ["jardim", "garagem"].includes(lugar); // esses dois ficam no andar de baixo
+    quatro = [...quatro].sort((a, b) => terreo(a) - terreo(b));
+    return `<svg class="casa" viewBox="0 0 600 480" aria-hidden="true"><clipPath id="comodo"><path d="M0 0H240V160H0Z"/></clipPath>
+      ${c(530, 58, 52, "#ffe48f")}${c(530, 58, 36, "#ffc83d")}${p("M38 70a14 14 0 0 1 26-8a18 18 0 0 1 32 6a11 11 0 0 1 0 20H42a10 10 0 0 1-4-18Z", "#fff")}
+      ${p("M-600 452Q300 420 1200 452V900H-600Z", "#6fae62")}
+      ${r(410, 22, 38, 74, "#a9512f", 3)}${r(404, 16, 50, 13, "#7a3a20", 3)}
+      ${r(46, 112, 508, 348, "#fff3dc", 6)}${p("M300 4L582 104Q590 122 574 122H26Q10 122 18 104Z", "#c9512f")}${p("M300 4L582 104L574 110L300 22L26 110L18 104Z", "#8f351b")}
+      ${vezes(3, i => vezes(5 + i * 5, j => t(`M${300 + (j - (4 + i * 5) / 2) * 32 - 13} ${52 + i * 24}q13 12 26 0`, "#a63f21", 4)))}
+      ${c(300, 78, 27, "#fff3dc")}${c(300, 78, 20, "#ffd966")}${r(298, 58, 4, 40, "#fff3dc")}${r(280, 76, 40, 4, "#fff3dc")}
+      ${quatro.map(([lugar, itens], i) => `<g class="n3" clip-path="url(#comodo)" transform="translate(${55 + (i % 2) * 250} ${130 + Math.floor(i / 2) * 165})">${cena(lugar, itens)}</g>`).join("")}
+      ${r(295, 122, 10, 335, "#fff3dc")}${r(46, 290, 508, 5, "#fff3dc")}${r(46, 122, 9, 338, "#e8cfa6")}${r(545, 122, 9, 338, "#e8cfa6")}${r(36, 455, 528, 11, "#8a5a3a", 4)}
+      ${arbusto(20, ["#f48fb1", "#fff"])}${arbusto(584, ["#ffbf1f", "#e8455f"])}
+    </svg>`;
+  }
+
+  // ---------- frases ----------
+  const maiuscula = s => s[0].toUpperCase() + s.slice(1);
+  const pergunta = o => `Qual é o lugar d${o.artigo} ${o.nome}?`;
+  const resposta = (o, lugar) => {
+    const l = LUGARES[lugar];
+    return `${maiuscula(o.artigo)} ${o.nome} ${o.artigo.endsWith("s") ? "ficam" : "fica"} ${l.em} ${l.nome.toLowerCase()}.`;
+  };
+
+  // ---------- partida ----------
+  // devolve blocos: cada um tem os lugares na tela e a fila de objetos a guardar
+  let casaDaVez = Math.floor(Math.random() * CASAS.length);
+  function monta(nivel) {
+    const bloco = (lugares, quantos) => ({ lugares, fila: Juntos.embaralha(lugares.flatMap((lugar, i) => Juntos.sorteia(LUGARES[lugar].itens, quantos[i]).map(objeto => ({ objeto, lugar })))) });
+    if (nivel === "calmo") {
+      const primeira = Juntos.sorteia(DUPLAS, 1)[0];
+      const segunda = Juntos.sorteia(DUPLAS.filter(d => !d.some(l => primeira.includes(l))), 1)[0];
+      return [primeira, segunda].map(d => bloco(Juntos.embaralha(d), Juntos.embaralha([1, 2])));
+    }
+    casaDaVez = (casaDaVez + 1) % CASAS.length;
+    return [bloco(Juntos.sorteia(CASAS[casaDaVez], 4), Juntos.embaralha([3, 3, 2, 2]))];
+  }
+
+  // cópia do objeto que voa até o lugar; é só enfeite, o jogo segue sem ela
+  function voa(figura, destino) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const de = figura.getBoundingClientRect(), ate = destino.getBoundingClientRect();
+    const copia = Juntos.cria(`<span class="voando" aria-hidden="true">${figura.textContent}</span>`);
+    copia.style.fontSize = getComputedStyle(figura).fontSize;
+    document.body.append(copia);
+    const eu = copia.getBoundingClientRect();
+    const em = (q, escala, sobe = 0) => `translate(${q.left + q.width / 2 - eu.width / 2}px, ${q.top + q.height / 2 - eu.height / 2 - sobe}px) scale(${escala})`;
+    const meio = { left: (de.left + ate.left) / 2, top: (de.top + ate.top) / 2, width: (de.width + ate.width) / 2, height: (de.height + ate.height) / 2 };
+    const fim = ate.height / eu.height;
+    copia.animate([{ transform: em(de, 1) }, { transform: em(meio, (1.1 + fim) / 2, 26), offset: .5 }, { transform: em(ate, fim) }], { duration: 520, easing: "ease-in-out", fill: "both" }).onfinish = () => copia.remove();
+  }
+
+  function comecar(nivel, palco) {
+    const blocos = monta(nivel), guardados = {};
+    let b = 0, vez = 0, botoes, esperando = false;
+    Juntos.etapas(blocos.reduce((soma, x) => soma + x.fila.length, 0));
+    palco.innerHTML = `<div class="objeto" aria-hidden="true"></div><div class="lugares ${nivel === "calmo" ? "dois" : "quatro"}"></div>`;
+    const [mesa, lugares] = palco.children;
+
+    function abreBloco() {
+      lugares.innerHTML = blocos[b].lugares.map(l => `<button type="button" class="j-peca lugar" data-lugar="${l}"><svg viewBox="0 0 240 160" aria-hidden="true">${cena(l, [])}</svg><span>${LUGARES[l].nome}</span></button>`).join("");
+      botoes = [...lugares.children];
+      for (const botao of botoes) { guardados[botao.dataset.lugar] = []; botao.onclick = () => toca(botao); }
+      pede();
+    }
+    function pede() {
+      const { objeto, lugar } = blocos[b].fila[vez];
+      esperando = false;
+      Juntos.diga(pergunta(objeto));
+      mesa.innerHTML = `<span class="figura">${objeto.figura}</span><strong>${maiuscula(objeto.nome)}</strong>`;
+      mesa.className = "objeto";
+      void mesa.offsetWidth; // recomeça a animação de entrada
+      mesa.classList.add("novo");
+      Juntos.dica(() => certo(lugar).classList.add("dica"));
+    }
+    const certo = lugar => botoes.find(x => x.dataset.lugar === lugar);
+
+    function toca(botao) {
+      if (esperando) return;
+      const { objeto, lugar } = blocos[b].fila[vez];
+      Juntos.diga(resposta(objeto, lugar));
+      if (botao !== certo(lugar)) return Juntos.quase(botao, certo(lugar));
+      esperando = true;
+      for (const x of botoes) x.classList.remove("dica", "apagado");
+      botao.classList.add("certo");
+      const itens = guardados[lugar], postos = botao.querySelector(".postos");
+      postos.insertAdjacentHTML("beforeend", posto(lugar, objeto, itens.length));
+      voa(mesa.querySelector(".figura"), postos.lastElementChild);
+      postos.lastElementChild.classList.add("chega");
+      itens.push(objeto);
+      botao.querySelector("svg").setAttribute("class", "n" + itens.length);
+      mesa.classList.add("guardado");
+      Juntos.acertou(botao.querySelector("svg"));
+      Juntos.depois(1900, segue);
+    }
+    function segue() {
+      for (const x of botoes) x.classList.remove("certo");
+      if (++vez < blocos[b].fila.length) return pede();
+      vez = 0;
+      if (++b < blocos.length) { abreBloco(); document.querySelector(".j-frase").focus({ preventScroll: true }); return; }
+      Juntos.terminou({ frase: "A casa está toda arrumada.", cena: casa(Object.entries(guardados)) });
+    }
+    abreBloco();
+  }
+
+  const mostra = (lugar, ...quais) => [lugar, quais.map(n => LUGARES[lugar].itens[n])];
+  Juntos.jogo({
+    nome: "Cada Coisa no Lugar",
+    frase: "Aparece um objeto. Toque no lugar onde ele se guarda e arrume a casa.",
+    capa: casa([mostra("quarto", 0, 3), mostra("banheiro", 0, 1), mostra("cozinha", 0, 4), mostra("jardim", 0, 1)]),
+    cor: "var(--ceu)",
+    calmo: "6 objetos, 2 lugares",
+    desafio: "10 objetos, 4 lugares",
+    comecar,
+  });
+</script>
+</body>
+</html>
