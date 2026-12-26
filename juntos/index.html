@@ -17,8 +17,8 @@
   main { max-width: 640px; margin: 0 auto;
     padding: max(12px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom)); }
   a:focus-visible { outline: 4px solid var(--texto); outline-offset: 3px; }
-  .voltar { display: inline-flex; align-items: center; min-height: 64px; color: var(--verde); font-weight: 700; }
-  h1 { font-size: 2.75rem; line-height: 1.1; margin: 8px 0; }
+  .voltar { margin-top: 24px; display: inline-flex; align-items: center; min-height: 64px; color: var(--verde); font-weight: 700; }
+  h1 { font-size: 2.75rem; line-height: 1.1; margin: 16px 0 8px; }
   p { margin: 0; }
   ul { padding: 0; margin: 0; list-style: none; }
   #lista { margin: 28px 0 40px; display: grid; gap: 20px; }
@@ -34,7 +34,6 @@
 </head>
 <body>
 <main>
-  <a class="voltar" href="../">← Todos os apps</a>
   <h1>Juntos</h1>
   <p>Atividades para passar um bom tempo a dois.</p>
   <ul id="lista"></ul>
@@ -48,6 +47,8 @@
     </ul>
   </section>
   <p class="aviso">Estas atividades não tratam, não freiam e não previnem o Alzheimer. Em caso de dúvida, fale com a equipe de saúde.</p>
+  <!-- fica no fim de propósito: no topo, um toque sem querer levaria a pessoa para os outros jogos -->
+  <a class="voltar" href="../">Sair para os outros apps</a>
 </main>
 <script>
   // Uma linha por pasta de juntos/.
