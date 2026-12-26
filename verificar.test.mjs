@@ -23,7 +23,7 @@ function listaDe(arquivo, nome) {
   return new Function(`return ${m[1]}`)().map(x => x.pasta);
 }
 
-for (const [base, lista] of [["", "ferramentas"], ["cheat-sheets/", "folhas"]]) {
+for (const [base, lista] of [["", "ferramentas"], ["cheat-sheets/", "folhas"], ["juntos/", "atividades"]]) {
   const indice = `${base}index.html`;
   test(`pastas e lista "${lista}" de ${indice}`, () => {
     const pastas = pastasEm(base), registradas = listaDe(indice, lista), erros = [];

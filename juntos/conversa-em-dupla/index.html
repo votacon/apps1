@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffaf0">
+<title>Conversa em Dupla</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<style>
+  /* Mesmos cuidados de juntos/index.html: fundo liso, letra de 22px ou mais, contraste de 7:1 ou mais,
+     sem azul nos botões, sem animação. Nada muda de lugar quando a pessoa toca. */
+  :root { --fundo: #fffaf0; --texto: #1f1b16; --verde: #14532d; --cartao: #ffffff; --linha: #6b6255; color-scheme: light; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    font: 400 1.375rem/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 640px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; gap: 16px;
+    padding: max(8px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom)); }
+  a:focus-visible, button:focus-visible { outline: 4px solid var(--texto); outline-offset: 3px; }
+  .inicio { align-self: flex-start; display: inline-flex; align-items: center; min-height: 64px; color: var(--verde); font-weight: 700; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0; min-height: 2.4em; display: grid; place-items: center; text-align: center; text-wrap: balance; }
+  button { font: inherit; color: inherit; cursor: pointer; border-radius: 20px; }
+  .opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .opcao { position: relative; min-width: 0; min-height: 190px; padding: 18px 6px 14px; background: var(--cartao);
+    border: 3px solid var(--linha); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-weight: 700; }
+  .figura { font-size: 4.5rem; line-height: 1; }
+  .opcao[aria-pressed="true"] { border: 7px solid var(--verde); padding: 14px 2px 10px; } /* borda + padding somam o mesmo: nada se mexe */
+  .opcao[aria-pressed="true"]::after { content: "✓"; content: "✓" / ""; position: absolute; top: -16px; right: -14px; width: 40px; height: 40px;
+    border-radius: 50%; background: var(--verde); color: #fff; display: grid; place-items: center; }
+  /* a pergunta mais fácil ocupa o lugar do botão, para o "Outro cartão" não sair de onde está */
+  .ajuda { min-height: 80px; display: grid; }
+  .ajuda button { background: var(--cartao); border: 3px solid var(--verde); color: var(--verde); font-weight: 700; padding: 8px 12px; }
+  .ajuda p { margin: 0; display: grid; place-items: center; text-align: center; font-size: 1.625rem; font-weight: 700; text-wrap: balance; }
+  .outro { min-height: 80px; border: 0; background: var(--verde); color: #fff; font-size: 1.625rem; font-weight: 700; margin-top: 12px; }
+  /* celular baixinho: aperta os espaços, sem diminuir a letra */
+  @media (max-height: 620px) {
+    main { gap: 10px; padding-bottom: 12px; }
+    .opcao { min-height: 164px; }
+    .figura { font-size: 3.5rem; }
+    .outro { min-height: 72px; margin-top: 4px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <a class="inicio" href="../">← Início</a>
+  <h1 id="pergunta" aria-live="polite"></h1>
+  <div class="opcoes">
+    <button type="button" class="opcao" aria-pressed="false"><span class="figura" aria-hidden="true"></span><span class="nome"></span></button>
+    <button type="button" class="opcao" aria-pressed="false"><span class="figura" aria-hidden="true"></span><span class="nome"></span></button>
+  </div>
+  <div class="ajuda" aria-live="polite">
+    <button type="button" id="ajudar">Pergunta mais fácil</button>
+    <p id="facil" hidden></p>
+  </div>
+  <button type="button" class="outro" id="outro">Outro cartão</button>
+</main>
+<script>
+  // Uma linha por cartão: figura e nome das duas opções, e a pergunta mais fácil (de sim ou não).
+  // Só perguntas de gosto: nada de fatos, de "você se lembra?" ou de assuntos de família, perda e saúde.
+  // O repositório é público: não coloque nomes nem fotos de pessoas da família.
+  const cartoes = [
+    // passeios
+    ["🏖️", "praia", "⛰️", "montanha", "Gosta de sentir o sol no rosto?"],
+    ["🏙️", "cidade", "🐄", "roça", "Gosta de silêncio?"],
+    ["🚂", "trem", "⛵", "barco", "Gosta de olhar pela janela?"],
+    ["🍅", "feira", "🛒", "mercado", "Gosta de escolher as frutas?"],
+    ["🚗", "carro", "🚲", "bicicleta", "Gosta de passear de carro?"],
+    ["🏠", "ficar em casa", "🚶", "passear", "Gosta de sair um pouquinho?"],
+    // comidas
+    ["☕", "café", "🥛", "leite", "Gosta do cheiro de café?"],
+    ["🍰", "bolo", "🍿", "pipoca", "Gosta de bolo quentinho?"],
+    ["🍌", "banana", "🍊", "laranja", "Gosta de fruta bem doce?"],
+    ["🍲", "sopa", "🥗", "salada", "Gosta de sopa no frio?"],
+    ["🍞", "pão", "🌽", "milho", "Gosta de pão com manteiga?"],
+    ["🍦", "sorvete", "🍫", "chocolate", "Gosta de doce?"],
+    // natureza
+    ["☀️", "sol", "🌧️", "chuva", "Gosta do barulho da chuva?"],
+    ["🌅", "manhã", "🌙", "noite", "Gosta de acordar cedo?"],
+    ["🐶", "cachorro", "🐱", "gato", "Gosta de fazer carinho em bicho?"],
+    ["🐦", "passarinho", "🦋", "borboleta", "Gosta de ouvir passarinho?"],
+    ["🌹", "rosa", "🌻", "girassol", "Gosta de flores em casa?"],
+    ["🌊", "mar", "🏞️", "rio", "Gosta de molhar os pés na água?"],
+    // música e festa
+    ["🎤", "cantar", "💃", "dançar", "Quer cantar um pedacinho agora?"],
+    ["🎸", "violão", "🎹", "piano", "Gosta de música calma?"],
+    ["🎉", "festa", "🛋️", "sossego", "Gosta de casa cheia?"],
+    ["🔥", "festa junina", "🎭", "Carnaval", "Gosta de festa com música?"],
+    ["📻", "rádio", "📺", "televisão", "Gosta de ouvir rádio?"],
+    ["⚽", "futebol", "🃏", "baralho", "Gosta de torcer?"],
+    // dia a dia
+    ["🔴", "vermelho", "🔵", "azul", "Gosta de roupa colorida?"],
+    ["👒", "chapéu", "🕶️", "óculos escuros", "Gosta de usar chapéu?"],
+    ["🍳", "cozinhar", "🌱", "cuidar das plantas", "Gosta de mexer na terra?"],
+    ["📖", "ler", "👂", "ouvir histórias", "Gosta de uma boa história?"],
+    ["🛏️", "cama", "🛋️", "sofá", "Gosta de um cochilo à tarde?"],
+    ["✉️", "carta", "☎️", "telefone", "Gosta de receber notícia boa?"],
+  ];
+
+  const $ = id => document.getElementById(id);
+  const opcoes = [...document.querySelectorAll(".opcao")];
+  const maiuscula = t => t[0].toUpperCase() + t.slice(1);
+  let fila = [], atual = null, trocouEm = -Infinity;
+
+  function embaralha(lista) {
+    const l = [...lista];
+    for (let i = l.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [l[i], l[j]] = [l[j], l[i]];
+    }
+    return l;
+  }
+
+  function marca(escolhida) {
+    for (const o of opcoes) o.setAttribute("aria-pressed", o === escolhida);
+  }
+
+  function outroCartao() {
+    if (!fila.length) {
+      fila = embaralha(cartoes);
+      // na virada, o cartão que acabou de sair não pode ser o próximo
+      if (fila.at(-1) === atual) fila.unshift(fila.pop());
+    }
+    atual = fila.pop();
+    const [figuraA, a, figuraB, b, facil] = atual;
+    $("pergunta").textContent = `${maiuscula(a)} ou ${b}?`;
+    [[figuraA, a], [figuraB, b]].forEach(([figura, nome], i) => {
+      opcoes[i].querySelector(".figura").textContent = figura;
+      opcoes[i].querySelector(".nome").textContent = maiuscula(nome);
+    });
+    marca(null);
+    $("facil").textContent = facil;
+    $("facil").hidden = true;
+    $("ajudar").hidden = false;
+  }
+
+  // um toque duplo (ou a mão que treme) não pode pular um cartão nem marcar algo no cartão novo
+  document.querySelector("main").addEventListener("click", ev => {
+    const botao = ev.target.closest("button");
+    if (!botao || performance.now() - trocouEm < 500) return;
+    if (botao.id === "outro") { outroCartao(); trocouEm = performance.now(); }
+    else if (botao.id === "ajudar") { $("ajudar").hidden = true; $("facil").hidden = false; }
+    else marca(botao);
+  });
+
+  outroCartao();
+</script>
+</body>
+</html>

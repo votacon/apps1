@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffaf0">
+<title>Juntos</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+  /* Público: pessoas com demência. Fundo liso, letra de 22px ou mais, contraste de 7:1 ou mais,
+     sem azul nos botões, sem itálico e sem animação. Um tema só, para a tela ter sempre a mesma cara. */
+  :root { --fundo: #fffaf0; --texto: #1f1b16; --verde: #14532d; --cartao: #ffffff; --linha: #6b6255; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); -webkit-text-size-adjust: 100%;
+    font: 400 1.375rem/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 640px; margin: 0 auto;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom)); }
+  a:focus-visible { outline: 4px solid var(--texto); outline-offset: 3px; }
+  .voltar { display: inline-flex; align-items: center; min-height: 64px; color: var(--verde); font-weight: 700; }
+  h1 { font-size: 2.75rem; line-height: 1.1; margin: 8px 0; }
+  p { margin: 0; }
+  ul { padding: 0; margin: 0; list-style: none; }
+  #lista { margin: 28px 0 40px; display: grid; gap: 20px; }
+  .atividade { display: flex; align-items: center; gap: 18px; padding: 22px 18px; border-radius: 20px;
+    background: var(--verde); color: #fff; text-decoration: none; }
+  .atividade .figura { flex: none; font-size: 3rem; line-height: 1; }
+  .atividade strong { display: block; font-size: 1.625rem; line-height: 1.2; margin-bottom: 4px; }
+  h2 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 14px; }
+  .dicas { background: var(--cartao); border: 2px solid var(--linha); border-radius: 20px; padding: 22px 18px; }
+  .dicas li + li { margin-top: 16px; }
+  .aviso { margin-top: 32px; }
+</style>
+</head>
+<body>
+<main>
+  <a class="voltar" href="../">← Todos os apps</a>
+  <h1>Juntos</h1>
+  <p>Atividades para passar um bom tempo a dois.</p>
+  <ul id="lista"></ul>
+  <section class="dicas" aria-labelledby="dicas">
+    <h2 id="dicas">Para quem acompanha</h2>
+    <ul>
+      <li>Não existe resposta certa. Se a resposta mudar, tudo bem.</li>
+      <li>Espere com calma e responda você também.</li>
+      <li>Não corrija nem pergunte “você se lembra?”.</li>
+      <li>Se o assunto entristecer, troque de cartão. Se cansar, pare.</li>
+    </ul>
+  </section>
+  <p class="aviso">Estas atividades não tratam, não freiam e não previnem o Alzheimer. Em caso de dúvida, fale com a equipe de saúde.</p>
+</main>
+<script>
+  // Uma linha por pasta de juntos/.
+  const atividades = [
+    { pasta: "conversa-em-dupla", nome: "Conversa em Dupla", figura: "💬", descricao: "Escolham do que gostam mais e conversem." },
+  ];
+  document.getElementById("lista").innerHTML = atividades.map(a => `<li><a class="atividade" href="${a.pasta}/">
+    <span class="figura" aria-hidden="true">${a.figura}</span>
+    <span><strong>${a.nome}</strong>${a.descricao}</span></a></li>`).join("");
+</script>
+</body>
+</html>
